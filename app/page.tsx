@@ -259,8 +259,9 @@ export default function Home() {
   const [viewMode, setViewMode] = useState<"all" | "my" | "favorites" | "seller">("all");
   const [selectedSeller, setSelectedSeller] = useState<SellerFilter | null>(null);
 
-  // Favorites
+  // Favorites (միայն մուտք գործած օգտատերերի համար)
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
+  const [pendingFavoriteCarId, setPendingFavoriteCarId] = useState<number | null>(null);
 
   // Card carousel indexes
   const [cardImageIndexes, setCardImageIndexes] = useState<Record<number, number>>({});
@@ -293,6 +294,10 @@ export default function Home() {
   const [user, setUser] = useState<User | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
+  const [authReasonMessage, setAuthReasonMessage] = useState("");
+  const [pendingActionAfterAuth, setPendingActionAfterAuth] = useState<
+    "favorites" | "add_car" | null
+  >(null);
   const [authName, setAuthName] = useState("");
   const [authLoginIdentifier, setAuthLoginIdentifier] = useState("");
   const [authEmail, setAuthEmail] = useState("");
@@ -423,15 +428,41 @@ export default function Home() {
     }
   };
 
+  // Բեռնում է հաշվի ընտրյալները Supabase-ից (և ավելացնում եթե մուտքից առաջ սրտիկ է սեղմել)
+  const loadUserFavorites = async (
+    currentUserId: string,
+    carIdToAdd?: number | null
+  ) => {
+    if (carIdToAdd) {
+      await supabase
+        .from("favorites")
+        .upsert(
+          [{ user_id: currentUserId, car_id: carIdToAdd }],
+          { onConflict: "user_id,car_id" }
+        );
+    }
+
+    const { data, error } = await supabase
+      .from("favorites")
+      .select("car_id")
+      .eq("user_id", currentUserId);
+
+    if (error) {
+      console.error("Favorites fetch error:", error.message);
+      return;
+    }
+
+    const dbIds = (data || []).map((row) => Number(row.car_id));
+    setFavoriteIds(dbIds);
+  };
+
   useEffect(() => {
     fetchCars();
     fetchAds();
 
+    // Մաքրում ենք հին localStorage ընտրյալները, որպեսզի չգրանցվածները չունենան պահված սրտիկներ
     try {
-      const savedFavs = localStorage.getItem("buysellcars_favorites");
-      if (savedFavs) {
-        setFavoriteIds(JSON.parse(savedFavs));
-      }
+      localStorage.removeItem("buysellcars_favorites");
     } catch {
       // ignore
     }
@@ -446,6 +477,9 @@ export default function Home() {
       setHasViber(Boolean(currentUser?.user_metadata?.has_viber));
       if (currentUser) {
         fetchMessages(currentUser.id);
+        loadUserFavorites(currentUser.id);
+      } else {
+        setFavoriteIds([]);
       }
     });
 
@@ -461,8 +495,10 @@ export default function Home() {
       setHasViber(Boolean(currentUser?.user_metadata?.has_viber));
       if (currentUser) {
         fetchMessages(currentUser.id);
+        loadUserFavorites(currentUser.id);
       } else {
         setMessages([]);
+        setFavoriteIds([]);
       }
     });
 
@@ -596,6 +632,9 @@ export default function Home() {
     if (!user) {
       setSelectedCar(null);
       setAuthMode("login");
+      setAuthReasonMessage("Վաճառողին գրելու համար մուտք գործեք կամ գրանցվեք։");
+      setPendingActionAfterAuth(null);
+      setPendingFavoriteCarId(null);
       setAuthError("");
       setVerificationSentTo("");
       setIsAuthModalOpen(true);
@@ -776,19 +815,67 @@ export default function Home() {
     });
   };
 
-  const toggleFavorite = (e: React.MouseEvent, carId: number) => {
+  // Սրտիկի սեղմում — առանց մուտքի բացում է մուտքի պատուհանը
+  const toggleFavorite = async (e: React.MouseEvent, carId: number) => {
     e.stopPropagation();
-    setFavoriteIds((prev) => {
-      const updated = prev.includes(carId)
-        ? prev.filter((id) => id !== carId)
-        : [...prev, carId];
-      try {
-        localStorage.setItem("buysellcars_favorites", JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
-      return updated;
-    });
+
+    if (!user) {
+      setSelectedCar(null);
+      setAuthMode("login");
+      setAuthReasonMessage(
+        "Նախընտրելու համար խնդրում ենք մուտք գործել կամ գրանցվել։"
+      );
+      setPendingFavoriteCarId(carId);
+      setPendingActionAfterAuth(null);
+      setAuthError("");
+      setVerificationSentTo("");
+      setAuthPhone("+374");
+      setIsAuthModalOpen(true);
+      return;
+    }
+
+    const isCurrentlyFav = favoriteIds.includes(carId);
+    const updated = isCurrentlyFav
+      ? favoriteIds.filter((id) => id !== carId)
+      : [...favoriteIds, carId];
+
+    setFavoriteIds(updated);
+
+    if (isCurrentlyFav) {
+      await supabase
+        .from("favorites")
+        .delete()
+        .eq("user_id", user.id)
+        .eq("car_id", carId);
+    } else {
+      await supabase
+        .from("favorites")
+        .upsert(
+          [{ user_id: user.id, car_id: carId }],
+          { onConflict: "user_id,car_id" }
+        );
+    }
+  };
+
+  // Վերևի «♥ Ընտրյալներ» կոճակի սեղմում
+  const handleOpenFavoritesTab = () => {
+    if (!user) {
+      setSelectedCar(null);
+      setAuthMode("login");
+      setAuthReasonMessage(
+        "Նախընտրելու և ընտրյալները դիտելու համար խնդրում ենք մուտք գործել կամ գրանցվել։"
+      );
+      setPendingActionAfterAuth("favorites");
+      setPendingFavoriteCarId(null);
+      setAuthError("");
+      setVerificationSentTo("");
+      setAuthPhone("+374");
+      setIsAuthModalOpen(true);
+      return;
+    }
+
+    setSelectedSeller(null);
+    setViewMode(viewMode === "favorites" ? "all" : "favorites");
   };
 
   const getSellerCarsCount = (car: Car) => {
@@ -937,6 +1024,12 @@ export default function Home() {
 
   const handleOpenAddModal = () => {
     if (!user) {
+      setAuthMode("register");
+      setAuthReasonMessage(
+        "Հայտարարություն տեղադրելու համար մուտք գործեք կամ գրանցվեք։"
+      );
+      setPendingActionAfterAuth("add_car");
+      setPendingFavoriteCarId(null);
       setAuthError("");
       setVerificationSentTo("");
       setAuthPhone("+374");
@@ -1076,14 +1169,24 @@ export default function Home() {
           setHasWhatsapp(authHasWhatsapp);
           setHasViber(authHasViber);
           setIsAuthModalOpen(false);
-          resetFormFields();
-          setPhone(formattedPhone);
-          setHasWhatsapp(authHasWhatsapp);
-          setHasViber(authHasViber);
-          setIsFormModalOpen(true);
+          setAuthReasonMessage("");
+
+          await loadUserFavorites(data.user.id, pendingFavoriteCarId);
+          setPendingFavoriteCarId(null);
+
+          if (pendingActionAfterAuth === "favorites") {
+            setSelectedSeller(null);
+            setViewMode("favorites");
+          } else if (pendingActionAfterAuth === "add_car") {
+            resetFormFields();
+            setPhone(formattedPhone);
+            setHasWhatsapp(authHasWhatsapp);
+            setHasViber(authHasViber);
+            setIsFormModalOpen(true);
+          }
+          setPendingActionAfterAuth(null);
         }
       } else {
-        // Մուտք՝ էլ. փոստով կամ հեռախոսահամարով
         const rawInput = authLoginIdentifier.trim();
         if (!rawInput) {
           throw new Error("Մուտքագրեք ձեր էլ. փոստը կամ հեռախոսահամարը");
@@ -1134,6 +1237,21 @@ export default function Home() {
         setHasWhatsapp(Boolean(data.user?.user_metadata?.has_whatsapp));
         setHasViber(Boolean(data.user?.user_metadata?.has_viber));
         setIsAuthModalOpen(false);
+        setAuthReasonMessage("");
+
+        if (data.user) {
+          await loadUserFavorites(data.user.id, pendingFavoriteCarId);
+          setPendingFavoriteCarId(null);
+        }
+
+        if (pendingActionAfterAuth === "favorites") {
+          setSelectedSeller(null);
+          setViewMode("favorites");
+        } else if (pendingActionAfterAuth === "add_car") {
+          resetFormFields();
+          setIsFormModalOpen(true);
+        }
+        setPendingActionAfterAuth(null);
       }
     } catch (err: unknown) {
       const message =
@@ -1171,7 +1289,10 @@ export default function Home() {
     setHasWhatsapp(false);
     setHasViber(false);
     setMessages([]);
-    if (viewMode === "my") setViewMode("all");
+    setFavoriteIds([]);
+    if (viewMode === "my" || viewMode === "favorites") {
+      setViewMode("all");
+    }
   };
 
   const handleDeleteCar = async (carId: number) => {
@@ -1266,7 +1387,7 @@ export default function Home() {
       }
 
       if (viewMode === "favorites") {
-        if (!favoriteIds.includes(car.id)) return false;
+        if (!user || !favoriteIds.includes(car.id)) return false;
       }
 
       if (viewMode === "seller" && selectedSeller) {
@@ -1346,8 +1467,9 @@ export default function Home() {
   }, [cars, user]);
 
   const activeFavoritesCount = useMemo(() => {
+    if (!user) return 0;
     return cars.filter((c) => favoriteIds.includes(c.id)).length;
-  }, [cars, favoriteIds]);
+  }, [cars, favoriteIds, user]);
 
   const handleSaveCar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1855,10 +1977,7 @@ export default function Home() {
             )}
 
             <button
-              onClick={() => {
-                setSelectedSeller(null);
-                setViewMode(viewMode === "favorites" ? "all" : "favorites");
-              }}
+              onClick={handleOpenFavoritesTab}
               className={`font-medium px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer whitespace-nowrap flex items-center gap-1 ${
                 viewMode === "favorites"
                   ? "bg-rose-50 text-rose-600 border border-rose-200"
@@ -1868,7 +1987,7 @@ export default function Home() {
             >
               <span className="text-rose-500">♥</span>
               <span className="hidden md:inline">Ընտրյալներ</span>
-              <span>({activeFavoritesCount})</span>
+              {user && <span>({activeFavoritesCount})</span>}
             </button>
 
             {user ? (
@@ -1911,6 +2030,9 @@ export default function Home() {
               <button
                 onClick={() => {
                   setAuthMode("login");
+                  setAuthReasonMessage("");
+                  setPendingActionAfterAuth(null);
+                  setPendingFavoriteCarId(null);
                   setAuthError("");
                   setVerificationSentTo("");
                   setAuthPhone("+374");
@@ -2318,7 +2440,7 @@ export default function Home() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {filteredCars.map((car, index) => {
                 const isOwner = user && car.user_id === user.id;
-                const isFav = favoriteIds.includes(car.id);
+                const isFav = Boolean(user) && favoriteIds.includes(car.id);
                 const carImgs = getCarImages(car);
                 const currentSlide = cardImageIndexes[car.id] || 0;
                 const sellerCount = getSellerCarsCount(car);
@@ -2954,7 +3076,7 @@ export default function Home() {
                 type="button"
                 onClick={(e) => toggleFavorite(e, selectedCar.id)}
                 className={`absolute top-3 left-3 w-9 h-9 rounded-full flex items-center justify-center shadow transition cursor-pointer text-base z-10 ${
-                  favoriteIds.includes(selectedCar.id)
+                  Boolean(user) && favoriteIds.includes(selectedCar.id)
                     ? "bg-rose-500 text-white"
                     : "bg-white/90 hover:bg-white text-slate-700 hover:text-rose-500"
                 }`}
@@ -3471,7 +3593,7 @@ export default function Home() {
                 {verificationSentTo
                   ? "Հաստատեք ձեր էլ. փոստը"
                   : authMode === "register"
-                  ? "Գրանցում հայտարարության համար"
+                  ? "Գրանցում համակարգում"
                   : "Մուտք համակարգ"}
               </h3>
               <button
@@ -3530,6 +3652,13 @@ export default function Home() {
               </div>
             ) : (
               <>
+                {authReasonMessage && (
+                  <div className="bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold p-3 rounded-xl mb-3 flex items-center gap-2">
+                    <span className="text-rose-500 text-base">♥</span>
+                    <span>{authReasonMessage}</span>
+                  </div>
+                )}
+
                 <p className="text-xs text-slate-500 mb-4">
                   {authMode === "register"
                     ? "Յուրաքանչյուր էլ. փոստով և հեռախոսահամարով կարելի է բացել միայն մեկ հաշիվ։"
