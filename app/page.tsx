@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "../lib/supabase";
+import { TRANSLATIONS, type Language } from "../lib/translations";
 import type { User } from "@supabase/supabase-js";
 
 interface Car {
@@ -232,6 +233,11 @@ const extractAdContact = (ad: AdBanner) => {
 };
 
 export default function Home() {
+  // Language states
+  const [lang, setLang] = useState<Language>("hy");
+  const [isLangModalOpen, setIsLangModalOpen] = useState(false);
+  const t = TRANSLATIONS[lang];
+
   const [cars, setCars] = useState<Car[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -274,14 +280,14 @@ export default function Home() {
 
   // Filter & Sort states
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedMake, setSelectedMake] = useState("Բոլոր մակնիշները");
-  const [selectedModel, setSelectedModel] = useState("Բոլոր մոդելները");
+  const [selectedMake, setSelectedMake] = useState("ALL_MAKES");
+  const [selectedModel, setSelectedModel] = useState("ALL_MODELS");
   const [yearFrom, setYearFrom] = useState("");
   const [yearTo, setYearTo] = useState("");
   const [priceFrom, setPriceFrom] = useState("");
   const [priceTo, setPriceTo] = useState("");
-  const [selectedSteering, setSelectedSteering] = useState("Բոլորը");
-  const [selectedCustoms, setSelectedCustoms] = useState("Բոլորը");
+  const [selectedSteering, setSelectedSteering] = useState("ALL");
+  const [selectedCustoms, setSelectedCustoms] = useState("ALL");
   const [sortBy, setSortBy] = useState("newest");
 
   // Car Details Modal, Active Gallery Slide & Fullscreen Zoom Lightbox
@@ -352,6 +358,29 @@ export default function Home() {
   const [imageFiles, setImageFiles] = useState<File[]>([]);
 
   const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL;
+
+  const handleSelectLanguage = (selected: Language) => {
+    setLang(selected);
+    setIsLangModalOpen(false);
+    try {
+      localStorage.setItem("buysellcars_lang", selected);
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    try {
+      const savedLang = localStorage.getItem("buysellcars_lang") as Language | null;
+      if (savedLang && (savedLang === "hy" || savedLang === "ru" || savedLang === "en")) {
+        setLang(savedLang);
+      } else {
+        setIsLangModalOpen(true);
+      }
+    } catch {
+      setIsLangModalOpen(true);
+    }
+  }, []);
 
   const uploadSingleImage = async (file: File, prefix = "img") => {
     const fileExt = file.name.split(".").pop();
@@ -563,7 +592,7 @@ export default function Home() {
       const carObj = cars.find((c) => c.id === msg.car_id);
       const carTitle = carObj
         ? `${carObj.make} ${carObj.model} (${carObj.year})`
-        : `Հայտարարություն #${msg.car_id}`;
+        : `#${msg.car_id}`;
       const carImage = carObj ? getCarImages(carObj)[0] : DEFAULT_CAR_IMAGE;
 
       const existing = map.get(key);
@@ -1313,10 +1342,6 @@ export default function Home() {
     return Object.keys(CAR_MODELS_BY_MAKE).sort((a, b) => a.localeCompare(b));
   }, []);
 
-  const makes = useMemo(() => {
-    return ["Բոլոր մակնիշները", ...allValidMakes];
-  }, [allValidMakes]);
-
   const filteredMakeSuggestions = useMemo(() => {
     const query = make.trim().toLowerCase();
     if (!query) return allValidMakes;
@@ -1342,18 +1367,17 @@ export default function Home() {
   }, [model, validModelsForCurrentMake]);
 
   const availableModels = useMemo(() => {
-    if (selectedMake === "Բոլոր մակնիշները") {
-      return ["Բոլոր մոդելները"];
+    if (selectedMake === "ALL_MAKES") {
+      return [];
     }
     const predefinedKey = allValidMakes.find(
       (k) => k.toLowerCase() === selectedMake.toLowerCase()
     );
-    const list = predefinedKey
+    return predefinedKey
       ? [...CAR_MODELS_BY_MAKE[predefinedKey]].sort((a, b) =>
           a.localeCompare(b)
         )
       : [];
-    return ["Բոլոր մոդելները", ...list];
   }, [selectedMake, allValidMakes]);
 
   const yearsList = useMemo(() => {
@@ -1366,19 +1390,19 @@ export default function Home() {
 
   const handleMakeChange = (newMake: string) => {
     setSelectedMake(newMake);
-    setSelectedModel("Բոլոր մոդելները");
+    setSelectedModel("ALL_MODELS");
   };
 
   const resetFilters = () => {
     setSearchQuery("");
-    setSelectedMake("Բոլոր մակնիշները");
-    setSelectedModel("Բոլոր մոդելները");
+    setSelectedMake("ALL_MAKES");
+    setSelectedModel("ALL_MODELS");
     setYearFrom("");
     setYearTo("");
     setPriceFrom("");
     setPriceTo("");
-    setSelectedSteering("Բոլորը");
-    setSelectedCustoms("Բոլորը");
+    setSelectedSteering("ALL");
+    setSelectedCustoms("ALL");
     setSortBy("newest");
   };
 
@@ -1403,11 +1427,11 @@ export default function Home() {
         (car.vin && car.vin.toLowerCase().includes(searchQuery.toLowerCase()));
 
       const matchesMake =
-        selectedMake === "Բոլոր մակնիշները" ||
+        selectedMake === "ALL_MAKES" ||
         car.make.trim().toLowerCase() === selectedMake.toLowerCase();
 
       const matchesModel =
-        selectedModel === "Բոլոր մոդելները" ||
+        selectedModel === "ALL_MODELS" ||
         car.model.trim().toLowerCase() === selectedModel.toLowerCase();
 
       const matchesYearFrom = !yearFrom || car.year >= Number(yearFrom);
@@ -1417,14 +1441,15 @@ export default function Home() {
       const matchesPriceTo = !priceTo || car.price <= Number(priceTo);
 
       const matchesSteering =
-        selectedSteering === "Բոլորը" ||
-        (car.steering || "Ձախ") === selectedSteering;
+        selectedSteering === "ALL" ||
+        (selectedSteering === "LEFT" && (car.steering || "Ձախ") === "Ձախ") ||
+        (selectedSteering === "RIGHT" && car.steering === "Աջ");
 
       const isCleared = car.customs_cleared !== false;
       const matchesCustoms =
-        selectedCustoms === "Բոլորը" ||
-        (selectedCustoms === "Այո" && isCleared) ||
-        (selectedCustoms === "Ոչ" && !isCleared);
+        selectedCustoms === "ALL" ||
+        (selectedCustoms === "YES" && isCleared) ||
+        (selectedCustoms === "NO" && !isCleared);
 
       return (
         matchesSearch &&
@@ -1593,14 +1618,14 @@ export default function Home() {
 
   const hasActiveFilters =
     searchQuery ||
-    selectedMake !== "Բոլոր մակնիշները" ||
-    selectedModel !== "Բոլոր մոդելները" ||
+    selectedMake !== "ALL_MAKES" ||
+    selectedModel !== "ALL_MODELS" ||
     yearFrom ||
     yearTo ||
     priceFrom ||
     priceTo ||
-    selectedSteering !== "Բոլորը" ||
-    selectedCustoms !== "Բոլորը";
+    selectedSteering !== "ALL" ||
+    selectedCustoms !== "ALL";
 
   const isExactMakeSelected = allValidMakes.some(
     (m) => m.toLowerCase() === make.trim().toLowerCase()
@@ -1615,8 +1640,7 @@ export default function Home() {
 
   const renderHorizontalAdSlot = (
     ad: AdBanner | undefined,
-    placement: "top" | "feed",
-    slotLabel: string
+    placement: "top" | "feed"
   ) => {
     if (ad) {
       const { displayPhone, telHref, externalUrl } = extractAdContact(ad);
@@ -1624,7 +1648,7 @@ export default function Home() {
       return (
         <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition">
           <span className="absolute top-2.5 right-2.5 bg-black/70 text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-md z-10">
-            Գովազդ
+            {t.adBadge}
           </span>
 
           {ad.image_url ? (
@@ -1687,7 +1711,7 @@ export default function Home() {
                       rel="noopener noreferrer"
                       className="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-lg transition"
                     >
-                      Անցնել կայք →
+                      →
                     </a>
                   )}
                 </div>
@@ -1719,7 +1743,7 @@ export default function Home() {
                     rel="noopener noreferrer"
                     className="bg-white text-blue-700 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl transition"
                   >
-                    Անցնել կայք →
+                    →
                   </a>
                 )}
               </div>
@@ -1737,10 +1761,10 @@ export default function Home() {
           </div>
           <div>
             <p className="text-xs sm:text-sm font-bold text-slate-800">
-              Այստեղ կարող է լինել ձեր գովազդը ({slotLabel})
+              {t.adPlaceholderTitle}
             </p>
             <p className="text-[11px] sm:text-xs text-slate-500">
-              Տեղադրեք ձեր բիզնեսի գովազդը՝ զանգահարելով կամ գրելով մեզ
+              {t.adPlaceholderSub}
             </p>
           </div>
         </div>
@@ -1754,7 +1778,7 @@ export default function Home() {
               }}
               className="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer"
             >
-              + Տեղադրել
+              +
             </button>
           )}
           <a
@@ -1765,7 +1789,7 @@ export default function Home() {
           </a>
           <a
             href={`mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(
-              "Գովազդի տեղադրում BuySellCars կայքում"
+              "Ad on BuySellCars"
             )}`}
             className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold px-3 py-2 rounded-xl transition whitespace-nowrap"
           >
@@ -1778,8 +1802,7 @@ export default function Home() {
 
   const renderSideAdSlot = (
     ad: AdBanner | undefined,
-    placement: "left" | "right",
-    sideLabel: string
+    placement: "left" | "right"
   ) => {
     if (ad) {
       const { displayPhone, telHref, externalUrl } = extractAdContact(ad);
@@ -1787,7 +1810,7 @@ export default function Home() {
       return (
         <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition">
           <span className="absolute top-2 right-2 bg-black/65 text-white text-[10px] font-semibold px-2 py-0.5 rounded z-10">
-            Գովազդ
+            {t.adBadge}
           </span>
           {ad.image_url ? (
             <div>
@@ -1830,7 +1853,7 @@ export default function Home() {
                     rel="noopener noreferrer"
                     className="block text-center text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg transition"
                   >
-                    Անցնել կայք →
+                    →
                   </a>
                 )}
               </div>
@@ -1839,7 +1862,7 @@ export default function Home() {
             <div className="bg-gradient-to-b from-blue-600 to-indigo-800 text-white p-5 flex flex-col justify-between min-h-[340px]">
               <div>
                 <span className="inline-block bg-white/20 text-[10px] font-bold px-2 py-0.5 rounded mb-3">
-                  ԳՈՎԱԶԴ
+                  {t.adBadge}
                 </span>
                 <h4 className="font-bold text-lg leading-snug">{ad.title}</h4>
                 {ad.subtitle && (
@@ -1864,7 +1887,7 @@ export default function Home() {
                     rel="noopener noreferrer"
                     className="block text-center bg-white text-blue-700 font-bold text-xs py-2.5 rounded-xl"
                   >
-                    Անցնել կայք →
+                    →
                   </a>
                 )}
               </div>
@@ -1881,13 +1904,10 @@ export default function Home() {
             📢
           </div>
           <p className="text-sm font-bold text-slate-800 leading-snug">
-            Այստեղ կարող է լինել ձեր գովազդը
+            {t.adPlaceholderTitle}
           </p>
-          <span className="inline-block text-[10px] font-semibold text-slate-400 uppercase mt-1">
-            ({sideLabel})
-          </span>
           <p className="text-xs text-slate-500 mt-2.5 leading-relaxed">
-            Ավտոսերվիս, ԱՊՊԱ, ավտոպահեստամասեր կամ ավտոսրահ
+            {t.adPlaceholderSub}
           </p>
         </div>
 
@@ -1900,12 +1920,12 @@ export default function Home() {
           </a>
           <a
             href={`mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(
-              `Գովազդի տեղադրում (${sideLabel})`
+              "Ad on BuySellCars"
             )}`}
             className="block w-full bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold py-2 px-2 rounded-xl transition truncate"
             title={ADMIN_EMAIL}
           >
-            ✉️ Գրել Email-ին
+            ✉️ Email
           </a>
           {isAdmin && (
             <button
@@ -1916,7 +1936,7 @@ export default function Home() {
               }}
               className="w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold py-1.5 rounded-xl transition cursor-pointer"
             >
-              + Տեղադրել գովազդ
+              +
             </button>
           )}
         </div>
@@ -1929,6 +1949,79 @@ export default function Home() {
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 flex flex-col">
+      {/* Լեզվի ընտրության պատուհան (List.am-ի ոճով) */}
+      {isLangModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[100] flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-100 text-center">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-800 mb-6">
+              Ընտրեք ձեր լեզուն
+            </h2>
+
+            <div className="grid grid-cols-3 gap-3 sm:gap-4">
+              {/* Հայերեն */}
+              <button
+                type="button"
+                onClick={() => handleSelectLanguage("hy")}
+                className={`flex flex-col items-center justify-center py-5 px-2 rounded-2xl border-2 transition cursor-pointer hover:shadow-md ${
+                  lang === "hy"
+                    ? "border-blue-500 bg-blue-50/40"
+                    : "border-slate-200 hover:border-blue-300 bg-white"
+                }`}
+              >
+                <svg className="w-9 h-6 rounded-sm shadow-xs mb-3" viewBox="0 0 3 2">
+                  <rect width="3" height="2" fill="#F2A800" />
+                  <rect width="3" height="1.333" fill="#0033A0" />
+                  <rect width="3" height="0.667" fill="#D90012" />
+                </svg>
+                <span className="text-xs sm:text-sm font-semibold text-slate-800">
+                  Հայերեն
+                </span>
+              </button>
+
+              {/* Русский */}
+              <button
+                type="button"
+                onClick={() => handleSelectLanguage("ru")}
+                className={`flex flex-col items-center justify-center py-5 px-2 rounded-2xl border-2 transition cursor-pointer hover:shadow-md ${
+                  lang === "ru"
+                    ? "border-blue-500 bg-blue-50/40"
+                    : "border-slate-200 hover:border-blue-300 bg-white"
+                }`}
+              >
+                <svg className="w-9 h-6 rounded-sm shadow-xs mb-3 border border-slate-100" viewBox="0 0 3 2">
+                  <rect width="3" height="2" fill="#D52B1E" />
+                  <rect width="3" height="1.333" fill="#0039A6" />
+                  <rect width="3" height="0.667" fill="#FFFFFF" />
+                </svg>
+                <span className="text-xs sm:text-sm font-semibold text-slate-800">
+                  Русский
+                </span>
+              </button>
+
+              {/* English */}
+              <button
+                type="button"
+                onClick={() => handleSelectLanguage("en")}
+                className={`flex flex-col items-center justify-center py-5 px-2 rounded-2xl border-2 transition cursor-pointer hover:shadow-md ${
+                  lang === "en"
+                    ? "border-blue-500 bg-blue-50/40"
+                    : "border-slate-200 hover:border-blue-300 bg-white"
+                }`}
+              >
+                <svg className="w-9 h-6 rounded-sm shadow-xs mb-3" viewBox="0 0 60 30">
+                  <rect width="60" height="30" fill="#B22234" />
+                  <path d="M0 4.6h60M0 13.8h60M0 23.1h60" stroke="#fff" strokeWidth="2.3" />
+                  <rect width="26" height="16.1" fill="#3C3B6E" />
+                </svg>
+                <span className="text-xs sm:text-sm font-semibold text-slate-800">
+                  English
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 w-full">
         <div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
           <button
@@ -1946,16 +2039,26 @@ export default function Home() {
             </span>
           </button>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* Լեզվի փոխման կոճակ */}
+            <button
+              type="button"
+              onClick={() => setIsLangModalOpen(true)}
+              className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-2.5 py-2 rounded-lg text-xs transition cursor-pointer flex items-center gap-1 shrink-0"
+              title="Change Language"
+            >
+              <span>🌐</span>
+              <span className="uppercase">{lang === "hy" ? "ՀԱՅ" : lang === "ru" ? "РУС" : "ENG"}</span>
+            </button>
+
             {isAdmin && (
               <button
                 type="button"
                 onClick={() => setIsAdsModalOpen(true)}
                 className="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-semibold px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer whitespace-nowrap flex items-center gap-1"
-                title="Կառավարել կայքի գովազդները"
               >
                 <span>📢</span>
-                <span className="hidden md:inline">Գովազդներ</span>
+                <span className="hidden md:inline">{t.adsBtn}</span>
               </button>
             )}
 
@@ -1972,10 +2075,9 @@ export default function Home() {
                   setIsChatModalOpen(true);
                 }}
                 className="relative bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer whitespace-nowrap flex items-center gap-1"
-                title="Նամակներ"
               >
                 <span>💬</span>
-                <span className="hidden md:inline">Նամակներ</span>
+                <span className="hidden md:inline">{t.messagesBtn}</span>
                 {totalUnreadMessages > 0 && (
                   <span className="bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">
                     {totalUnreadMessages}
@@ -1991,10 +2093,9 @@ export default function Home() {
                   ? "bg-rose-50 text-rose-600 border border-rose-200"
                   : "bg-slate-100 hover:bg-slate-200 text-slate-700"
               }`}
-              title="Ընտրյալներ"
             >
               <span className="text-rose-500">♥</span>
-              <span className="hidden md:inline">Ընտրյալներ</span>
+              <span className="hidden md:inline">{t.favoritesBtn}</span>
               {user && <span>({activeFavoritesCount})</span>}
             </button>
 
@@ -2031,7 +2132,7 @@ export default function Home() {
                   onClick={handleLogout}
                   className="text-slate-500 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-medium px-2.5 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer whitespace-nowrap"
                 >
-                  Դուրս գալ
+                  {t.logoutBtn}
                 </button>
               </>
             ) : (
@@ -2048,7 +2149,7 @@ export default function Home() {
                 }}
                 className="text-slate-700 hover:text-blue-600 bg-slate-100 hover:bg-slate-200 font-medium px-3 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer"
               >
-                Մուտք
+                {t.loginBtn}
               </button>
             )}
 
@@ -2056,7 +2157,7 @@ export default function Home() {
               onClick={handleOpenAddModal}
               className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer shadow-sm whitespace-nowrap"
             >
-              + Ավելացնել
+              {t.addBtn}
             </button>
           </div>
         </div>
@@ -2085,11 +2186,11 @@ export default function Home() {
                   </h1>
                   {isUserVerified && (
                     <span className="bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                      ✓ Հաստատված էջ
+                      ✓ Verified
                     </span>
                   )}
                   <span className="bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs px-2.5 py-0.5 rounded-full">
-                    {myCarsCount} հայտարարություն
+                    {myCarsCount}
                   </span>
                 </div>
                 <p className="text-slate-300 text-xs sm:text-sm mt-1">
@@ -2108,7 +2209,7 @@ export default function Home() {
                 onClick={handleOpenProfileSettings}
                 className="bg-white text-slate-900 hover:bg-slate-100 font-semibold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition cursor-pointer shadow"
               >
-                ⚙️ Կարգավորել պրոֆիլը (Անուն / Նկար / Մեսենջերներ)
+                ⚙️ Profile Settings
               </button>
             </div>
           </div>
@@ -2123,30 +2224,24 @@ export default function Home() {
               {selectedSeller.avatar ? (
                 <img
                   src={selectedSeller.avatar}
-                  alt={selectedSeller.name || "Վաճառող"}
+                  alt={selectedSeller.name || "Seller"}
                   className="w-16 h-16 rounded-full object-cover border-2 border-blue-400 shrink-0 shadow-lg"
                 />
               ) : (
                 <div className="w-16 h-16 rounded-full bg-blue-600 flex items-center justify-center text-white text-xl font-bold shrink-0 shadow-lg border-2 border-blue-400">
-                  {getInitials(selectedSeller.name || "Վաճառող")}
+                  {getInitials(selectedSeller.name || "Seller")}
                 </div>
               )}
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h1 className="text-xl sm:text-2xl font-bold">
-                    {selectedSeller.name || "Վաճառող"}
+                    {selectedSeller.name || "Seller"}
                   </h1>
-                  {selectedSeller.userId && (
-                    <span className="bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs px-2.5 py-0.5 rounded-full">
-                      ✓ Հաստատված վաճառող
-                    </span>
-                  )}
                   <span className="bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs px-2.5 py-0.5 rounded-full">
-                    {filteredCars.length} հայտարարություն
+                    {filteredCars.length}
                   </span>
                 </div>
                 <p className="text-slate-300 text-sm mt-1">
-                  Հեռախոս՝{" "}
                   <a
                     href={`tel:${selectedSeller.phone}`}
                     className="text-white font-semibold underline hover:text-blue-300"
@@ -2163,7 +2258,7 @@ export default function Home() {
                 href={`tel:${selectedSeller.phone}`}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-4 py-2.5 rounded-xl text-xs sm:text-sm transition"
               >
-                Զանգահարել վաճառողին
+                📞 {selectedSeller.phone}
               </a>
               <button
                 onClick={() => {
@@ -2172,7 +2267,7 @@ export default function Home() {
                 }}
                 className="bg-white/10 hover:bg-white/20 text-white font-medium px-4 py-2.5 rounded-xl text-xs sm:text-sm transition cursor-pointer"
               >
-                ← Բոլոր հայտարարությունները
+                {t.backToAll}
               </button>
             </div>
           </div>
@@ -2183,24 +2278,25 @@ export default function Home() {
         <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-10 px-3 sm:px-4 w-full">
           <div className="max-w-6xl mx-auto text-center">
             <h1 className="text-2xl sm:text-4xl font-extrabold mb-2">
-              Ավտոմեքենաների առքուվաճառք Հայաստանում
+              {t.heroTitle}
             </h1>
             <p className="text-slate-300 text-xs sm:text-base mb-6">
-              Գտիր քո մեքենան ըստ մակնիշի, մոդելի, գնի և տեխնիկական տվյալների
+              {t.heroSubtitle}
             </p>
 
             <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xl text-left">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                    Մակնիշ
+                    {t.makeLabel}
                   </label>
                   <select
                     value={selectedMake}
                     onChange={(e) => handleMakeChange(e.target.value)}
                     className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
                   >
-                    {makes.map((m) => (
+                    <option value="ALL_MAKES">{t.allMakes}</option>
+                    {allValidMakes.map((m) => (
                       <option key={m} value={m}>
                         {m}
                       </option>
@@ -2210,14 +2306,15 @@ export default function Home() {
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                    Մոդել
+                    {t.modelLabel}
                   </label>
                   <select
                     value={selectedModel}
                     onChange={(e) => setSelectedModel(e.target.value)}
-                    disabled={selectedMake === "Բոլոր մակնիշները"}
+                    disabled={selectedMake === "ALL_MAKES"}
                     className="w-full px-3 py-2 text-slate-800 bg-slate-100 disabled:opacity-50 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
                   >
+                    <option value="ALL_MODELS">{t.allModels}</option>
                     {availableModels.map((mod) => (
                       <option key={mod} value={mod}>
                         {mod}
@@ -2228,17 +2325,17 @@ export default function Home() {
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                    Տարեթիվ (սկսած)
+                    {t.yearFromLabel}
                   </label>
                   <select
                     value={yearFrom}
                     onChange={(e) => setYearFrom(e.target.value)}
                     className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
                   >
-                    <option value="">Ցանկացած</option>
+                    <option value="">{t.anyOption}</option>
                     {yearsList.map((y) => (
                       <option key={y} value={y}>
-                        {y} թ.-ից
+                        {y}
                       </option>
                     ))}
                   </select>
@@ -2246,17 +2343,17 @@ export default function Home() {
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                    Տարեթիվ (մինչև)
+                    {t.yearToLabel}
                   </label>
                   <select
                     value={yearTo}
                     onChange={(e) => setYearTo(e.target.value)}
                     className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
                   >
-                    <option value="">Ցանկացած</option>
+                    <option value="">{t.anyOption}</option>
                     {yearsList.map((y) => (
                       <option key={y} value={y}>
-                        մինչև {y} թ.
+                        {y}
                       </option>
                     ))}
                   </select>
@@ -2266,11 +2363,11 @@ export default function Home() {
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                    Գինը սկսած ($)
+                    {t.priceFromLabel}
                   </label>
                   <input
                     type="number"
-                    placeholder="օր.՝ 5000"
+                    placeholder="5000"
                     value={priceFrom}
                     onChange={(e) => setPriceFrom(e.target.value)}
                     className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -2279,11 +2376,11 @@ export default function Home() {
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                    Գինը մինչև ($)
+                    {t.priceToLabel}
                   </label>
                   <input
                     type="number"
-                    placeholder="օր.՝ 20000"
+                    placeholder="20000"
                     value={priceTo}
                     onChange={(e) => setPriceTo(e.target.value)}
                     className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -2292,31 +2389,31 @@ export default function Home() {
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                    Ղեկը
+                    {t.steeringLabel}
                   </label>
                   <select
                     value={selectedSteering}
                     onChange={(e) => setSelectedSteering(e.target.value)}
                     className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
                   >
-                    <option value="Բոլորը">Բոլորը</option>
-                    <option value="Ձախ">Ձախ</option>
-                    <option value="Աջ">Աջ</option>
+                    <option value="ALL">{t.allOption}</option>
+                    <option value="LEFT">{t.leftSteering}</option>
+                    <option value="RIGHT">{t.rightSteering}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                    Մաքսազերծված
+                    {t.customsLabel}
                   </label>
                   <select
                     value={selectedCustoms}
                     onChange={(e) => setSelectedCustoms(e.target.value)}
                     className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
                   >
-                    <option value="Բոլորը">Բոլորը</option>
-                    <option value="Այո">Այո (մաքսազերծված)</option>
-                    <option value="Ոչ">Ոչ (մաքսազերծված չէ)</option>
+                    <option value="ALL">{t.allOption}</option>
+                    <option value="YES">{t.yesCleared}</option>
+                    <option value="NO">{t.noCleared}</option>
                   </select>
                 </div>
               </div>
@@ -2324,7 +2421,7 @@ export default function Home() {
               <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-100">
                 <input
                   type="text"
-                  placeholder="Արագ որոնում (մակնիշ, մոդել կամ VIN կոդ)..."
+                  placeholder={t.quickSearchPlaceholder}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="flex-1 px-3.5 py-2 text-slate-900 bg-slate-50 border border-slate-200 placeholder-slate-400 focus:outline-none focus:border-blue-500 text-sm rounded-xl"
@@ -2335,7 +2432,7 @@ export default function Home() {
                     onClick={resetFilters}
                     className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium text-xs sm:text-sm rounded-xl transition cursor-pointer whitespace-nowrap"
                   >
-                    Մաքրել ֆիլտրերը
+                    {t.clearFilters}
                   </button>
                 )}
               </div>
@@ -2344,28 +2441,27 @@ export default function Home() {
         </section>
       )}
 
-      {/* Հիմնական բովանդակություն՝ Ձախ գովազդ + Կենտրոնական բլոկ + Աջ գովազդ */}
+      {/* Հիմնական բովանդակություն */}
       <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-6 flex-1 w-full flex items-start gap-5">
         <aside className="hidden xl:block w-60 2xl:w-72 shrink-0 sticky top-20">
-          {renderSideAdSlot(activeLeftAd, "left", "Ձախ կողմի բաններ")}
+          {renderSideAdSlot(activeLeftAd, "left")}
         </aside>
 
         <main className="flex-1 min-w-0">
-          {/* Վերևի հորիզոնական գովազդային բաններ */}
           <div className="mb-6">
-            {renderHorizontalAdSlot(activeTopAd, "top", "Վերևի բաններ")}
+            {renderHorizontalAdSlot(activeTopAd, "top")}
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div className="flex items-center gap-3">
               <h2 className="text-lg sm:text-xl font-bold text-slate-800">
                 {viewMode === "my"
-                  ? `Իմ հայտարարությունները (${filteredCars.length})`
+                  ? `${t.myListingsTitle} (${filteredCars.length})`
                   : viewMode === "favorites"
-                  ? `Ընտրյալ մեքենաներ (${filteredCars.length})`
+                  ? `${t.favListingsTitle} (${filteredCars.length})`
                   : viewMode === "seller"
-                  ? `Վաճառողի հայտարարությունները (${filteredCars.length})`
-                  : `Հայտարարություններ (${filteredCars.length})`}
+                  ? `${t.sellerListingsTitle} (${filteredCars.length})`
+                  : `${t.listingsTitle} (${filteredCars.length})`}
               </h2>
               {viewMode !== "all" && (
                 <button
@@ -2375,45 +2471,34 @@ export default function Home() {
                   }}
                   className="text-xs text-blue-600 hover:underline font-medium cursor-pointer"
                 >
-                  ← Վերադառնալ բոլորին
+                  {t.backToAll}
                 </button>
               )}
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500">Դասավորել՝</span>
+              <span className="text-xs text-slate-500">{t.sortByLabel}</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
                 className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none cursor-pointer"
               >
-                <option value="newest">Նորերը սկզբում</option>
-                <option value="price_asc">Գինը՝ էժանից թանկ</option>
-                <option value="price_desc">Գինը՝ թանկից էժան</option>
-                <option value="year_desc">Տարեթիվը՝ նորից հին</option>
+                <option value="newest">{t.sortNewest}</option>
+                <option value="price_asc">{t.sortPriceAsc}</option>
+                <option value="price_desc">{t.sortPriceDesc}</option>
+                <option value="year_desc">{t.sortYearDesc}</option>
               </select>
             </div>
           </div>
 
           {loading ? (
             <div className="text-center py-20 text-slate-500">
-              Բեռնվում են հայտարարությունները...
+              {t.loadingCars}
             </div>
           ) : filteredCars.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-8 sm:p-12 text-center">
-              <p className="text-slate-600 font-medium text-base sm:text-lg mb-2">
-                {viewMode === "my"
-                  ? "Դուք դեռ չունեք տեղադրված հայտարարություններ"
-                  : viewMode === "favorites"
-                  ? "Ընտրյալների ցանկը դատարկ է"
-                  : "Այս պահանջներին համապատասխան մեքենաներ չգտնվեցին"}
-              </p>
-              <p className="text-slate-400 text-xs sm:text-sm mb-6">
-                {viewMode === "my"
-                  ? "Տեղադրեք ձեր առաջին ավտոմեքենայի հայտարարությունը հիմա"
-                  : viewMode === "favorites"
-                  ? "Սեղմեք մեքենաների քարտերի վրայի սրտիկի (♥) վրա՝ դրանք այստեղ պահելու համար"
-                  : "Փորձեք փոխել որոնման ֆիլտրերը կամ ավելացրեք նոր հայտարարություն"}
+              <p className="text-slate-600 font-medium text-base sm:text-lg mb-4">
+                {t.noCarsFound}
               </p>
               <div className="flex flex-wrap justify-center gap-3">
                 {viewMode === "all" && hasActiveFilters && (
@@ -2421,27 +2506,15 @@ export default function Home() {
                     onClick={resetFilters}
                     className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium px-4 py-2.5 rounded-lg text-xs sm:text-sm transition cursor-pointer"
                   >
-                    Ցուցադրել բոլորը
+                    {t.clearFilters}
                   </button>
                 )}
-                {viewMode === "favorites" || viewMode === "seller" ? (
-                  <button
-                    onClick={() => {
-                      setSelectedSeller(null);
-                      setViewMode("all");
-                    }}
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg text-xs sm:text-sm transition cursor-pointer"
-                  >
-                    Դիտել բոլոր մեքենաները
-                  </button>
-                ) : (
-                  <button
-                    onClick={handleOpenAddModal}
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg text-xs sm:text-sm transition cursor-pointer"
-                  >
-                    + Ավելացնել հայտարարություն
-                  </button>
-                )}
+                <button
+                  onClick={handleOpenAddModal}
+                  className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg text-xs sm:text-sm transition cursor-pointer"
+                >
+                  {t.addBtn}
+                </button>
               </div>
             </div>
           ) : (
@@ -2475,15 +2548,12 @@ export default function Home() {
                               ? "bg-rose-500 text-white"
                               : "bg-white/90 hover:bg-white text-slate-600 hover:text-rose-500"
                           }`}
-                          title={
-                            isFav ? "Հեռացնել ընտրյալներից" : "Ավելացնել ընտրյալներ"
-                          }
                         >
                           ♥
                         </button>
 
                         <span className="absolute top-3 right-3 bg-slate-900/80 text-white text-xs font-semibold px-2.5 py-1 rounded-md z-10">
-                          {car.year} թ.
+                          {car.year}
                         </span>
 
                         {carImgs.length > 1 && (
@@ -2494,7 +2564,6 @@ export default function Home() {
                                 handleCardSlide(e, car.id, carImgs.length, "prev")
                               }
                               className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/85 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-base cursor-pointer z-10 shadow"
-                              title="Նախորդ նկարը"
                             >
                               ‹
                             </button>
@@ -2504,7 +2573,6 @@ export default function Home() {
                                 handleCardSlide(e, car.id, carImgs.length, "next")
                               }
                               className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/85 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-base cursor-pointer z-10 shadow"
-                              title="Հաջորդ նկարը"
                             >
                               ›
                             </button>
@@ -2516,7 +2584,7 @@ export default function Home() {
 
                         {car.customs_cleared === false && (
                           <span className="absolute bottom-2.5 left-2.5 bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded z-10">
-                            Մաքսազերծված չէ
+                            {t.notCustomsCleared}
                           </span>
                         )}
                       </div>
@@ -2535,19 +2603,19 @@ export default function Home() {
 
                           <div className="space-y-1 text-xs text-slate-500 border-t border-slate-100 pt-3">
                             <div className="flex justify-between">
-                              <span>Վազքը՝</span>
+                              <span>{t.mileageLabel}</span>
                               <span className="font-medium text-slate-700">
-                                {car.mileage.toLocaleString()} կմ
+                                {car.mileage.toLocaleString()} km
                               </span>
                             </div>
                             <div className="flex justify-between">
-                              <span>Շարժիչ / Ղեկ՝</span>
+                              <span>{t.engineSteeringLabel}</span>
                               <span className="font-medium text-slate-700">
                                 {car.fuel} • {car.steering || "Ձախ"}
                               </span>
                             </div>
                             <div className="flex justify-between">
-                              <span>Վայրը՝</span>
+                              <span>{t.locationLabel}</span>
                               <span className="font-medium text-slate-700">
                                 {car.location}
                               </span>
@@ -2560,7 +2628,7 @@ export default function Home() {
                             onClick={() => handleOpenCarDetails(car)}
                             className="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2 rounded-lg text-xs transition cursor-pointer"
                           >
-                            Դիտել մանրամասները
+                            {t.viewDetailsBtn}
                           </button>
 
                           <button
@@ -2593,13 +2661,13 @@ export default function Home() {
                                 onClick={() => handleOpenEditModal(car)}
                                 className="bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium py-1.5 rounded-lg text-xs transition cursor-pointer"
                               >
-                                Խմբագրել
+                                {t.editBtn}
                               </button>
                               <button
                                 onClick={() => handleDeleteCar(car.id)}
                                 className="bg-red-50 hover:bg-red-100 text-red-600 font-medium py-1.5 rounded-lg text-xs transition cursor-pointer"
                               >
-                                Ջնջել
+                                {t.deleteBtn}
                               </button>
                             </div>
                           )}
@@ -2609,11 +2677,7 @@ export default function Home() {
 
                     {index === 2 && (
                       <div className="col-span-full">
-                        {renderHorizontalAdSlot(
-                          activeFeedAd,
-                          "feed",
-                          "Միջանկյալ բաններ"
-                        )}
+                        {renderHorizontalAdSlot(activeFeedAd, "feed")}
                       </div>
                     )}
                   </React.Fragment>
@@ -2624,7 +2688,7 @@ export default function Home() {
         </main>
 
         <aside className="hidden xl:block w-60 2xl:w-72 shrink-0 sticky top-20">
-          {renderSideAdSlot(activeRightAd, "right", "Աջ կողմի բաններ")}
+          {renderSideAdSlot(activeRightAd, "right")}
         </aside>
       </div>
 
@@ -2642,14 +2706,13 @@ export default function Home() {
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-sm">
-                Ավտոմեքենաների առքուվաճառքի ժամանակակից հարթակ Հայաստանում։
-                Տեղադրեք ձեր հայտարարությունը անվճար և գտեք գնորդներ արագ ու հարմար։
+                {t.footerDesc}
               </p>
             </div>
 
             <div>
               <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-3">
-                Բաժիններ
+                {t.footerSections}
               </h4>
               <ul className="space-y-2 text-xs sm:text-sm">
                 <li>
@@ -2662,7 +2725,7 @@ export default function Home() {
                     }}
                     className="hover:text-white transition cursor-pointer"
                   >
-                    Բոլոր հայտարարությունները
+                    {t.footerAllListings}
                   </button>
                 </li>
                 <li>
@@ -2671,7 +2734,7 @@ export default function Home() {
                     onClick={handleOpenAddModal}
                     className="hover:text-white transition cursor-pointer"
                   >
-                    + Ավելացնել հայտարարություն
+                    {t.footerAddListing}
                   </button>
                 </li>
                 <li>
@@ -2680,7 +2743,7 @@ export default function Home() {
                     onClick={handleOpenFavoritesTab}
                     className="hover:text-white transition cursor-pointer"
                   >
-                    Ընտրյալ մեքենաներ
+                    {t.footerFavorites}
                   </button>
                 </li>
               </ul>
@@ -2688,10 +2751,10 @@ export default function Home() {
 
             <div>
               <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-3">
-                Կապ մեզ հետ
+                {t.footerContact}
               </h4>
               <p className="text-xs text-slate-400 mb-3">
-                Հարցերի, առաջարկների կամ կայքում գովազդ տեղադրելու համար կապվեք մեզ հետ՝
+                {t.footerContactSub}
               </p>
               <div className="space-y-2.5 text-xs sm:text-sm">
                 <a
@@ -2713,12 +2776,14 @@ export default function Home() {
                   <span className="w-8 h-8 rounded-lg bg-emerald-950 border border-emerald-800 flex items-center justify-center text-base">
                     💬
                   </span>
-                  <span>Գրել WhatsApp-ով ({ADMIN_PHONE_DISPLAY})</span>
+                  <span>
+                    {t.footerWhatsapp} ({ADMIN_PHONE_DISPLAY})
+                  </span>
                 </a>
 
                 <a
                   href={`mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(
-                    "Հարց BuySellCars կայքի վերաբերյալ"
+                    "BuySellCars"
                   )}`}
                   className="flex items-center gap-2.5 text-blue-400 hover:text-blue-300 font-medium transition"
                 >
@@ -2732,8 +2797,8 @@ export default function Home() {
           </div>
 
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-            <p>© 2026 BuySellCars. Բոլոր իրավունքները պաշտպանված են։</p>
-            <p>Ավտոմեքենաների առքուվաճառք Հայաստանում</p>
+            <p>{t.footerRights}</p>
+            <p>BuySellCars Armenia</p>
           </div>
         </div>
       </footer>
@@ -2752,7 +2817,7 @@ export default function Home() {
               <div className="flex items-center gap-2">
                 <span className="text-lg">💬</span>
                 <h3 className="font-bold text-base sm:text-lg">
-                  Նամակագրություն
+                  {t.messagesBtn}
                 </h3>
               </div>
               <button
@@ -2771,7 +2836,7 @@ export default function Home() {
               >
                 {conversationThreads.length === 0 && !draftThread ? (
                   <div className="p-6 text-center text-xs text-slate-500 my-auto">
-                    Դուք դեռ չունեք նամակներ։ Բացեք ցանկացած մեքենա և սեղմեք «💬 Գրել կայքում»։
+                    Դուք դեռ չունեք նամակներ։
                   </div>
                 ) : (
                   <>
@@ -2801,9 +2866,6 @@ export default function Home() {
                             </p>
                             <p className="text-[11px] text-blue-600 truncate">
                               {draftThread.carTitle}
-                            </p>
-                            <p className="text-[11px] text-slate-400 truncate">
-                              Նոր զրույց...
                             </p>
                           </div>
                         </button>
@@ -2889,45 +2951,29 @@ export default function Home() {
                     </div>
 
                     <div className="flex-1 p-4 overflow-y-auto space-y-2.5 bg-slate-50/60">
-                      {activeThreadMessages.length === 0 ? (
-                        <p className="text-center text-xs text-slate-400 my-8">
-                          Գրեք ձեր հարցը վաճառողին ներքևի դաշտում 👇
-                        </p>
-                      ) : (
-                        activeThreadMessages.map((msg) => {
-                          const isMine = msg.sender_id === user.id;
-                          return (
+                      {activeThreadMessages.map((msg) => {
+                        const isMine = msg.sender_id === user.id;
+                        return (
+                          <div
+                            key={msg.id}
+                            className={`flex ${
+                              isMine ? "justify-end" : "justify-start"
+                            }`}
+                          >
                             <div
-                              key={msg.id}
-                              className={`flex ${
-                                isMine ? "justify-end" : "justify-start"
+                              className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-xs sm:text-sm shadow-sm ${
+                                isMine
+                                  ? "bg-blue-600 text-white rounded-br-sm"
+                                  : "bg-white border border-slate-200 text-slate-800 rounded-bl-sm"
                               }`}
                             >
-                              <div
-                                className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-xs sm:text-sm shadow-sm ${
-                                  isMine
-                                    ? "bg-blue-600 text-white rounded-br-sm"
-                                    : "bg-white border border-slate-200 text-slate-800 rounded-bl-sm"
-                                }`}
-                              >
-                                <p className="whitespace-pre-wrap break-words">
-                                  {msg.content}
-                                </p>
-                                <span
-                                  className={`block text-[10px] mt-1 text-right ${
-                                    isMine ? "text-blue-200" : "text-slate-400"
-                                  }`}
-                                >
-                                  {new Date(msg.created_at).toLocaleTimeString(
-                                    [],
-                                    { hour: "2-digit", minute: "2-digit" }
-                                  )}
-                                </span>
-                              </div>
+                              <p className="whitespace-pre-wrap break-words">
+                                {msg.content}
+                              </p>
                             </div>
-                          );
-                        })
-                      )}
+                          </div>
+                        );
+                      })}
                       <div ref={chatBottomRef} />
                     </div>
 
@@ -2937,7 +2983,7 @@ export default function Home() {
                     >
                       <input
                         type="text"
-                        placeholder="Գրեք ձեր նամակը..."
+                        placeholder="..."
                         value={newMessageText}
                         onChange={(e) => setNewMessageText(e.target.value)}
                         className="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500"
@@ -2947,13 +2993,13 @@ export default function Home() {
                         disabled={sendingMessage || !newMessageText.trim()}
                         className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold px-4 py-2 rounded-xl text-sm transition cursor-pointer"
                       >
-                        Ուղարկել
+                        →
                       </button>
                     </form>
                   </>
                 ) : (
                   <div className="my-auto text-center text-xs text-slate-400 p-6">
-                    Ընտրեք զրույցը ձախ ցանկից
+                    ←
                   </div>
                 )}
               </div>
@@ -2974,7 +3020,7 @@ export default function Home() {
           >
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold text-slate-900">
-                📢 Կայքի գովազդների կառավարում
+                📢 {t.adsBtn}
               </h3>
               <button
                 onClick={() => setIsAdsModalOpen(false)}
@@ -2988,19 +3034,14 @@ export default function Home() {
               onSubmit={handleCreateAd}
               className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-sm mb-5"
             >
-              <p className="font-bold text-slate-800">
-                + Ավելացնել նոր գովազդային բաններ
-              </p>
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Վերնագիր *
+                    Title *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="օր.՝ Մոմերի Աշխարհ"
                     value={adTitle}
                     onChange={(e) => setAdTitle(e.target.value)}
                     className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
@@ -3008,7 +3049,7 @@ export default function Home() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Տեղադրման վայր
+                    Placement
                   </label>
                   <select
                     value={adPlacement}
@@ -3017,10 +3058,10 @@ export default function Home() {
                     }
                     className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
                   >
-                    <option value="top">Վերևի բաններ (Top)</option>
-                    <option value="left">Ձախ կողմի պատուհան (Left)</option>
-                    <option value="right">Աջ կողմի պատուհան (Right)</option>
-                    <option value="feed">Հայտարարությունների միջև</option>
+                    <option value="top">Top</option>
+                    <option value="left">Left</option>
+                    <option value="right">Right</option>
+                    <option value="feed">Feed</option>
                   </select>
                 </div>
               </div>
@@ -3028,7 +3069,7 @@ export default function Home() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Հեռախոսահամար (+374XXXXXXXX)
+                    Phone (+374XXXXXXXX)
                   </label>
                   <input
                     type="tel"
@@ -3044,11 +3085,10 @@ export default function Home() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Կայքի / Instagram հղում (ըստ ցանկության)
+                    Link URL
                   </label>
                   <input
                     type="text"
-                    placeholder="օր.՝ instagram.com/..."
                     value={adLink}
                     onChange={(e) => setAdLink(e.target.value)}
                     className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
@@ -3059,11 +3099,10 @@ export default function Home() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Կարճ նկարագրություն
+                    Subtitle
                   </label>
                   <input
                     type="text"
-                    placeholder="օր.՝ Անվճար առաքում Երևանում"
                     value={adSubtitle}
                     onChange={(e) => setAdSubtitle(e.target.value)}
                     className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
@@ -3071,7 +3110,7 @@ export default function Home() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Բանների նկար (ըստ ցանկության)
+                    Image
                   </label>
                   <input
                     type="file"
@@ -3079,7 +3118,7 @@ export default function Home() {
                     onChange={(e) =>
                       setAdImageFile(e.target.files?.[0] || null)
                     }
-                    className="w-full border border-slate-300 bg-white rounded-lg px-2 py-1.5 text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-blue-50 file:text-blue-700"
+                    className="w-full border border-slate-300 bg-white rounded-lg px-2 py-1.5 text-xs"
                   />
                 </div>
               </div>
@@ -3089,80 +3128,41 @@ export default function Home() {
                 disabled={adSaving}
                 className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer"
               >
-                {adSaving ? "Պահպանվում է..." : "Հրապարակել գովազդը"}
+                {adSaving ? "..." : "+ Save Ad"}
               </button>
             </form>
 
-            <div>
-              <h4 className="font-bold text-sm text-slate-800 mb-2">
-                Տեղադրված գովազդներ ({ads.length})
-              </h4>
-              {ads.length === 0 ? (
-                <p className="text-xs text-slate-400 py-4 text-center">
-                  Դեռ ավելացված գովազդներ չկան
-                </p>
-              ) : (
-                <div className="space-y-2 max-h-60 overflow-y-auto">
-                  {ads.map((ad) => (
-                    <div
-                      key={ad.id}
-                      className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-white text-xs"
+            <div className="space-y-2 max-h-60 overflow-y-auto">
+              {ads.map((ad) => (
+                <div
+                  key={ad.id}
+                  className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-white text-xs"
+                >
+                  <span className="font-bold text-slate-800 truncate">
+                    [{ad.placement}] {ad.title}
+                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleAdStatus(ad)}
+                      className={`px-2.5 py-1 rounded-lg font-medium cursor-pointer ${
+                        ad.is_active
+                          ? "bg-emerald-100 text-emerald-700"
+                          : "bg-slate-100 text-slate-500"
+                      }`}
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                              ad.placement === "top"
-                                ? "bg-purple-100 text-purple-700"
-                                : ad.placement === "left"
-                                ? "bg-amber-100 text-amber-800"
-                                : ad.placement === "right"
-                                ? "bg-emerald-100 text-emerald-700"
-                                : "bg-blue-100 text-blue-700"
-                            }`}
-                          >
-                            {ad.placement === "top"
-                              ? "Վերև"
-                              : ad.placement === "left"
-                              ? "Ձախ"
-                              : ad.placement === "right"
-                              ? "Աջ"
-                              : "Միջանկյալ"}
-                          </span>
-                          <span className="font-bold text-slate-800 truncate">
-                            {ad.title}
-                          </span>
-                        </div>
-                        <p className="text-slate-500 truncate mt-0.5">
-                          {ad.phone && `📞 ${ad.phone} `}
-                          {ad.link_url && `• ${ad.link_url}`}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleAdStatus(ad)}
-                          className={`px-2.5 py-1 rounded-lg font-medium cursor-pointer ${
-                            ad.is_active
-                              ? "bg-emerald-100 text-emerald-700"
-                              : "bg-slate-100 text-slate-500"
-                          }`}
-                        >
-                          {ad.is_active ? "Ակտիվ" : "Անջատված"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteAd(ad.id)}
-                          className="bg-red-50 hover:bg-red-100 text-red-600 px-2 py-1 rounded-lg font-medium cursor-pointer"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                      {ad.is_active ? "ON" : "OFF"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteAd(ad.id)}
+                      className="bg-red-50 hover:bg-red-100 text-red-600 px-2 py-1 rounded-lg font-medium cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
-              )}
+              ))}
             </div>
           </div>
         </div>
@@ -3187,7 +3187,6 @@ export default function Home() {
                   setIsLightboxOpen(true);
                 }}
                 className="w-full h-full object-cover cursor-zoom-in"
-                title="Սեղմեք՝ նկարը մեծացնելու համար"
               />
 
               <button
@@ -3209,9 +3208,8 @@ export default function Home() {
                   setIsLightboxOpen(true);
                 }}
                 className="absolute bottom-3 left-3 bg-black/70 hover:bg-black/90 text-white text-xs font-medium px-3 py-1.5 rounded-full flex items-center gap-1.5 cursor-pointer shadow z-10 transition"
-                title="Բացել ամբողջ էկրանով"
               >
-                <span>🔍 Մեծացնել</span>
+                <span>🔍 Zoom</span>
               </button>
 
               <button
@@ -3232,7 +3230,6 @@ export default function Home() {
                       )
                     }
                     className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/65 hover:bg-black/90 text-white w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl cursor-pointer shadow-lg z-10"
-                    title="Նախորդ նկարը (←)"
                   >
                     ‹
                   </button>
@@ -3244,7 +3241,6 @@ export default function Home() {
                       )
                     }
                     className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/65 hover:bg-black/90 text-white w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl cursor-pointer shadow-lg z-10"
-                    title="Հաջորդ նկարը (→)"
                   >
                     ›
                   </button>
@@ -3285,7 +3281,7 @@ export default function Home() {
                     {selectedCar.make} {selectedCar.model}
                   </h3>
                   <p className="text-sm text-slate-500">
-                    {selectedCar.year} թ. • {selectedCar.location}
+                    {selectedCar.year} • {selectedCar.location}
                   </p>
                 </div>
                 <span className="text-2xl font-extrabold text-blue-600">
@@ -3320,31 +3316,35 @@ export default function Home() {
                   onClick={(e) => handleOpenSellerPage(e, selectedCar)}
                   className="text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-lg transition cursor-pointer whitespace-nowrap shadow-sm shrink-0"
                 >
-                  Վաճառողի էջ ({getSellerCarsCount(selectedCar)}) →
+                  ({getSellerCarsCount(selectedCar)}) →
                 </button>
               </div>
 
               <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl text-sm mb-4">
                 <div>
-                  <span className="text-slate-400 block text-xs">Վազքը</span>
+                  <span className="text-slate-400 block text-xs">
+                    {t.mileageLabel}
+                  </span>
                   <span className="font-semibold">
-                    {selectedCar.mileage.toLocaleString()} կմ
+                    {selectedCar.mileage.toLocaleString()} km
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-xs">Վառելիք</span>
+                  <span className="text-slate-400 block text-xs">Fuel</span>
                   <span className="font-semibold">{selectedCar.fuel}</span>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-xs">
-                    Փոխանցման տուփ
+                    Transmission
                   </span>
                   <span className="font-semibold">
                     {selectedCar.transmission}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-xs">Թափք / Ղեկ</span>
+                  <span className="text-slate-400 block text-xs">
+                    {t.steeringLabel}
+                  </span>
                   <span className="font-semibold">
                     {selectedCar.body_type || "Սեդան"} •{" "}
                     {selectedCar.steering || "Ձախ"}
@@ -3352,23 +3352,21 @@ export default function Home() {
                 </div>
                 <div>
                   <span className="text-slate-400 block text-xs">
-                    Մաքսազերծված
+                    {t.customsLabel}
                   </span>
                   <span className="font-semibold">
-                    {selectedCar.customs_cleared === false ? "Ոչ" : "Այո"}
+                    {selectedCar.customs_cleared === false ? "No" : "Yes"}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-xs">Հեռախոս</span>
+                  <span className="text-slate-400 block text-xs">Phone</span>
                   <span className="font-semibold text-blue-600">
                     {selectedCar.phone}
                   </span>
                 </div>
                 {selectedCar.vin && (
                   <div className="col-span-2 border-t border-slate-200 pt-2 mt-1">
-                    <span className="text-slate-400 block text-xs">
-                      VIN կոդ
-                    </span>
+                    <span className="text-slate-400 block text-xs">VIN</span>
                     <span className="font-mono font-semibold text-slate-800 tracking-wider">
                       {selectedCar.vin}
                     </span>
@@ -3395,7 +3393,7 @@ export default function Home() {
                     className="text-center bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5"
                   >
                     <span>📞</span>
-                    <span>Զանգել ({selectedCar.phone})</span>
+                    <span>{selectedCar.phone}</span>
                   </a>
 
                   {(!user || selectedCar.user_id !== user.id) && (
@@ -3405,7 +3403,7 @@ export default function Home() {
                       className="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5"
                     >
                       <span>💬</span>
-                      <span>Գրել կայքում</span>
+                      <span>{t.messagesBtn}</span>
                     </button>
                   )}
                 </div>
@@ -3450,7 +3448,7 @@ export default function Home() {
                     }}
                     className="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer"
                   >
-                    Խմբագրել հայտարարությունը
+                    {t.editBtn}
                   </button>
                 )}
               </div>
@@ -3488,7 +3486,7 @@ export default function Home() {
                 }}
                 className="bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg transition cursor-pointer"
               >
-                {isZoomed ? "🔍− Փոքրացնել" : "🔍+ Մոտեցնել (2.2x)"}
+                {isZoomed ? "🔍−" : "🔍+ 2.2x"}
               </button>
               <button
                 type="button"
@@ -3497,7 +3495,6 @@ export default function Home() {
                   setIsZoomed(false);
                 }}
                 className="bg-white/15 hover:bg-red-600 text-white w-9 h-9 rounded-lg font-bold flex items-center justify-center transition cursor-pointer"
-                title="Փակել (Esc)"
               >
                 ✕
               </button>
@@ -3530,7 +3527,6 @@ export default function Home() {
                     );
                   }}
                   className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 bg-white/15 hover:bg-white/30 text-white w-11 h-11 rounded-full flex items-center justify-center font-bold text-2xl cursor-pointer transition"
-                  title="Նախորդ նկարը (←)"
                 >
                   ‹
                 </button>
@@ -3543,19 +3539,11 @@ export default function Home() {
                     );
                   }}
                   className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 bg-white/15 hover:bg-white/30 text-white w-11 h-11 rounded-full flex items-center justify-center font-bold text-2xl cursor-pointer transition"
-                  title="Հաջորդ նկարը (→)"
                 >
                   ›
                 </button>
               </>
             )}
-          </div>
-
-          <div
-            className="text-center text-[11px] text-slate-400 pb-3"
-            onClick={(e) => e.stopPropagation()}
-          >
-            Սեղմեք նկարի վրա՝ մոտեցնելու կամ հեռացնելու համար
           </div>
         </div>
       )}
@@ -3572,7 +3560,7 @@ export default function Home() {
           >
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold text-slate-900">
-                Պրոֆիլի կարգավորումներ
+                Profile Settings
               </h3>
               <button
                 onClick={() => setIsProfileModalOpen(false)}
@@ -3604,13 +3592,13 @@ export default function Home() {
                   />
                 ) : (
                   <div className="w-16 h-16 rounded-full bg-blue-600 text-white flex items-center justify-center text-xl font-bold">
-                    {getInitials(profileName || "Վ")}
+                    {getInitials(profileName || "V")}
                   </div>
                 )}
 
                 <div className="flex-1">
                   <label className="block font-medium text-slate-700 mb-1">
-                    Պրոֆիլի լուսանկար
+                    Avatar
                   </label>
                   <input
                     type="file"
@@ -3618,19 +3606,18 @@ export default function Home() {
                     onChange={(e) =>
                       setProfileAvatarFile(e.target.files?.[0] || null)
                     }
-                    className="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 file:font-medium hover:file:bg-blue-100"
+                    className="w-full text-xs"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Ձեր անունը *
+                  Name *
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="օր.՝ Արամ Սարգսյան"
                   value={profileName}
                   onChange={(e) => setProfileName(e.target.value)}
                   className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
@@ -3639,7 +3626,7 @@ export default function Home() {
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Հեռախոսահամար (խիստ +374XXXXXXXX ձևաչափով) *
+                  Phone (+374XXXXXXXX) *
                 </label>
                 <input
                   type="tel"
@@ -3647,7 +3634,6 @@ export default function Home() {
                   required
                   maxLength={12}
                   pattern="^\+374[1-9]\d{7}$"
-                  title="Մուտքագրեք խիստ +374XXXXXXXX ձևաչափով (օր.՝ +37433412444)"
                   placeholder="+37433412444"
                   value={profilePhone}
                   onChange={(e) =>
@@ -3655,15 +3641,9 @@ export default function Home() {
                   }
                   className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-blue-500"
                 />
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Օրինակ՝ <span className="font-mono font-semibold text-slate-700">+37433412444</span> (առանց բացատների և 0-ի)
-                </p>
               </div>
 
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-                <p className="text-xs font-semibold text-slate-700">
-                  Ո՞ր մեսենջերներն են ակտիվ այս համարի վրա
-                </p>
                 <label className="flex items-center gap-2 cursor-pointer text-xs sm:text-sm text-slate-800">
                   <input
                     type="checkbox"
@@ -3671,7 +3651,7 @@ export default function Home() {
                     onChange={(e) => setProfileHasWhatsapp(e.target.checked)}
                     className="w-4 h-4 accent-emerald-600 rounded"
                   />
-                  <span>Այս համարով կա WhatsApp</span>
+                  <span>WhatsApp</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer text-xs sm:text-sm text-slate-800">
                   <input
@@ -3680,7 +3660,7 @@ export default function Home() {
                     onChange={(e) => setProfileHasViber(e.target.checked)}
                     className="w-4 h-4 accent-purple-600 rounded"
                   />
-                  <span>Այս համարով կա Viber</span>
+                  <span>Viber</span>
                 </label>
               </div>
 
@@ -3689,7 +3669,7 @@ export default function Home() {
                 disabled={profileSaving}
                 className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer"
               >
-                {profileSaving ? "Պահպանվում է..." : "Պահպանել փոփոխությունները"}
+                {profileSaving ? "..." : "Save"}
               </button>
             </form>
           </div>
@@ -3709,10 +3689,10 @@ export default function Home() {
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold text-slate-900">
                 {verificationSentTo
-                  ? "Հաստատեք ձեր էլ. փոստը"
+                  ? "Verify Email"
                   : authMode === "register"
-                  ? "Գրանցում համակարգում"
-                  : "Մուտք համակարգ"}
+                  ? "Register"
+                  : t.loginBtn}
               </h3>
               <button
                 onClick={() => setIsAuthModalOpen(false)}
@@ -3724,64 +3704,31 @@ export default function Home() {
 
             {verificationSentTo ? (
               <div className="text-center py-4 space-y-4">
-                <div className="w-16 h-16 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-3xl mx-auto">
-                  ✉️
-                </div>
-                <p className="text-sm text-slate-700 leading-relaxed">
-                  Մենք հաստատման հղում ենք ուղարկել{" "}
-                  <strong className="text-slate-900">
-                    {verificationSentTo}
-                  </strong>{" "}
-                  հասցեին։
+                <p className="text-sm text-slate-700">
+                  Verification link sent to{" "}
+                  <strong>{verificationSentTo}</strong>
                 </p>
-                <p className="text-xs text-slate-500">
-                  Բացեք նամակը (ստուգեք նաև Spam բաժինը), սեղմեք հաստատման
-                  հղման վրա, որից հետո կարող եք տեղադրել հայտարարություն։
-                </p>
-
                 {authError && (
                   <div className="bg-red-50 border border-red-200 text-red-600 text-xs p-3 rounded-lg">
                     {authError}
                   </div>
                 )}
-
-                <div className="flex flex-col gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={handleResendVerification}
-                    disabled={resendingEmail}
-                    className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer"
-                  >
-                    {resendingEmail
-                      ? "Ուղարկվում է..."
-                      : "Կրկին ուղարկել հաստատման նամակը"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setVerificationSentTo("");
-                      setAuthMode("login");
-                    }}
-                    className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2 rounded-xl text-xs transition cursor-pointer"
-                  >
-                    Արդեն հաստատել եմ՝ Մուտք գործել
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleResendVerification}
+                  disabled={resendingEmail}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer"
+                >
+                  {resendingEmail ? "..." : "Resend Email"}
+                </button>
               </div>
             ) : (
               <>
                 {authReasonMessage && (
-                  <div className="bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold p-3 rounded-xl mb-3 flex items-center gap-2">
-                    <span className="text-rose-500 text-base">♥</span>
-                    <span>{authReasonMessage}</span>
+                  <div className="bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold p-3 rounded-xl mb-3">
+                    {authReasonMessage}
                   </div>
                 )}
-
-                <p className="text-xs text-slate-500 mb-4">
-                  {authMode === "register"
-                    ? "Յուրաքանչյուր էլ. փոստով և հեռախոսահամարով կարելի է բացել միայն մեկ հաշիվ։"
-                    : "Մուտք գործեք ձեր էլ. փոստով կամ հեռախոսահամարով և գաղտնաբառով։"}
-                </p>
 
                 {authError && (
                   <div className="bg-red-50 border border-red-200 text-red-600 text-xs p-3 rounded-lg mb-4">
@@ -3794,12 +3741,11 @@ export default function Home() {
                     <>
                       <div>
                         <label className="block font-medium text-slate-700 mb-1">
-                          Ձեր անունը *
+                          Name *
                         </label>
                         <input
                           type="text"
                           required
-                          placeholder="օր.՝ Արամ Սարգսյան"
                           value={authName}
                           onChange={(e) => setAuthName(e.target.value)}
                           className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
@@ -3808,7 +3754,7 @@ export default function Home() {
 
                       <div>
                         <label className="block font-medium text-slate-700 mb-1">
-                          Պրոֆիլի նկար (ըստ ցանկության)
+                          Avatar
                         </label>
                         <input
                           type="file"
@@ -3816,13 +3762,13 @@ export default function Home() {
                           onChange={(e) =>
                             setAuthAvatarFile(e.target.files?.[0] || null)
                           }
-                          className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs file:mr-2 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-blue-50 file:text-blue-700 file:font-medium hover:file:bg-blue-100"
+                          className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
                         />
                       </div>
 
                       <div>
                         <label className="block font-medium text-slate-700 mb-1">
-                          Էլ. փոստ (Email) *
+                          Email *
                         </label>
                         <input
                           type="email"
@@ -3836,7 +3782,7 @@ export default function Home() {
 
                       <div>
                         <label className="block font-medium text-slate-700 mb-1">
-                          Հեռախոսահամար (խիստ +374XXXXXXXX ձևաչափով) *
+                          Phone (+374XXXXXXXX) *
                         </label>
                         <input
                           type="tel"
@@ -3844,7 +3790,6 @@ export default function Home() {
                           required
                           maxLength={12}
                           pattern="^\+374[1-9]\d{7}$"
-                          title="Մուտքագրեք խիստ +374XXXXXXXX ձևաչափով (օր.՝ +37433412444)"
                           placeholder="+37433412444"
                           value={authPhone}
                           onChange={(e) =>
@@ -3852,15 +3797,9 @@ export default function Home() {
                           }
                           className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-blue-500"
                         />
-                        <p className="text-[11px] text-slate-500 mt-1">
-                          Մուտքագրեք միայն <span className="font-mono font-semibold text-slate-700">+37433412444</span> տեսքով (առանց 0-ի և բացատների)
-                        </p>
                       </div>
 
-                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-                        <p className="text-xs font-semibold text-slate-700">
-                          Ո՞ր մեսենջերներն են ակտիվ այս համարի վրա
-                        </p>
+                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex gap-4">
                         <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-800">
                           <input
                             type="checkbox"
@@ -3870,7 +3809,7 @@ export default function Home() {
                             }
                             className="w-4 h-4 accent-emerald-600 rounded"
                           />
-                          <span>Այս համարով կա WhatsApp</span>
+                          <span>WhatsApp</span>
                         </label>
                         <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-800">
                           <input
@@ -3879,19 +3818,19 @@ export default function Home() {
                             onChange={(e) => setAuthHasViber(e.target.checked)}
                             className="w-4 h-4 accent-purple-600 rounded"
                           />
-                          <span>Այս համարով կա Viber</span>
+                          <span>Viber</span>
                         </label>
                       </div>
                     </>
                   ) : (
                     <div>
                       <label className="block font-medium text-slate-700 mb-1">
-                        Էլ. փոստ կամ հեռախոսահամար *
+                        Email or Phone *
                       </label>
                       <input
                         type="text"
                         required
-                        placeholder="example@mail.com կամ +37433412444"
+                        placeholder="example@mail.com / +37433412444"
                         value={authLoginIdentifier}
                         onChange={(e) => setAuthLoginIdentifier(e.target.value)}
                         className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
@@ -3901,7 +3840,7 @@ export default function Home() {
 
                   <div>
                     <label className="block font-medium text-slate-700 mb-1">
-                      Գաղտնաբառ (առնվազն 6 նիշ) *
+                      Password *
                     </label>
                     <input
                       type="password"
@@ -3920,43 +3859,37 @@ export default function Home() {
                     className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer mt-2"
                   >
                     {authLoading
-                      ? "Ստուգվում է..."
+                      ? "..."
                       : authMode === "register"
-                      ? "Գրանցվել և ստանալ հաստատում"
-                      : "Մուտք գործել"}
+                      ? "Register"
+                      : t.loginBtn}
                   </button>
                 </form>
 
                 <div className="mt-4 text-center text-xs text-slate-600">
                   {authMode === "register" ? (
-                    <>
-                      Արդեն ունե՞ք հաշիվ։{" "}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuthMode("login");
-                          setAuthError("");
-                        }}
-                        className="text-blue-600 font-semibold hover:underline cursor-pointer"
-                      >
-                        Մուտք գործել
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("login");
+                        setAuthError("");
+                      }}
+                      className="text-blue-600 font-semibold hover:underline cursor-pointer"
+                    >
+                      {t.loginBtn}
+                    </button>
                   ) : (
-                    <>
-                      Դեռ գրանցվա՞ծ չեք։{" "}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuthMode("register");
-                          setAuthError("");
-                          setAuthPhone("+374");
-                        }}
-                        className="text-blue-600 font-semibold hover:underline cursor-pointer"
-                      >
-                        Գրանցվել
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("register");
+                        setAuthError("");
+                        setAuthPhone("+374");
+                      }}
+                      className="text-blue-600 font-semibold hover:underline cursor-pointer"
+                    >
+                      Register
+                    </button>
                   )}
                 </div>
               </>
@@ -3985,9 +3918,7 @@ export default function Home() {
           >
             <div className="flex justify-between items-center mb-5">
               <h3 className="text-xl font-bold text-slate-900">
-                {editingCar
-                  ? "Խմբագրել հայտարարությունը"
-                  : "Նոր հայտարարություն"}
+                {editingCar ? t.editBtn : t.addBtn}
               </h3>
               <button
                 onClick={() => setIsFormModalOpen(false)}
@@ -4004,13 +3935,12 @@ export default function Home() {
                   onClick={(e) => e.stopPropagation()}
                 >
                   <label className="block font-medium text-slate-700 mb-1">
-                    Մակնիշ *
+                    {t.makeLabel} *
                   </label>
                   <input
                     type="text"
                     required
                     autoComplete="off"
-                    placeholder="Գրեք կամ ընտրեք..."
                     value={make}
                     onFocus={() => {
                       setShowMakeDropdown(true);
@@ -4029,27 +3959,21 @@ export default function Home() {
                   />
                   {showMakeDropdown && (
                     <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto z-50">
-                      {filteredMakeSuggestions.length > 0 ? (
-                        filteredMakeSuggestions.map((m) => (
-                          <button
-                            key={m}
-                            type="button"
-                            onClick={() => {
-                              setMake(m);
-                              setModel("");
-                              setShowMakeDropdown(false);
-                              setShowModelDropdown(true);
-                            }}
-                            className="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 hover:text-blue-700 transition cursor-pointer"
-                          >
-                            {m}
-                          </button>
-                        ))
-                      ) : (
-                        <div className="px-3 py-2 text-xs text-slate-400">
-                          Նման մակնիշ չգտնվեց
-                        </div>
-                      )}
+                      {filteredMakeSuggestions.map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => {
+                            setMake(m);
+                            setModel("");
+                            setShowMakeDropdown(false);
+                            setShowModelDropdown(true);
+                          }}
+                          className="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 hover:text-blue-700 transition cursor-pointer"
+                        >
+                          {m}
+                        </button>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -4059,18 +3983,13 @@ export default function Home() {
                   onClick={(e) => e.stopPropagation()}
                 >
                   <label className="block font-medium text-slate-700 mb-1">
-                    Մոդել *
+                    {t.modelLabel} *
                   </label>
                   <input
                     type="text"
                     required
                     autoComplete="off"
                     disabled={!isExactMakeSelected}
-                    placeholder={
-                      isExactMakeSelected
-                        ? "Գրեք կամ ընտրեք..."
-                        : "Նախ ընտրեք մակնիշը"
-                    }
                     value={model}
                     onFocus={() => {
                       if (isExactMakeSelected) {
@@ -4086,25 +4005,19 @@ export default function Home() {
                   />
                   {showModelDropdown && isExactMakeSelected && (
                     <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto z-50">
-                      {filteredModelSuggestions.length > 0 ? (
-                        filteredModelSuggestions.map((mod) => (
-                          <button
-                            key={mod}
-                            type="button"
-                            onClick={() => {
-                              setModel(mod);
-                              setShowModelDropdown(false);
-                            }}
-                            className="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 hover:text-blue-700 transition cursor-pointer"
-                          >
-                            {mod}
-                          </button>
-                        ))
-                      ) : (
-                        <div className="px-3 py-2 text-xs text-slate-400">
-                          Նման մոդել չգտնվեց
-                        </div>
-                      )}
+                      {filteredModelSuggestions.map((mod) => (
+                        <button
+                          key={mod}
+                          type="button"
+                          onClick={() => {
+                            setModel(mod);
+                            setShowModelDropdown(false);
+                          }}
+                          className="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 hover:text-blue-700 transition cursor-pointer"
+                        >
+                          {mod}
+                        </button>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -4113,7 +4026,7 @@ export default function Home() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Տարեթիվ *
+                    Year *
                   </label>
                   <input
                     type="number"
@@ -4127,12 +4040,12 @@ export default function Home() {
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Գին ($) *
+                    Price ($) *
                   </label>
                   <input
                     type="number"
                     required
-                    placeholder="օր.՝ 15000"
+                    placeholder="15000"
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
@@ -4143,11 +4056,11 @@ export default function Home() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Վազք (կմ)
+                    Mileage (km)
                   </label>
                   <input
                     type="number"
-                    placeholder="օր.՝ 85000"
+                    placeholder="85000"
                     value={mileage}
                     onChange={(e) => setMileage(e.target.value)}
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
@@ -4155,7 +4068,7 @@ export default function Home() {
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Վայր
+                    Location
                   </label>
                   <input
                     type="text"
@@ -4170,31 +4083,31 @@ export default function Home() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Վառելիք
+                    Fuel
                   </label>
                   <select
                     value={fuel}
                     onChange={(e) => setFuel(e.target.value)}
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500 bg-white"
                   >
-                    <option value="Բենզին">Բենզին</option>
-                    <option value="Դիզել">Դիզել</option>
-                    <option value="Հիբրիդ">Հիբրիդ</option>
-                    <option value="Էլեկտրական">Էլեկտրական</option>
-                    <option value="Գազ">Գազ</option>
+                    <option value="Բենզին">Բենզին / Petrol</option>
+                    <option value="Դիզել">Դիզել / Diesel</option>
+                    <option value="Հիբրիդ">Հիբրիդ / Hybrid</option>
+                    <option value="Էլեկտրական">Էլեկտրական / Electric</option>
+                    <option value="Գազ">Գազ / Gas</option>
                   </select>
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Փոխանցման տուփ
+                    Transmission
                   </label>
                   <select
                     value={transmission}
                     onChange={(e) => setTransmission(e.target.value)}
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500 bg-white"
                   >
-                    <option value="Ավտոմատ">Ավտոմատ</option>
-                    <option value="Մեխանիկական">Մեխանիկական</option>
+                    <option value="Ավտոմատ">Ավտոմատ / Automatic</option>
+                    <option value="Մեխանիկական">Մեխանիկական / Manual</option>
                   </select>
                 </div>
               </div>
@@ -4202,7 +4115,7 @@ export default function Home() {
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Թափք
+                    Body
                   </label>
                   <select
                     value={bodyType}
@@ -4218,20 +4131,20 @@ export default function Home() {
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Ղեկը
+                    {t.steeringLabel}
                   </label>
                   <select
                     value={steering}
                     onChange={(e) => setSteering(e.target.value)}
                     className="w-full border border-slate-300 rounded-lg px-2 py-2 focus:outline-none focus:border-blue-500 bg-white text-xs sm:text-sm"
                   >
-                    <option value="Ձախ">Ձախ</option>
-                    <option value="Աջ">Աջ</option>
+                    <option value="Ձախ">{t.leftSteering}</option>
+                    <option value="Աջ">{t.rightSteering}</option>
                   </select>
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Մաքսազերծված
+                    {t.customsLabel}
                   </label>
                   <select
                     value={customsCleared ? "yes" : "no"}
@@ -4240,8 +4153,8 @@ export default function Home() {
                     }
                     className="w-full border border-slate-300 rounded-lg px-2 py-2 focus:outline-none focus:border-blue-500 bg-white text-xs sm:text-sm"
                   >
-                    <option value="yes">Այո</option>
-                    <option value="no">Ոչ</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
                   </select>
                 </div>
               </div>
@@ -4249,12 +4162,11 @@ export default function Home() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    VIN կոդ
+                    VIN
                   </label>
                   <input
                     type="text"
                     maxLength={17}
-                    placeholder="օր.՝ 1HGCM82633A..."
                     value={vin}
                     onChange={(e) => setVin(e.target.value.toUpperCase())}
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono uppercase focus:outline-none focus:border-blue-500"
@@ -4262,7 +4174,7 @@ export default function Home() {
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Հաստատված համար *
+                    Phone *
                   </label>
                   <input
                     type="tel"
@@ -4277,15 +4189,11 @@ export default function Home() {
                       setPhone(formatArmenianPhoneInput(e.target.value))
                     }
                     className="w-full border border-slate-300 bg-slate-100 text-slate-700 rounded-lg px-3 py-2 font-mono focus:outline-none"
-                    title="Համարը կարող եք փոխել միայն Պրոֆիլի կարգավորումներից"
                   />
                 </div>
               </div>
 
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-4">
-                <span className="text-xs font-semibold text-slate-700">
-                  Կապի մեսենջերներ՝
-                </span>
                 <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-800">
                   <input
                     type="checkbox"
@@ -4308,7 +4216,7 @@ export default function Home() {
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Լուսանկարներ (կարող եք ընտրել մի քանիսը միասին)
+                  Photos
                 </label>
 
                 {existingImages.length > 0 && (
@@ -4328,7 +4236,6 @@ export default function Home() {
                             )
                           }
                           className="absolute -top-1.5 -right-1.5 bg-red-600 text-white w-4 h-4 rounded-full text-[10px] flex items-center justify-center cursor-pointer shadow"
-                          title="Հեռացնել նկարը"
                         >
                           ✕
                         </button>
@@ -4344,22 +4251,16 @@ export default function Home() {
                   onChange={(e) =>
                     setImageFiles(Array.from(e.target.files || []))
                   }
-                  className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-blue-50 file:text-blue-700 file:font-medium hover:file:bg-blue-100"
+                  className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
                 />
-                {imageFiles.length > 0 && (
-                  <p className="text-xs text-blue-600 mt-1">
-                    Ընտրված է {imageFiles.length} նոր լուսանկար
-                  </p>
-                )}
               </div>
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Նկարագրություն
+                  Description
                 </label>
                 <textarea
                   rows={3}
-                  placeholder="Լրացուցիչ տեղեկություններ մեքենայի վիճակի մասին..."
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
@@ -4371,11 +4272,7 @@ export default function Home() {
                 disabled={submitting}
                 className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer"
               >
-                {submitting
-                  ? "Պահպանվում է..."
-                  : editingCar
-                  ? "Պահպանել փոփոխությունները"
-                  : "Հրապարակել հայտարարությունը"}
+                {submitting ? "..." : "Save"}
               </button>
             </form>
           </div>
