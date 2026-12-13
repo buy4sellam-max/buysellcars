@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "../lib/supabase";
 import type { User } from "@supabase/supabase-js";
 
@@ -40,6 +40,30 @@ interface AdBanner {
   link_url?: string;
   placement: AdPlacement;
   is_active: boolean;
+}
+
+interface ChatMessage {
+  id: number;
+  created_at: string;
+  car_id: number;
+  sender_id: string;
+  sender_name: string;
+  receiver_id: string;
+  receiver_name: string;
+  content: string;
+  is_read: boolean;
+}
+
+interface ConversationThread {
+  key: string;
+  carId: number;
+  carTitle: string;
+  carImage: string;
+  otherUserId: string;
+  otherUserName: string;
+  lastMessage: string;
+  lastTime: string;
+  unreadCount: number;
 }
 
 interface SellerFilter {
@@ -95,6 +119,25 @@ const getCarImages = (car: Car): string[] => {
 
 const normalizePhone = (phoneStr: string) =>
   phoneStr.replace(/[^0-9+]/g, "").trim();
+
+const formatInternationalDigits = (phoneStr: string) => {
+  let digits = phoneStr.replace(/[^0-9]/g, "");
+  if (digits.startsWith("0") && digits.length === 9) {
+    digits = "374" + digits.slice(1);
+  }
+  return digits;
+};
+
+const getWhatsAppUrl = (phoneStr: string, car: Car) => {
+  const digits = formatInternationalDigits(phoneStr);
+  const text = `Բարև ձեզ, հետաքրքրված եմ BuySellCars կայքում տեղադրված ձեր ${car.make} ${car.model} (${car.year} թ., $${car.price.toLocaleString()}) հայտարարությամբ։`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+};
+
+const getViberUrl = (phoneStr: string) => {
+  const digits = formatInternationalDigits(phoneStr);
+  return `viber://chat?number=%2B${digits}`;
+};
 
 const isSameSeller = (car: Car, seller: SellerFilter) => {
   if (seller.userId && car.user_id) {
@@ -174,6 +217,21 @@ export default function Home() {
   const [adPlacement, setAdPlacement] = useState<AdPlacement>("top");
   const [adImageFile, setAdImageFile] = useState<File | null>(null);
   const [adSaving, setAdSaving] = useState(false);
+
+  // Chat / Messaging states
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [isChatModalOpen, setIsChatModalOpen] = useState(false);
+  const [activeThreadKey, setActiveThreadKey] = useState<string | null>(null);
+  const [draftThread, setDraftThread] = useState<{
+    carId: number;
+    carTitle: string;
+    carImage: string;
+    otherUserId: string;
+    otherUserName: string;
+  } | null>(null);
+  const [newMessageText, setNewMessageText] = useState("");
+  const [sendingMessage, setSendingMessage] = useState(false);
+  const chatBottomRef = useRef<HTMLDivElement | null>(null);
 
   // View mode
   const [viewMode, setViewMode] = useState<"all" | "my" | "favorites" | "seller">("all");
@@ -324,6 +382,18 @@ export default function Home() {
     }
   };
 
+  const fetchMessages = async (currentUserId: string) => {
+    const { data, error } = await supabase
+      .from("messages")
+      .select("*")
+      .or(`sender_id.eq.${currentUserId},receiver_id.eq.${currentUserId}`)
+      .order("created_at", { ascending: true });
+
+    if (!error && data) {
+      setMessages(data as ChatMessage[]);
+    }
+  };
+
   useEffect(() => {
     fetchCars();
     fetchAds();
@@ -343,6 +413,9 @@ export default function Home() {
       if (currentUser?.user_metadata?.phone) {
         setPhone(currentUser.user_metadata.phone);
       }
+      if (currentUser) {
+        fetchMessages(currentUser.id);
+      }
     });
 
     const {
@@ -353,10 +426,24 @@ export default function Home() {
       if (currentUser?.user_metadata?.phone) {
         setPhone(currentUser.user_metadata.phone);
       }
+      if (currentUser) {
+        fetchMessages(currentUser.id);
+      } else {
+        setMessages([]);
+      }
     });
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Poll new messages every 8 seconds when logged in
+  useEffect(() => {
+    if (!user) return;
+    const interval = setInterval(() => {
+      fetchMessages(user.id);
+    }, 8000);
+    return () => clearInterval(interval);
+  }, [user]);
 
   // Keyboard ArrowLeft / ArrowRight / Escape support
   useEffect(() => {
@@ -389,6 +476,169 @@ export default function Home() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedCar, isLightboxOpen]);
+
+  // Group messages into conversation threads
+  const conversationThreads = useMemo<ConversationThread[]>(() => {
+    if (!user) return [];
+    const map = new Map<string, ConversationThread>();
+
+    for (const msg of messages) {
+      const otherUserId =
+        msg.sender_id === user.id ? msg.receiver_id : msg.sender_id;
+      const otherUserName =
+        msg.sender_id === user.id
+          ? msg.receiver_name || "Օգտատեր"
+          : msg.sender_name || "Օգտատեր";
+      const key = `${msg.car_id}_${otherUserId}`;
+      const carObj = cars.find((c) => c.id === msg.car_id);
+      const carTitle = carObj
+        ? `${carObj.make} ${carObj.model} (${carObj.year})`
+        : `Հայտարարություն #${msg.car_id}`;
+      const carImage = carObj ? getCarImages(carObj)[0] : DEFAULT_CAR_IMAGE;
+
+      const existing = map.get(key);
+      const isUnread = msg.receiver_id === user.id && !msg.is_read;
+
+      if (!existing) {
+        map.set(key, {
+          key,
+          carId: msg.car_id,
+          carTitle,
+          carImage,
+          otherUserId,
+          otherUserName,
+          lastMessage: msg.content,
+          lastTime: msg.created_at,
+          unreadCount: isUnread ? 1 : 0,
+        });
+      } else {
+        existing.lastMessage = msg.content;
+        existing.lastTime = msg.created_at;
+        if (isUnread) existing.unreadCount += 1;
+      }
+    }
+
+    return Array.from(map.values()).sort(
+      (a, b) => new Date(b.lastTime).getTime() - new Date(a.lastTime).getTime()
+    );
+  }, [messages, user, cars]);
+
+  const totalUnreadMessages = useMemo(
+    () => conversationThreads.reduce((sum, t) => sum + t.unreadCount, 0),
+    [conversationThreads]
+  );
+
+  const activeThreadMessages = useMemo(() => {
+    if (!user || !activeThreadKey) return [];
+    return messages.filter((msg) => {
+      const otherUserId =
+        msg.sender_id === user.id ? msg.receiver_id : msg.sender_id;
+      return `${msg.car_id}_${otherUserId}` === activeThreadKey;
+    });
+  }, [messages, user, activeThreadKey]);
+
+  const markThreadAsRead = async (threadKey: string) => {
+    if (!user) return;
+    const unreadIds = messages
+      .filter((m) => {
+        const otherId = m.sender_id === user.id ? m.receiver_id : m.sender_id;
+        return (
+          `${m.car_id}_${otherId}` === threadKey &&
+          m.receiver_id === user.id &&
+          !m.is_read
+        );
+      })
+      .map((m) => m.id);
+
+    if (unreadIds.length === 0) return;
+
+    await supabase
+      .from("messages")
+      .update({ is_read: true })
+      .in("id", unreadIds);
+
+    setMessages((prev) =>
+      prev.map((m) => (unreadIds.includes(m.id) ? { ...m, is_read: true } : m))
+    );
+  };
+
+  const handleOpenChatWithSeller = (car: Car) => {
+    if (!user) {
+      setSelectedCar(null);
+      setAuthMode("login");
+      setAuthError("");
+      setVerificationSentTo("");
+      setIsAuthModalOpen(true);
+      return;
+    }
+
+    if (!car.user_id) {
+      alert("Այս հայտարարության վաճառողը գրանցված չէ կայքում․ կարող եք գրել WhatsApp-ով կամ զանգահարել։");
+      return;
+    }
+
+    if (car.user_id === user.id) {
+      setSelectedCar(null);
+      setIsChatModalOpen(true);
+      return;
+    }
+
+    const threadKey = `${car.id}_${car.user_id}`;
+    setSelectedCar(null);
+    setActiveThreadKey(threadKey);
+    setDraftThread({
+      carId: car.id,
+      carTitle: `${car.make} ${car.model} (${car.year})`,
+      carImage: getCarImages(car)[0],
+      otherUserId: car.user_id,
+      otherUserName: getSellerDisplayName(car),
+    });
+    setIsChatModalOpen(true);
+    markThreadAsRead(threadKey);
+  };
+
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !newMessageText.trim()) return;
+
+    const currentThread =
+      conversationThreads.find((t) => t.key === activeThreadKey) || draftThread;
+    if (!currentThread) return;
+
+    setSendingMessage(true);
+    try {
+      const senderName =
+        user.user_metadata?.full_name ||
+        user.email?.split("@")[0] ||
+        "Օգտատեր";
+
+      const { error } = await supabase.from("messages").insert([
+        {
+          car_id: currentThread.carId,
+          sender_id: user.id,
+          sender_name: senderName,
+          receiver_id: currentThread.otherUserId,
+          receiver_name: currentThread.otherUserName,
+          content: newMessageText.trim(),
+          is_read: false,
+        },
+      ]);
+
+      if (error) throw error;
+
+      setNewMessageText("");
+      await fetchMessages(user.id);
+      setTimeout(() => {
+        chatBottomRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, 100);
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Սխալ հաղորդագրությունն ուղարկելիս";
+      alert(msg);
+    } finally {
+      setSendingMessage(false);
+    }
+  };
 
   const handleCreateAd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -817,6 +1067,7 @@ export default function Home() {
     await supabase.auth.signOut();
     setUser(null);
     setPhone("");
+    setMessages([]);
     if (viewMode === "my") setViewMode("all");
   };
 
@@ -1125,7 +1376,6 @@ export default function Home() {
   const currentUserAvatar = user?.user_metadata?.avatar_url || "";
   const isUserVerified = Boolean(user?.email_confirmed_at);
 
-  // Հորիզոնական գովազդային բաններ (Top և Feed)
   const renderHorizontalAdSlot = (
     ad: AdBanner | undefined,
     placement: "top" | "feed",
@@ -1136,32 +1386,34 @@ export default function Home() {
 
       return (
         <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition">
-          <span className="absolute top-2 right-2 bg-black/65 text-white text-[10px] font-semibold px-2 py-0.5 rounded z-10">
+          <span className="absolute top-2 right-2 bg-black/70 text-white text-[10px] font-semibold px-2 py-0.5 rounded z-10">
             Գովազդ
           </span>
 
           {ad.image_url ? (
             <div>
-              {externalUrl ? (
-                <a
-                  href={externalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block"
-                >
+              <div className="bg-slate-950 flex justify-center">
+                {externalUrl ? (
+                  <a
+                    href={externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block w-full"
+                  >
+                    <img
+                      src={ad.image_url}
+                      alt={ad.title}
+                      className="w-full max-h-52 sm:max-h-64 object-contain mx-auto hover:opacity-95 transition"
+                    />
+                  </a>
+                ) : (
                   <img
                     src={ad.image_url}
                     alt={ad.title}
-                    className="w-full h-28 sm:h-36 object-cover hover:opacity-95 transition"
+                    className="w-full max-h-52 sm:max-h-64 object-contain mx-auto"
                   />
-                </a>
-              ) : (
-                <img
-                  src={ad.image_url}
-                  alt={ad.title}
-                  className="w-full h-28 sm:h-36 object-cover"
-                />
-              )}
+                )}
+              </div>
 
               <div className="bg-slate-900 text-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div className="min-w-0">
@@ -1281,7 +1533,6 @@ export default function Home() {
     );
   };
 
-  // Կողային (Ձախ / Աջ) ուղղահայաց գովազդային պատուհան
   const renderSideAdSlot = (
     ad: AdBanner | undefined,
     placement: "left" | "right",
@@ -1430,6 +1681,9 @@ export default function Home() {
     );
   };
 
+  const activeThreadObj =
+    conversationThreads.find((t) => t.key === activeThreadKey) || draftThread;
+
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 flex flex-col">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 w-full">
@@ -1459,6 +1713,32 @@ export default function Home() {
               >
                 <span>📢</span>
                 <span className="hidden md:inline">Գովազդներ</span>
+              </button>
+            )}
+
+            {/* Նամակներ (Messages) կոճակ */}
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftThread(null);
+                  if (conversationThreads.length > 0 && !activeThreadKey) {
+                    const first = conversationThreads[0];
+                    setActiveThreadKey(first.key);
+                    markThreadAsRead(first.key);
+                  }
+                  setIsChatModalOpen(true);
+                }}
+                className="relative bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer whitespace-nowrap flex items-center gap-1"
+                title="Նամակներ"
+              >
+                <span>💬</span>
+                <span className="hidden md:inline">Նամակներ</span>
+                {totalUnreadMessages > 0 && (
+                  <span className="bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">
+                    {totalUnreadMessages}
+                  </span>
+                )}
               </button>
             )}
 
@@ -1820,18 +2100,16 @@ export default function Home() {
       )}
 
       {/* Վերևի հորիզոնական գովազդային բաններ */}
-      <div className="max-w-[1600px] mx-auto px-3 sm:px-6 pt-6 w-full">
+      <div className="max-w-4xl mx-auto px-3 sm:px-6 pt-6 w-full">
         {renderHorizontalAdSlot(activeTopAd, "top", "Վերևի բաններ")}
       </div>
 
       {/* Հիմնական բովանդակություն՝ Ձախ գովազդ + Կենտրոնական հայտարարություններ + Աջ գովազդ */}
       <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-6 flex-1 w-full flex items-start gap-5">
-        {/* Ձախ կողմի գովազդային պատուհան */}
         <aside className="hidden xl:block w-56 2xl:w-64 shrink-0 sticky top-20">
           {renderSideAdSlot(activeLeftAd, "left", "Ձախ կողմի բաններ")}
         </aside>
 
-        {/* Կենտրոնական հայտարարությունների բաժին */}
         <main className="flex-1 min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div className="flex items-center gap-3">
@@ -2084,7 +2362,6 @@ export default function Home() {
                       </div>
                     </div>
 
-                    {/* 3-րդ քարտից հետո հայտարարությունների միջև բաններ */}
                     {index === 2 && (
                       <div className="col-span-full">
                         {renderHorizontalAdSlot(
@@ -2101,11 +2378,236 @@ export default function Home() {
           )}
         </main>
 
-        {/* Աջ կողմի գովազդային պատուհան */}
         <aside className="hidden xl:block w-56 2xl:w-64 shrink-0 sticky top-20">
           {renderSideAdSlot(activeRightAd, "right", "Աջ կողմի բաններ")}
         </aside>
       </div>
+
+      {/* Կայքի Ներքին Չատի / Նամակագրության Պատուհան */}
+      {isChatModalOpen && user && (
+        <div
+          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-2 sm:p-4"
+          onClick={() => setIsChatModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-3xl w-full h-[82vh] max-h-[650px] overflow-hidden shadow-2xl flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white">
+              <div className="flex items-center gap-2">
+                <span className="text-lg">💬</span>
+                <h3 className="font-bold text-base sm:text-lg">
+                  Նամակագրություն
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsChatModalOpen(false)}
+                className="text-slate-300 hover:text-white font-bold text-lg cursor-pointer px-2"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex-1 flex overflow-hidden">
+              {/* Ձախ ցանկ՝ զրույցներ */}
+              <div
+                className={`${
+                  activeThreadObj ? "hidden sm:flex" : "flex"
+                } w-full sm:w-72 border-r border-slate-200 flex-col bg-slate-50 overflow-y-auto`}
+              >
+                {conversationThreads.length === 0 && !draftThread ? (
+                  <div className="p-6 text-center text-xs text-slate-500 my-auto">
+                    Դուք դեռ չունեք նամակներ։ Բացեք ցանկացած մեքենա և սեղմեք «💬 Գրել կայքում»։
+                  </div>
+                ) : (
+                  <>
+                    {draftThread &&
+                      !conversationThreads.some(
+                        (t) =>
+                          t.key ===
+                          `${draftThread.carId}_${draftThread.otherUserId}`
+                      ) && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveThreadKey(
+                              `${draftThread.carId}_${draftThread.otherUserId}`
+                            )
+                          }
+                          className="p-3 text-left border-b border-slate-200 bg-blue-50 flex items-center gap-2.5 cursor-pointer"
+                        >
+                          <img
+                            src={draftThread.carImage}
+                            alt=""
+                            className="w-11 h-11 rounded-lg object-cover shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-bold text-xs text-slate-900 truncate">
+                              {draftThread.otherUserName}
+                            </p>
+                            <p className="text-[11px] text-blue-600 truncate">
+                              {draftThread.carTitle}
+                            </p>
+                            <p className="text-[11px] text-slate-400 truncate">
+                              Նոր զրույց...
+                            </p>
+                          </div>
+                        </button>
+                      )}
+
+                    {conversationThreads.map((thread) => {
+                      const isSelected = activeThreadKey === thread.key;
+                      return (
+                        <button
+                          key={thread.key}
+                          type="button"
+                          onClick={() => {
+                            setActiveThreadKey(thread.key);
+                            markThreadAsRead(thread.key);
+                          }}
+                          className={`p-3 text-left border-b border-slate-200 flex items-center gap-2.5 transition cursor-pointer ${
+                            isSelected ? "bg-blue-50" : "hover:bg-white"
+                          }`}
+                        >
+                          <img
+                            src={thread.carImage}
+                            alt=""
+                            className="w-11 h-11 rounded-lg object-cover shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-1">
+                              <p className="font-bold text-xs text-slate-900 truncate">
+                                {thread.otherUserName}
+                              </p>
+                              {thread.unreadCount > 0 && (
+                                <span className="bg-rose-600 text-white text-[10px] font-bold px-1.5 rounded-full">
+                                  {thread.unreadCount}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-blue-600 truncate">
+                              {thread.carTitle}
+                            </p>
+                            <p className="text-[11px] text-slate-500 truncate">
+                              {thread.lastMessage}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </>
+                )}
+              </div>
+
+              {/* Աջ հատված՝ նամակների պատմություն և գրելու դաշտ */}
+              <div
+                className={`${
+                  activeThreadObj ? "flex" : "hidden sm:flex"
+                } flex-1 flex-col bg-white`}
+              >
+                {activeThreadObj ? (
+                  <>
+                    <div className="p-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveThreadKey(null);
+                            setDraftThread(null);
+                          }}
+                          className="sm:hidden text-blue-600 font-bold text-sm px-1.5 cursor-pointer"
+                        >
+                          ←
+                        </button>
+                        <img
+                          src={activeThreadObj.carImage}
+                          alt=""
+                          className="w-9 h-9 rounded-lg object-cover shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="font-bold text-xs sm:text-sm text-slate-900 truncate">
+                            {activeThreadObj.otherUserName}
+                          </p>
+                          <p className="text-[11px] text-slate-500 truncate">
+                            {activeThreadObj.carTitle}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 p-4 overflow-y-auto space-y-2.5 bg-slate-50/60">
+                      {activeThreadMessages.length === 0 ? (
+                        <p className="text-center text-xs text-slate-400 my-8">
+                          Գրեք ձեր հարցը վաճառողին ներքևի դաշտում 👇
+                        </p>
+                      ) : (
+                        activeThreadMessages.map((msg) => {
+                          const isMine = msg.sender_id === user.id;
+                          return (
+                            <div
+                              key={msg.id}
+                              className={`flex ${
+                                isMine ? "justify-end" : "justify-start"
+                              }`}
+                            >
+                              <div
+                                className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-xs sm:text-sm shadow-sm ${
+                                  isMine
+                                    ? "bg-blue-600 text-white rounded-br-sm"
+                                    : "bg-white border border-slate-200 text-slate-800 rounded-bl-sm"
+                                }`}
+                              >
+                                <p className="whitespace-pre-wrap break-words">
+                                  {msg.content}
+                                </p>
+                                <span
+                                  className={`block text-[10px] mt-1 text-right ${
+                                    isMine ? "text-blue-200" : "text-slate-400"
+                                  }`}
+                                >
+                                  {new Date(msg.created_at).toLocaleTimeString(
+                                    [],
+                                    { hour: "2-digit", minute: "2-digit" }
+                                  )}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                      <div ref={chatBottomRef} />
+                    </div>
+
+                    <form
+                      onSubmit={handleSendMessage}
+                      className="p-3 border-t border-slate-200 bg-white flex gap-2"
+                    >
+                      <input
+                        type="text"
+                        placeholder="Գրեք ձեր նամակը..."
+                        value={newMessageText}
+                        onChange={(e) => setNewMessageText(e.target.value)}
+                        className="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500"
+                      />
+                      <button
+                        type="submit"
+                        disabled={sendingMessage || !newMessageText.trim()}
+                        className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold px-4 py-2 rounded-xl text-sm transition cursor-pointer"
+                      >
+                        Ուղարկել
+                      </button>
+                    </form>
+                  </>
+                ) : (
+                  <div className="my-auto text-center text-xs text-slate-400 p-6">
+                    Ընտրեք զրույցը ձախ ցանկից
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Ադմինի Գովազդների կառավարման պատուհան */}
       {isAdsModalOpen && isAdmin && (
@@ -2523,13 +3025,48 @@ export default function Home() {
                 </p>
               )}
 
-              <div className="flex gap-2">
-                <a
-                  href={`tel:${selectedCar.phone}`}
-                  className="flex-1 text-center bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition"
-                >
-                  Զանգահարել ({selectedCar.phone})
-                </a>
+              {/* Հաղորդակցման կոճակներ՝ Զանգ, Նամակ կայքում, WhatsApp, Viber */}
+              <div className="space-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <a
+                    href={`tel:${selectedCar.phone}`}
+                    className="text-center bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5"
+                  >
+                    <span>📞</span>
+                    <span>Զանգել ({selectedCar.phone})</span>
+                  </a>
+
+                  {(!user || selectedCar.user_id !== user.id) && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenChatWithSeller(selectedCar)}
+                      className="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <span>💬</span>
+                      <span>Գրել կայքում</span>
+                    </button>
+                  )}
+                </div>
+
+                {(!user || selectedCar.user_id !== user.id) && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <a
+                      href={getWhatsAppUrl(selectedCar.phone, selectedCar)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-center bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-3 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5"
+                    >
+                      <span>WhatsApp</span>
+                    </a>
+                    <a
+                      href={getViberUrl(selectedCar.phone)}
+                      className="text-center bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2 px-3 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5"
+                    >
+                      <span>Viber</span>
+                    </a>
+                  </div>
+                )}
+
                 {user && selectedCar.user_id === user.id && (
                   <button
                     type="button"
@@ -2538,9 +3075,9 @@ export default function Home() {
                       setSelectedCar(null);
                       handleOpenEditModal(carToEdit);
                     }}
-                    className="px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-3 rounded-xl transition cursor-pointer"
+                    className="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer"
                   >
-                    Խմբագրել
+                    Խմբագրել հայտարարությունը
                   </button>
                 )}
               </div>
