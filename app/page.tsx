@@ -16,6 +16,7 @@ interface Car {
   transmission: string;
   location: string;
   image_url: string;
+  images?: string[];
   description: string;
   phone: string;
   vin?: string;
@@ -51,12 +52,28 @@ const CAR_MODELS_BY_MAKE: Record<string, string[]> = {
   Opel: ["Astra", "Vectra", "Zafira", "Corsa", "Insignia", "Mokka"],
 };
 
+const DEFAULT_CAR_IMAGE =
+  "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80";
+
+const getCarImages = (car: Car): string[] => {
+  if (car.images && Array.isArray(car.images) && car.images.length > 0) {
+    return car.images;
+  }
+  if (car.image_url) {
+    return [car.image_url];
+  }
+  return [DEFAULT_CAR_IMAGE];
+};
+
 export default function Home() {
   const [cars, setCars] = useState<Car[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // View mode: all cars vs my cars
-  const [viewMode, setViewMode] = useState<"all" | "my">("all");
+  // View mode: all cars vs my cars vs favorites
+  const [viewMode, setViewMode] = useState<"all" | "my" | "favorites">("all");
+
+  // Favorites (saved in localStorage)
+  const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
 
   // Filter & Sort states
   const [searchQuery, setSearchQuery] = useState("");
@@ -70,8 +87,13 @@ export default function Home() {
   const [selectedCustoms, setSelectedCustoms] = useState("Բոլորը");
   const [sortBy, setSortBy] = useState("newest");
 
+  // Car Details Modal & Active Gallery Slide
   const [selectedCar, setSelectedCar] = useState<Car | null>(null);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+
+  // Add / Edit Modal states
+  const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+  const [editingCar, setEditingCar] = useState<Car | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   // Auth states
@@ -84,7 +106,7 @@ export default function Home() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState("");
 
-  // Add Car form states + Autocomplete states
+  // Car Form states + Autocomplete states
   const [make, setMake] = useState("");
   const [showMakeDropdown, setShowMakeDropdown] = useState(false);
   const [model, setModel] = useState("");
@@ -102,7 +124,8 @@ export default function Home() {
   const [vin, setVin] = useState("");
   const [description, setDescription] = useState("");
   const [phone, setPhone] = useState("");
-  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [existingImages, setExistingImages] = useState<string[]>([]);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
 
   const fetchCars = async () => {
     setLoading(true);
@@ -121,6 +144,16 @@ export default function Home() {
 
   useEffect(() => {
     fetchCars();
+
+    // Load favorites from localStorage
+    try {
+      const savedFavs = localStorage.getItem("buysellcars_favorites");
+      if (savedFavs) {
+        setFavoriteIds(JSON.parse(savedFavs));
+      }
+    } catch {
+      // ignore storage error
+    }
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       const currentUser = session?.user ?? null;
@@ -143,16 +176,77 @@ export default function Home() {
     return () => subscription.unsubscribe();
   }, []);
 
+  const toggleFavorite = (e: React.MouseEvent, carId: number) => {
+    e.stopPropagation();
+    setFavoriteIds((prev) => {
+      const updated = prev.includes(carId)
+        ? prev.filter((id) => id !== carId)
+        : [...prev, carId];
+      try {
+        localStorage.setItem("buysellcars_favorites", JSON.stringify(updated));
+      } catch {
+        // ignore storage error
+      }
+      return updated;
+    });
+  };
+
+  const resetFormFields = () => {
+    setEditingCar(null);
+    setMake("");
+    setModel("");
+    setYear(2020);
+    setPrice("");
+    setMileage("");
+    setFuel("Բենզին");
+    setTransmission("Ավտոմատ");
+    setBodyType("Սեդան");
+    setSteering("Ձախ");
+    setCustomsCleared(true);
+    setLocation("Երևան");
+    setVin("");
+    setDescription("");
+    setExistingImages([]);
+    setImageFiles([]);
+    if (user?.user_metadata?.phone) {
+      setPhone(user.user_metadata.phone);
+    }
+  };
+
   const handleOpenAddModal = () => {
     if (!user) {
       setAuthError("");
       setIsAuthModalOpen(true);
     } else {
-      if (user.user_metadata?.phone && !phone) {
-        setPhone(user.user_metadata.phone);
-      }
-      setIsAddModalOpen(true);
+      resetFormFields();
+      setIsFormModalOpen(true);
     }
+  };
+
+  const handleOpenEditModal = (car: Car) => {
+    setEditingCar(car);
+    setMake(car.make);
+    setModel(car.model);
+    setYear(car.year);
+    setPrice(String(car.price));
+    setMileage(car.mileage ? String(car.mileage) : "");
+    setFuel(car.fuel || "Բենզին");
+    setTransmission(car.transmission || "Ավտոմատ");
+    setBodyType(car.body_type || "Սեդան");
+    setSteering(car.steering || "Ձախ");
+    setCustomsCleared(car.customs_cleared !== false);
+    setLocation(car.location || "Երևան");
+    setVin(car.vin || "");
+    setDescription(car.description || "");
+    setPhone(car.phone || "");
+    setExistingImages(getCarImages(car));
+    setImageFiles([]);
+    setIsFormModalOpen(true);
+  };
+
+  const handleOpenCarDetails = (car: Car) => {
+    setSelectedCar(car);
+    setActiveImageIndex(0);
   };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -179,7 +273,9 @@ export default function Home() {
         if (data.user) {
           setPhone(authPhone.trim());
           setIsAuthModalOpen(false);
-          setIsAddModalOpen(true);
+          resetFormFields();
+          setPhone(authPhone.trim());
+          setIsFormModalOpen(true);
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -206,7 +302,7 @@ export default function Home() {
     await supabase.auth.signOut();
     setUser(null);
     setPhone("");
-    setViewMode("all");
+    if (viewMode === "my") setViewMode("all");
   };
 
   const handleDeleteCar = async (carId: number) => {
@@ -221,33 +317,6 @@ export default function Home() {
     }
   };
 
-  const handleUpdatePrice = async (car: Car) => {
-    const newPriceStr = prompt(
-      `Մուտքագրեք նոր գինը ($) ${car.make} ${car.model}-ի համար.`,
-      String(car.price)
-    );
-    if (!newPriceStr) return;
-    const newPrice = Number(newPriceStr);
-    if (isNaN(newPrice) || newPrice <= 0) {
-      alert("Խնդրում ենք մուտքագրել ճիշտ թիվ");
-      return;
-    }
-
-    const { error } = await supabase
-      .from("cars")
-      .update({ price: newPrice })
-      .eq("id", car.id);
-
-    if (error) {
-      alert("Գինը թարմացնելու սխալ: " + error.message);
-    } else {
-      setCars((prev) =>
-        prev.map((c) => (c.id === car.id ? { ...c, price: newPrice } : c))
-      );
-    }
-  };
-
-  // Բոլոր թույլատրելի մակնիշների ցանկը (այբբենական)
   const allValidMakes = useMemo(() => {
     return Object.keys(CAR_MODELS_BY_MAKE).sort((a, b) => a.localeCompare(b));
   }, []);
@@ -256,14 +325,12 @@ export default function Home() {
     return ["Բոլոր մակնիշները", ...allValidMakes];
   }, [allValidMakes]);
 
-  // Ավտոմատ առաջարկվող մակնիշներ՝ ըստ հավաքված տառերի
   const filteredMakeSuggestions = useMemo(() => {
     const query = make.trim().toLowerCase();
     if (!query) return allValidMakes;
     return allValidMakes.filter((m) => m.toLowerCase().startsWith(query));
   }, [make, allValidMakes]);
 
-  // Ավտոմատ առաջարկվող մոդելներ՝ ըստ ընտրված մակնիշի և հավաքված տառերի
   const validModelsForCurrentMake = useMemo(() => {
     const matchedMakeKey = allValidMakes.find(
       (m) => m.toLowerCase() === make.trim().toLowerCase()
@@ -329,6 +396,10 @@ export default function Home() {
         if (car.user_id !== user.id) return false;
       }
 
+      if (viewMode === "favorites") {
+        if (!favoriteIds.includes(car.id)) return false;
+      }
+
       const matchesSearch =
         !searchQuery.trim() ||
         car.make.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -382,6 +453,7 @@ export default function Home() {
     cars,
     viewMode,
     user,
+    favoriteIds,
     searchQuery,
     selectedMake,
     selectedModel,
@@ -399,15 +471,18 @@ export default function Home() {
     return cars.filter((c) => c.user_id === user.id).length;
   }, [cars, user]);
 
-  const handleAddCar = async (e: React.FormEvent) => {
+  const activeFavoritesCount = useMemo(() => {
+    return cars.filter((c) => favoriteIds.includes(c.id)).length;
+  }, [cars, favoriteIds]);
+
+  const handleSaveCar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      setIsAddModalOpen(false);
+      setIsFormModalOpen(false);
       setIsAuthModalOpen(true);
       return;
     }
 
-    // Ստուգում ենք, որ մակնիշն ու մոդելը ճշգրիտ համապատասխանեն մեր բազայի ցանկին
     const exactMake = allValidMakes.find(
       (m) => m.toLowerCase() === make.trim().toLowerCase()
     );
@@ -429,70 +504,79 @@ export default function Home() {
     if (!price) return;
 
     setSubmitting(true);
-    let uploadedImageUrl =
-      "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80";
 
     try {
-      if (imageFile) {
-        const fileExt = imageFile.name.split(".").pop();
-        const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+      const uploadedUrls: string[] = [];
 
-        const { error: uploadError } = await supabase.storage
-          .from("car-images")
-          .upload(fileName, imageFile);
+      if (imageFiles.length > 0) {
+        for (const file of imageFiles) {
+          const fileExt = file.name.split(".").pop();
+          const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
 
-        if (uploadError) {
-          throw new Error("Նկարի վերբեռնման սխալ: " + uploadError.message);
+          const { error: uploadError } = await supabase.storage
+            .from("car-images")
+            .upload(fileName, file);
+
+          if (uploadError) {
+            throw new Error("Նկարի վերբեռնման սխալ: " + uploadError.message);
+          }
+
+          const { data: publicUrlData } = supabase.storage
+            .from("car-images")
+            .getPublicUrl(fileName);
+
+          uploadedUrls.push(publicUrlData.publicUrl);
         }
-
-        const { data: publicUrlData } = supabase.storage
-          .from("car-images")
-          .getPublicUrl(fileName);
-
-        uploadedImageUrl = publicUrlData.publicUrl;
       }
 
-      const { error: insertError } = await supabase.from("cars").insert([
-        {
-          make: exactMake,
-          model: exactModel,
-          year: Number(year),
-          price: Number(price),
-          mileage: Number(mileage) || 0,
-          fuel,
-          transmission,
-          body_type: bodyType,
-          steering,
-          customs_cleared: customsCleared,
-          location: location.trim() || "Երևան",
-          vin: vin.trim().toUpperCase(),
-          image_url: uploadedImageUrl,
-          description: description.trim(),
-          phone: phone.trim() || user.user_metadata?.phone || "+374 99 000000",
-          user_id: user.id,
-        },
-      ]);
+      const combinedImages = [...existingImages, ...uploadedUrls].filter(
+        (url) => url !== DEFAULT_CAR_IMAGE
+      );
 
-      if (insertError) {
-        throw new Error("Բազայում պահպանելու սխալ: " + insertError.message);
+      const finalImages =
+        combinedImages.length > 0 ? combinedImages : [DEFAULT_CAR_IMAGE];
+      const mainImageUrl = finalImages[0];
+
+      const carPayload = {
+        make: exactMake,
+        model: exactModel,
+        year: Number(year),
+        price: Number(price),
+        mileage: Number(mileage) || 0,
+        fuel,
+        transmission,
+        body_type: bodyType,
+        steering,
+        customs_cleared: customsCleared,
+        location: location.trim() || "Երևան",
+        vin: vin.trim().toUpperCase(),
+        image_url: mainImageUrl,
+        images: finalImages,
+        description: description.trim(),
+        phone: phone.trim() || user.user_metadata?.phone || "+374 99 000000",
+      };
+
+      if (editingCar) {
+        const { error: updateError } = await supabase
+          .from("cars")
+          .update(carPayload)
+          .eq("id", editingCar.id);
+
+        if (updateError) {
+          throw new Error("Թարմացնելու սխալ: " + updateError.message);
+        }
+      } else {
+        const { error: insertError } = await supabase
+          .from("cars")
+          .insert([{ ...carPayload, user_id: user.id }]);
+
+        if (insertError) {
+          throw new Error("Բազայում պահպանելու սխալ: " + insertError.message);
+        }
       }
 
-      setMake("");
-      setModel("");
-      setYear(2020);
-      setPrice("");
-      setMileage("");
-      setFuel("Բենզին");
-      setTransmission("Ավտոմատ");
-      setBodyType("Սեդան");
-      setSteering("Ձախ");
-      setCustomsCleared(true);
-      setLocation("Երևան");
-      setVin("");
-      setDescription("");
-      setImageFile(null);
-      setIsAddModalOpen(false);
-
+      resetFormFields();
+      setIsFormModalOpen(false);
       await fetchCars();
     } catch (err: unknown) {
       const message =
@@ -518,6 +602,8 @@ export default function Home() {
     (m) => m.toLowerCase() === make.trim().toLowerCase()
   );
 
+  const selectedCarImages = selectedCar ? getCarImages(selectedCar) : [];
+
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 flex flex-col">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 w-full">
@@ -534,7 +620,24 @@ export default function Home() {
             </span>
           </button>
 
-          <div className="flex items-center gap-1.5 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
+            {/* Ընտրյալներ կոճակ */}
+            <button
+              onClick={() =>
+                setViewMode(viewMode === "favorites" ? "all" : "favorites")
+              }
+              className={`font-medium px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer whitespace-nowrap flex items-center gap-1 ${
+                viewMode === "favorites"
+                  ? "bg-rose-50 text-rose-600 border border-rose-200"
+                  : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+              }`}
+              title="Ընտրյալներ"
+            >
+              <span className="text-rose-500">♥</span>
+              <span className="hidden sm:inline">Ընտրյալներ</span>
+              <span>({activeFavoritesCount})</span>
+            </button>
+
             {user ? (
               <>
                 <button
@@ -751,9 +854,11 @@ export default function Home() {
             <h2 className="text-lg sm:text-xl font-bold text-slate-800">
               {viewMode === "my"
                 ? `Իմ հայտարարությունները (${filteredCars.length})`
+                : viewMode === "favorites"
+                ? `Ընտրյալ մեքենաներ (${filteredCars.length})`
                 : `Հայտարարություններ (${filteredCars.length})`}
             </h2>
-            {viewMode === "my" && (
+            {viewMode !== "all" && (
               <button
                 onClick={() => setViewMode("all")}
                 className="text-xs text-blue-600 hover:underline font-medium cursor-pointer"
@@ -787,11 +892,15 @@ export default function Home() {
             <p className="text-slate-600 font-medium text-base sm:text-lg mb-2">
               {viewMode === "my"
                 ? "Դուք դեռ չունեք տեղադրված հայտարարություններ"
+                : viewMode === "favorites"
+                ? "Ընտրյալների ցանկը դատարկ է"
                 : "Այս պահանջներին համապատասխան մեքենաներ չգտնվեցին"}
             </p>
             <p className="text-slate-400 text-xs sm:text-sm mb-6">
               {viewMode === "my"
                 ? "Տեղադրեք ձեր առաջին ավտոմեքենայի հայտարարությունը հիմա"
+                : viewMode === "favorites"
+                ? "Սեղմեք մեքենաների քարտերի վրայի սրտիկի (♥) վրա՝ դրանք այստեղ պահելու համար"
                 : "Փորձեք փոխել որոնման ֆիլտրերը կամ ավելացրեք նոր հայտարարություն"}
             </p>
             <div className="flex flex-wrap justify-center gap-3">
@@ -803,37 +912,74 @@ export default function Home() {
                   Ցուցադրել բոլորը
                 </button>
               )}
-              <button
-                onClick={handleOpenAddModal}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg text-xs sm:text-sm transition cursor-pointer"
-              >
-                + Ավելացնել հայտարարություն
-              </button>
+              {viewMode === "favorites" ? (
+                <button
+                  onClick={() => setViewMode("all")}
+                  className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg text-xs sm:text-sm transition cursor-pointer"
+                >
+                  Դիտել բոլոր մեքենաները
+                </button>
+              ) : (
+                <button
+                  onClick={handleOpenAddModal}
+                  className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg text-xs sm:text-sm transition cursor-pointer"
+                >
+                  + Ավելացնել հայտարարություն
+                </button>
+              )}
             </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {filteredCars.map((car) => {
               const isOwner = user && car.user_id === user.id;
+              const isFav = favoriteIds.includes(car.id);
+              const carImgs = getCarImages(car);
+
               return (
                 <div
                   key={car.id}
                   className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
                 >
                   <div
-                    className="relative h-48 bg-slate-200 cursor-pointer"
-                    onClick={() => setSelectedCar(car)}
+                    className="relative h-48 bg-slate-200 cursor-pointer group"
+                    onClick={() => handleOpenCarDetails(car)}
                   >
                     <img
-                      src={car.image_url}
+                      src={carImgs[0]}
                       alt={`${car.make} ${car.model}`}
                       className="w-full h-full object-cover"
                     />
+
+                    {/* Սրտիկ կոճակ */}
+                    <button
+                      type="button"
+                      onClick={(e) => toggleFavorite(e, car.id)}
+                      className={`absolute top-3 left-3 w-8 h-8 rounded-full flex items-center justify-center shadow transition cursor-pointer ${
+                        isFav
+                          ? "bg-rose-500 text-white"
+                          : "bg-white/90 hover:bg-white text-slate-600 hover:text-rose-500"
+                      }`}
+                      title={
+                        isFav ? "Հեռացնել ընտրյալներից" : "Ավելացնել ընտրյալներ"
+                      }
+                    >
+                      ♥
+                    </button>
+
                     <span className="absolute top-3 right-3 bg-slate-900/80 text-white text-xs font-semibold px-2.5 py-1 rounded-md">
                       {car.year} թ.
                     </span>
+
+                    {/* Նկարների քանակի ցուցիչ */}
+                    {carImgs.length > 1 && (
+                      <span className="absolute bottom-2.5 right-2.5 bg-black/70 text-white text-[11px] font-medium px-2 py-0.5 rounded-md">
+                        📷 {carImgs.length}
+                      </span>
+                    )}
+
                     {car.customs_cleared === false && (
-                      <span className="absolute top-3 left-3 bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded">
+                      <span className="absolute bottom-2.5 left-2.5 bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded">
                         Մաքսազերծված չէ
                       </span>
                     )}
@@ -842,7 +988,7 @@ export default function Home() {
                   <div className="p-4 flex-1 flex flex-col justify-between">
                     <div>
                       <h3
-                        onClick={() => setSelectedCar(car)}
+                        onClick={() => handleOpenCarDetails(car)}
                         className="font-bold text-base text-slate-900 mb-1 hover:text-blue-600 cursor-pointer"
                       >
                         {car.make} {car.model}
@@ -875,7 +1021,7 @@ export default function Home() {
 
                     <div className="mt-4 space-y-2">
                       <button
-                        onClick={() => setSelectedCar(car)}
+                        onClick={() => handleOpenCarDetails(car)}
                         className="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2 rounded-lg text-xs transition cursor-pointer"
                       >
                         Դիտել մանրամասները
@@ -884,10 +1030,10 @@ export default function Home() {
                       {isOwner && (
                         <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
                           <button
-                            onClick={() => handleUpdatePrice(car)}
-                            className="bg-amber-50 hover:bg-amber-100 text-amber-700 font-medium py-1.5 rounded-lg text-xs transition cursor-pointer"
+                            onClick={() => handleOpenEditModal(car)}
+                            className="bg-blue-50 hover:bg-blue-100 text-blue-700 font-medium py-1.5 rounded-lg text-xs transition cursor-pointer"
                           >
-                            Փոխել գինը
+                            Խմբագրել
                           </button>
                           <button
                             onClick={() => handleDeleteCar(car.id)}
@@ -906,7 +1052,7 @@ export default function Home() {
         )}
       </main>
 
-      {/* Մեքենայի մանրամասների պատուհան */}
+      {/* Մեքենայի մանրամասների պատուհան՝ Ֆոտոգալերեայով */}
       {selectedCar && (
         <div
           className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto"
@@ -916,19 +1062,88 @@ export default function Home() {
             className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-8"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative h-64 bg-slate-200">
+            <div className="relative h-64 sm:h-72 bg-slate-900">
               <img
-                src={selectedCar.image_url}
+                src={selectedCarImages[activeImageIndex] || selectedCarImages[0]}
                 alt={`${selectedCar.make} ${selectedCar.model}`}
                 className="w-full h-full object-cover"
               />
+
+              {/* Սրտիկ մանրամասների պատուհանում */}
+              <button
+                type="button"
+                onClick={(e) => toggleFavorite(e, selectedCar.id)}
+                className={`absolute top-3 left-3 w-9 h-9 rounded-full flex items-center justify-center shadow transition cursor-pointer text-base ${
+                  favoriteIds.includes(selectedCar.id)
+                    ? "bg-rose-500 text-white"
+                    : "bg-white/90 hover:bg-white text-slate-700 hover:text-rose-500"
+                }`}
+              >
+                ♥
+              </button>
+
               <button
                 onClick={() => setSelectedCar(null)}
                 className="absolute top-3 right-3 bg-white/90 hover:bg-white text-slate-900 w-8 h-8 rounded-full font-bold flex items-center justify-center cursor-pointer shadow"
               >
                 ✕
               </button>
+
+              {/* Սլաքներ՝ եթե կա 1-ից ավելի նկար */}
+              {selectedCarImages.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveImageIndex((prev) =>
+                        prev === 0 ? selectedCarImages.length - 1 : prev - 1
+                      )
+                    }
+                    className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold cursor-pointer"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveImageIndex((prev) =>
+                        prev === selectedCarImages.length - 1 ? 0 : prev + 1
+                      )
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold cursor-pointer"
+                  >
+                    ›
+                  </button>
+                  <span className="absolute bottom-3 right-3 bg-black/70 text-white text-xs px-2.5 py-1 rounded-full">
+                    {activeImageIndex + 1} / {selectedCarImages.length}
+                  </span>
+                </>
+              )}
             </div>
+
+            {/* Փոքր նկարների շարք (Thumbnails) */}
+            {selectedCarImages.length > 1 && (
+              <div className="flex gap-2 p-3 bg-slate-100 overflow-x-auto">
+                {selectedCarImages.map((imgUrl, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveImageIndex(idx)}
+                    className={`w-16 h-12 rounded-lg overflow-hidden shrink-0 border-2 transition cursor-pointer ${
+                      activeImageIndex === idx
+                        ? "border-blue-600 scale-105"
+                        : "border-transparent opacity-70 hover:opacity-100"
+                    }`}
+                  >
+                    <img
+                      src={imgUrl}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div className="p-6">
               <div className="flex justify-between items-start mb-4">
@@ -1003,12 +1218,27 @@ export default function Home() {
                 </p>
               )}
 
-              <a
-                href={`tel:${selectedCar.phone}`}
-                className="block w-full text-center bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition"
-              >
-                Զանգահարել վաճառողին ({selectedCar.phone})
-              </a>
+              <div className="flex gap-2">
+                <a
+                  href={`tel:${selectedCar.phone}`}
+                  className="flex-1 text-center bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition"
+                >
+                  Զանգահարել ({selectedCar.phone})
+                </a>
+                {user && selectedCar.user_id === user.id && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const carToEdit = selectedCar;
+                      setSelectedCar(null);
+                      handleOpenEditModal(carToEdit);
+                    }}
+                    className="px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-3 rounded-xl transition cursor-pointer"
+                  >
+                    Խմբագրել
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -1144,14 +1374,14 @@ export default function Home() {
         </div>
       )}
 
-      {/* Նոր հայտարարության պատուհան՝ Խելացի Մակնիշ/Մոդել ընտրությամբ */}
-      {isAddModalOpen && (
+      {/* Նոր հայտարարության կամ Խմբագրման պատուհան */}
+      {isFormModalOpen && (
         <div
           className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => {
             setShowMakeDropdown(false);
             setShowModelDropdown(false);
-            setIsAddModalOpen(false);
+            setIsFormModalOpen(false);
           }}
         >
           <div
@@ -1164,19 +1394,21 @@ export default function Home() {
           >
             <div className="flex justify-between items-center mb-5">
               <h3 className="text-xl font-bold text-slate-900">
-                Նոր հայտարարություն
+                {editingCar
+                  ? "Խմբագրել հայտարարությունը"
+                  : "Նոր հայտարարություն"}
               </h3>
               <button
-                onClick={() => setIsAddModalOpen(false)}
+                onClick={() => setIsFormModalOpen(false)}
                 className="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleAddCar} className="space-y-3.5 text-sm">
+            <form onSubmit={handleSaveCar} className="space-y-3.5 text-sm">
               <div className="grid grid-cols-2 gap-3">
-                {/* Մակնիշ՝ Autocomplete ցանկով */}
+                {/* Մակնիշ */}
                 <div
                   className="relative"
                   onClick={(e) => e.stopPropagation()}
@@ -1232,7 +1464,7 @@ export default function Home() {
                   )}
                 </div>
 
-                {/* Մոդել՝ Autocomplete ցանկով */}
+                {/* Մոդել */}
                 <div
                   className="relative"
                   onClick={(e) => e.stopPropagation()}
@@ -1454,16 +1686,52 @@ export default function Home() {
                 </div>
               </div>
 
+              {/* Բազմակի լուսանկարների վերբեռնում */}
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Լուսանկար
+                  Լուսանկարներ (կարող եք ընտրել մի քանիսը միասին)
                 </label>
+
+                {existingImages.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    {existingImages.map((imgUrl, idx) => (
+                      <div key={idx} className="relative w-16 h-12">
+                        <img
+                          src={imgUrl}
+                          alt=""
+                          className="w-full h-full object-cover rounded-lg border border-slate-200"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExistingImages((prev) =>
+                              prev.filter((_, i) => i !== idx)
+                            )
+                          }
+                          className="absolute -top-1.5 -right-1.5 bg-red-600 text-white w-4 h-4 rounded-full text-[10px] flex items-center justify-center cursor-pointer shadow"
+                          title="Հեռացնել նկարը"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+                  multiple
+                  onChange={(e) =>
+                    setImageFiles(Array.from(e.target.files || []))
+                  }
                   className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-blue-50 file:text-blue-700 file:font-medium hover:file:bg-blue-100"
                 />
+                {imageFiles.length > 0 && (
+                  <p className="text-xs text-blue-600 mt-1">
+                    Ընտրված է {imageFiles.length} նոր լուսանկար
+                  </p>
+                )}
               </div>
 
               <div>
@@ -1484,7 +1752,11 @@ export default function Home() {
                 disabled={submitting}
                 className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer"
               >
-                {submitting ? "Պահպանվում է..." : "Հրապարակել հայտարարությունը"}
+                {submitting
+                  ? "Պահպանվում է..."
+                  : editingCar
+                  ? "Պահպանել փոփոխությունները"
+                  : "Հրապարակել հայտարարությունը"}
               </button>
             </form>
           </div>
