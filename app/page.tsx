@@ -2676,62 +2676,66 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Որոնման պատուհանի տակի 3 արագ կատեգորիաների քարտերը */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+{/* Որոնման պատուհանի տակի 3 արագ կատեգորիաների քարտերը (բարձր/քառակուսի տեսքով) */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 flex-1">
                   <button
                     type="button"
                     onClick={() =>
                       setSelectedCustoms((prev) => (prev === "NO" ? "ALL" : "NO"))
                     }
-                    className={`rounded-2xl p-3.5 flex items-center justify-between gap-2.5 text-left transition cursor-pointer shadow-lg border-2 ${
+                    className={`rounded-2xl p-3 flex flex-col justify-between text-left transition cursor-pointer shadow-lg border-2 overflow-hidden group ${
                       selectedCustoms === "NO"
                         ? "bg-blue-50 border-blue-400 ring-2 ring-blue-300"
                         : "bg-white hover:bg-slate-50 border-transparent"
                     }`}
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 mb-0.5">
-                        <span className="text-sm">🇺🇸</span>
-                        <h3 className="font-extrabold text-xs sm:text-sm text-slate-900 truncate">
-                          {t.catUsaTitle}
-                        </h3>
-                      </div>
-                      <p className="text-[11px] text-slate-500 line-clamp-1">
+                    <div className="w-full h-28 sm:h-32 rounded-xl overflow-hidden mb-2.5 bg-slate-100 relative">
+                      <img
+                        src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=450&q=80"
+                        alt={t.catUsaTitle}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                      />
+                      <span className="absolute top-2 left-2 bg-white/90 backdrop-blur-xs text-slate-900 text-xs font-bold px-2 py-0.5 rounded-lg shadow-xs">
+                        🇺🇸 ԱՄՆ
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="font-extrabold text-sm sm:text-base text-slate-900 leading-snug">
+                        {t.catUsaTitle}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
                         {t.catUsaSub}
                       </p>
                     </div>
-                    <img
-                      src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=220&q=80"
-                      alt={t.catUsaTitle}
-                      className="w-16 h-12 sm:w-20 sm:h-14 object-cover rounded-xl shrink-0 shadow-xs"
-                    />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setOnlyElectric((prev) => !prev)}
-                    className={`rounded-2xl p-3.5 flex items-center justify-between gap-2.5 text-left transition cursor-pointer shadow-lg border-2 ${
+                    className={`rounded-2xl p-3 flex flex-col justify-between text-left transition cursor-pointer shadow-lg border-2 overflow-hidden group ${
                       onlyElectric
                         ? "bg-emerald-50 border-emerald-400 ring-2 ring-emerald-300"
                         : "bg-white hover:bg-slate-50 border-transparent"
                     }`}
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 mb-0.5">
-                        <span className="text-sm">⚡</span>
-                        <h3 className="font-extrabold text-xs sm:text-sm text-slate-900 truncate">
-                          {t.catElectricTitle}
-                        </h3>
-                      </div>
-                      <p className="text-[11px] text-slate-500 line-clamp-1">
+                    <div className="w-full h-28 sm:h-32 rounded-xl overflow-hidden mb-2.5 bg-slate-100 relative">
+                      <img
+                        src="https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=450&q=80"
+                        alt={t.catElectricTitle}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                      />
+                      <span className="absolute top-2 left-2 bg-white/90 backdrop-blur-xs text-emerald-700 text-xs font-bold px-2 py-0.5 rounded-lg shadow-xs">
+                        ⚡ EV / Hybrid
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="font-extrabold text-sm sm:text-base text-slate-900 leading-snug">
+                        {t.catElectricTitle}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
                         {t.catElectricSub}
                       </p>
                     </div>
-                    <img
-                      src="https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=220&q=80"
-                      alt={t.catElectricTitle}
-                      className="w-16 h-12 sm:w-20 sm:h-14 object-cover rounded-xl shrink-0 shadow-xs"
-                    />
                   </button>
 
                   <button
@@ -2741,28 +2745,30 @@ export default function Home() {
                       setSelectedMake("ALL_MAKES");
                       setSelectedModel("ALL_MODELS");
                     }}
-                    className={`rounded-2xl p-3.5 flex items-center justify-between gap-2.5 text-left transition cursor-pointer shadow-lg border-2 ${
+                    className={`rounded-2xl p-3 flex flex-col justify-between text-left transition cursor-pointer shadow-lg border-2 overflow-hidden group ${
                       onlyMoto
                         ? "bg-amber-50 border-amber-400 ring-2 ring-amber-300"
                         : "bg-white hover:bg-slate-50 border-transparent"
                     }`}
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 mb-0.5">
-                        <span className="text-sm">🏍️</span>
-                        <h3 className="font-extrabold text-xs sm:text-sm text-slate-900 truncate">
-                          {t.catMotoTitle}
-                        </h3>
-                      </div>
-                      <p className="text-[11px] text-slate-500 line-clamp-1">
+                    <div className="w-full h-28 sm:h-32 rounded-xl overflow-hidden mb-2.5 bg-slate-100 relative">
+                      <img
+                        src="https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=450&q=80"
+                        alt={t.catMotoTitle}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                      />
+                      <span className="absolute top-2 left-2 bg-white/90 backdrop-blur-xs text-amber-800 text-xs font-bold px-2 py-0.5 rounded-lg shadow-xs">
+                        🏍️ Moto
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="font-extrabold text-sm sm:text-base text-slate-900 leading-snug">
+                        {t.catMotoTitle}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
                         {t.catMotoSub}
                       </p>
                     </div>
-                    <img
-                      src="https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=220&q=80"
-                      alt={t.catMotoTitle}
-                      className="w-16 h-12 sm:w-20 sm:h-14 object-cover rounded-xl shrink-0 shadow-xs"
-                    />
                   </button>
                 </div>
               </div>
