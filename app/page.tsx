@@ -35,6 +35,7 @@ interface AdBanner {
   created_at?: string;
   title: string;
   subtitle?: string;
+  phone?: string;
   image_url?: string;
   link_url?: string;
   placement: AdPlacement;
@@ -118,24 +119,45 @@ const getInitials = (name: string) => {
   return clean.slice(0, 2).toUpperCase();
 };
 
-const formatAdHref = (rawLink?: string) => {
-  const link = (rawLink || "").trim();
-  if (!link) return `tel:${ADMIN_PHONE}`;
-  if (
-    link.startsWith("http://") ||
-    link.startsWith("https://") ||
-    link.startsWith("tel:") ||
-    link.startsWith("mailto:")
-  ) {
-    return link;
+const isPhoneString = (val?: string) => {
+  if (!val) return false;
+  return /^\+?[0-9\s\-()]{7,}$/.test(val.trim());
+};
+
+const extractAdContact = (ad: AdBanner) => {
+  const rawLink = (ad.link_url || "").trim();
+  const explicitPhone = (ad.phone || "").trim();
+
+  if (explicitPhone) {
+    return {
+      displayPhone: explicitPhone,
+      telHref: `tel:${normalizePhone(explicitPhone)}`,
+      externalUrl:
+        rawLink && !isPhoneString(rawLink)
+          ? rawLink.startsWith("http")
+            ? rawLink
+            : `https://${rawLink}`
+          : "",
+    };
   }
-  if (link.includes("@") && !link.includes("/")) {
-    return `mailto:${link}`;
+
+  if (isPhoneString(rawLink)) {
+    return {
+      displayPhone: rawLink,
+      telHref: `tel:${normalizePhone(rawLink)}`,
+      externalUrl: "",
+    };
   }
-  if (/^\+?[0-9\s\-()]{7,}$/.test(link)) {
-    return `tel:${link.replace(/[\s\-()]/g, "")}`;
-  }
-  return `https://${link}`;
+
+  return {
+    displayPhone: "",
+    telHref: "",
+    externalUrl: rawLink
+      ? rawLink.startsWith("http")
+        ? rawLink
+        : `https://${rawLink}`
+      : "",
+  };
 };
 
 export default function Home() {
@@ -147,6 +169,7 @@ export default function Home() {
   const [isAdsModalOpen, setIsAdsModalOpen] = useState(false);
   const [adTitle, setAdTitle] = useState("");
   const [adSubtitle, setAdSubtitle] = useState("");
+  const [adPhone, setAdPhone] = useState("");
   const [adLink, setAdLink] = useState("");
   const [adPlacement, setAdPlacement] = useState<AdPlacement>("top");
   const [adImageFile, setAdImageFile] = useState<File | null>(null);
@@ -383,6 +406,7 @@ export default function Home() {
         {
           title: adTitle.trim(),
           subtitle: adSubtitle.trim(),
+          phone: adPhone.trim(),
           link_url: adLink.trim(),
           placement: adPlacement,
           image_url: uploadedUrl,
@@ -394,6 +418,7 @@ export default function Home() {
 
       setAdTitle("");
       setAdSubtitle("");
+      setAdPhone("");
       setAdLink("");
       setAdImageFile(null);
       await fetchAds();
@@ -1107,42 +1132,71 @@ export default function Home() {
     slotLabel: string
   ) => {
     if (ad) {
-      const href = formatAdHref(ad.link_url);
-      const isExternal = href.startsWith("http");
+      const { displayPhone, telHref, externalUrl } = extractAdContact(ad);
+
       return (
-        <a
-          href={href}
-          target={isExternal ? "_blank" : undefined}
-          rel={isExternal ? "noopener noreferrer" : undefined}
-          className="block relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition group"
-        >
-          <span className="absolute top-2 right-2 bg-black/60 text-white text-[10px] font-semibold px-2 py-0.5 rounded z-10">
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition">
+          <span className="absolute top-2 right-2 bg-black/65 text-white text-[10px] font-semibold px-2 py-0.5 rounded z-10">
             Գովազդ
           </span>
+
           {ad.image_url ? (
-            <div className="relative">
-              <img
-                src={ad.image_url}
-                alt={ad.title}
-                className="w-full h-24 sm:h-32 object-cover group-hover:scale-[1.01] transition duration-300"
-              />
-              {(ad.title || ad.subtitle) && (
-                <div className="bg-gradient-to-r from-slate-900/90 via-slate-900/70 to-transparent text-white px-4 py-2 flex items-center justify-between gap-2">
-                  <div className="truncate">
-                    <p className="font-bold text-xs sm:text-sm truncate">
-                      {ad.title}
-                    </p>
-                    {ad.subtitle && (
-                      <p className="text-[11px] text-slate-300 truncate">
-                        {ad.subtitle}
-                      </p>
-                    )}
-                  </div>
-                  <span className="text-xs font-semibold bg-blue-600 px-3 py-1 rounded-lg shrink-0">
-                    Անցնել →
-                  </span>
-                </div>
+            <div>
+              {externalUrl ? (
+                <a
+                  href={externalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block"
+                >
+                  <img
+                    src={ad.image_url}
+                    alt={ad.title}
+                    className="w-full h-28 sm:h-36 object-cover hover:opacity-95 transition"
+                  />
+                </a>
+              ) : (
+                <img
+                  src={ad.image_url}
+                  alt={ad.title}
+                  className="w-full h-28 sm:h-36 object-cover"
+                />
               )}
+
+              <div className="bg-slate-900 text-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="min-w-0">
+                  <p className="font-bold text-sm sm:text-base truncate">
+                    {ad.title}
+                  </p>
+                  {ad.subtitle && (
+                    <p className="text-xs text-slate-300 truncate">
+                      {ad.subtitle}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {displayPhone && (
+                    <a
+                      href={telHref}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5"
+                    >
+                      <span>📞</span>
+                      <span>{displayPhone}</span>
+                    </a>
+                  )}
+                  {externalUrl && (
+                    <a
+                      href={externalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-lg transition"
+                    >
+                      Անցնել կայք →
+                    </a>
+                  )}
+                </div>
+              </div>
             </div>
           ) : (
             <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1154,12 +1208,29 @@ export default function Home() {
                   </p>
                 )}
               </div>
-              <span className="bg-white text-blue-700 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl shrink-0 self-start sm:self-auto">
-                Մանրամասն →
-              </span>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {displayPhone && (
+                  <a
+                    href={telHref}
+                    className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl transition"
+                  >
+                    📞 {displayPhone}
+                  </a>
+                )}
+                {externalUrl && (
+                  <a
+                    href={externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-white text-blue-700 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl transition"
+                  >
+                    Անցնել կայք →
+                  </a>
+                )}
+              </div>
             </div>
           )}
-        </a>
+        </div>
       );
     }
 
@@ -1217,37 +1288,57 @@ export default function Home() {
     sideLabel: string
   ) => {
     if (ad) {
-      const href = formatAdHref(ad.link_url);
-      const isExternal = href.startsWith("http");
+      const { displayPhone, telHref, externalUrl } = extractAdContact(ad);
+
       return (
-        <a
-          href={href}
-          target={isExternal ? "_blank" : undefined}
-          rel={isExternal ? "noopener noreferrer" : undefined}
-          className="block relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition group"
-        >
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition">
           <span className="absolute top-2 right-2 bg-black/65 text-white text-[10px] font-semibold px-2 py-0.5 rounded z-10">
             Գովազդ
           </span>
           {ad.image_url ? (
             <div>
-              <img
-                src={ad.image_url}
-                alt={ad.title}
-                className="w-full h-72 object-cover group-hover:scale-[1.02] transition duration-300"
-              />
-              <div className="p-3 bg-white">
+              {externalUrl ? (
+                <a href={externalUrl} target="_blank" rel="noopener noreferrer">
+                  <img
+                    src={ad.image_url}
+                    alt={ad.title}
+                    className="w-full h-64 object-cover"
+                  />
+                </a>
+              ) : (
+                <img
+                  src={ad.image_url}
+                  alt={ad.title}
+                  className="w-full h-64 object-cover"
+                />
+              )}
+              <div className="p-3.5 bg-white space-y-2">
                 <p className="font-bold text-sm text-slate-900 line-clamp-2">
                   {ad.title}
                 </p>
                 {ad.subtitle && (
-                  <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                  <p className="text-xs text-slate-500 line-clamp-2">
                     {ad.subtitle}
                   </p>
                 )}
-                <span className="mt-2.5 block text-center text-xs font-semibold bg-blue-600 text-white py-1.5 rounded-lg">
-                  Անցնել →
-                </span>
+                {displayPhone && (
+                  <a
+                    href={telHref}
+                    className="block text-center text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg transition"
+                  >
+                    📞 {displayPhone}
+                  </a>
+                )}
+                {externalUrl && (
+                  <a
+                    href={externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block text-center text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg transition"
+                  >
+                    Անցնել կայք →
+                  </a>
+                )}
               </div>
             </div>
           ) : (
@@ -1263,16 +1354,32 @@ export default function Home() {
                   </p>
                 )}
               </div>
-              <span className="mt-4 block text-center bg-white text-blue-700 font-bold text-xs py-2.5 rounded-xl">
-                Մանրամասն →
-              </span>
+              <div className="space-y-2 mt-4">
+                {displayPhone && (
+                  <a
+                    href={telHref}
+                    className="block text-center bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs py-2.5 rounded-xl"
+                  >
+                    📞 {displayPhone}
+                  </a>
+                )}
+                {externalUrl && (
+                  <a
+                    href={externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block text-center bg-white text-blue-700 font-bold text-xs py-2.5 rounded-xl"
+                  >
+                    Անցնել կայք →
+                  </a>
+                )}
+              </div>
             </div>
           )}
-        </a>
+        </div>
       );
     }
 
-    // Երբ կողային գովազդը դեռ ազատ է
     return (
       <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white/95 p-4 flex flex-col justify-between min-h-[360px] text-center shadow-sm">
         <div>
@@ -1719,7 +1826,7 @@ export default function Home() {
 
       {/* Հիմնական բովանդակություն՝ Ձախ գովազդ + Կենտրոնական հայտարարություններ + Աջ գովազդ */}
       <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-6 flex-1 w-full flex items-start gap-5">
-        {/* Ձախ կողմի գովազդային պատուհան (Մեծ էկրանների վրա) */}
+        {/* Ձախ կողմի գովազդային պատուհան */}
         <aside className="hidden xl:block w-56 2xl:w-64 shrink-0 sticky top-20">
           {renderSideAdSlot(activeLeftAd, "left", "Ձախ կողմի բաններ")}
         </aside>
@@ -1994,7 +2101,7 @@ export default function Home() {
           )}
         </main>
 
-        {/* Աջ կողմի գովազդային պատուհան (Մեծ էկրանների վրա) */}
+        {/* Աջ կողմի գովազդային պատուհան */}
         <aside className="hidden xl:block w-56 2xl:w-64 shrink-0 sticky top-20">
           {renderSideAdSlot(activeRightAd, "right", "Աջ կողմի բաններ")}
         </aside>
@@ -2038,7 +2145,7 @@ export default function Home() {
                   <input
                     type="text"
                     required
-                    placeholder="օր.՝ ԱՊՊԱ 5 րոպեում"
+                    placeholder="օր.՝ Մոմերի Աշխարհ"
                     value={adTitle}
                     onChange={(e) => setAdTitle(e.target.value)}
                     className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
@@ -2063,29 +2170,43 @@ export default function Home() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Կարճ նկարագրություն
-                </label>
-                <input
-                  type="text"
-                  placeholder="օր.՝ Անվճար առաքում Երևանում • Զանգահարեք հիմա"
-                  value={adSubtitle}
-                  onChange={(e) => setAdSubtitle(e.target.value)}
-                  className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Գովազդատուի հեռախոսահամար
+                  </label>
+                  <input
+                    type="tel"
+                    placeholder="օր.՝ +374 98 677735"
+                    value={adPhone}
+                    onChange={(e) => setAdPhone(e.target.value)}
+                    className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Կայքի / Instagram հղում (ըստ ցանկության)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="օր.՝ instagram.com/..."
+                    value={adLink}
+                    onChange={(e) => setAdLink(e.target.value)}
+                    className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Հղում, Email կամ Հեռախոսահամար
+                    Կարճ նկարագրություն
                   </label>
                   <input
                     type="text"
-                    placeholder="օր.՝ +37499123456 կամ instagram.com/..."
-                    value={adLink}
-                    onChange={(e) => setAdLink(e.target.value)}
+                    placeholder="օր.՝ Անվճար առաքում Երևանում"
+                    value={adSubtitle}
+                    onChange={(e) => setAdSubtitle(e.target.value)}
                     className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
                   />
                 </div>
@@ -2153,11 +2274,10 @@ export default function Home() {
                             {ad.title}
                           </span>
                         </div>
-                        {ad.link_url && (
-                          <p className="text-slate-400 truncate mt-0.5">
-                            {ad.link_url}
-                          </p>
-                        )}
+                        <p className="text-slate-500 truncate mt-0.5">
+                          {ad.phone && `📞 ${ad.phone} `}
+                          {ad.link_url && `• ${ad.link_url}`}
+                        </p>
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
