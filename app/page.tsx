@@ -2351,7 +2351,7 @@ export default function Home() {
         </aside>
 
         <main className="flex-1 min-w-0">
-          {/* Վերևի հորիզոնական գովազդային բաններ՝ ճիշտ հայտարարությունների լայնությամբ */}
+          {/* Վերևի հորիզոնական գովազդային բաններ */}
           <div className="mb-6">
             {renderHorizontalAdSlot(activeTopAd, "top", "Վերևի բաններ")}
           </div>
@@ -2632,7 +2632,6 @@ export default function Home() {
       <footer className="bg-slate-900 text-slate-300 border-t border-slate-800 mt-12 w-full">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-8 border-b border-slate-800">
-            {/* Բրենդ և նկարագրություն */}
             <div>
               <div className="flex items-center gap-2 mb-3">
                 <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-base">
@@ -2648,7 +2647,6 @@ export default function Home() {
               </p>
             </div>
 
-            {/* Արագ անցում */}
             <div>
               <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-3">
                 Բաժիններ
@@ -2688,7 +2686,6 @@ export default function Home() {
               </ul>
             </div>
 
-            {/* Կապ մեզ հետ */}
             <div>
               <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-3">
                 Կապ մեզ հետ
