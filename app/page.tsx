@@ -163,6 +163,12 @@ const getAdminWhatsAppUrl = () => {
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 };
 
+const getUsaOrderWhatsAppUrl = () => {
+  const digits = formatInternationalDigits(ADMIN_PHONE);
+  const text = "Բարև ձեզ, ցանկանում եմ մեքենա պատվիրել ԱՄՆ-ից BuySellCars-ի օգնությամբ։";
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+};
+
 const getViberUrl = (phoneStr: string) => {
   const digits = formatInternationalDigits(phoneStr);
   return `viber://chat?number=%2B${digits}`;
@@ -288,6 +294,7 @@ export default function Home() {
   const [priceTo, setPriceTo] = useState("");
   const [selectedSteering, setSelectedSteering] = useState("ALL");
   const [selectedCustoms, setSelectedCustoms] = useState("ALL");
+  const [onlyElectric, setOnlyElectric] = useState(false);
   const [sortBy, setSortBy] = useState("newest");
 
   // Car Details Modal, Active Gallery Slide & Fullscreen Zoom Lightbox
@@ -1403,6 +1410,7 @@ export default function Home() {
     setPriceTo("");
     setSelectedSteering("ALL");
     setSelectedCustoms("ALL");
+    setOnlyElectric(false);
     setSortBy("newest");
   };
 
@@ -1451,6 +1459,12 @@ export default function Home() {
         (selectedCustoms === "YES" && isCleared) ||
         (selectedCustoms === "NO" && !isCleared);
 
+      const matchesElectric =
+        !onlyElectric ||
+        car.fuel === "Էլեկտրական" ||
+        car.fuel === "Հիբրիդ" ||
+        car.make.toLowerCase() === "tesla";
+
       return (
         matchesSearch &&
         matchesMake &&
@@ -1460,7 +1474,8 @@ export default function Home() {
         matchesPriceFrom &&
         matchesPriceTo &&
         matchesSteering &&
-        matchesCustoms
+        matchesCustoms &&
+        matchesElectric
       );
     });
 
@@ -1485,6 +1500,7 @@ export default function Home() {
     priceTo,
     selectedSteering,
     selectedCustoms,
+    onlyElectric,
     sortBy,
   ]);
 
@@ -1625,7 +1641,8 @@ export default function Home() {
     priceFrom ||
     priceTo ||
     selectedSteering !== "ALL" ||
-    selectedCustoms !== "ALL";
+    selectedCustoms !== "ALL" ||
+    onlyElectric;
 
   const isExactMakeSelected = allValidMakes.some(
     (m) => m.toLowerCase() === make.trim().toLowerCase()
@@ -2274,167 +2291,308 @@ export default function Home() {
         </section>
       )}
 
+      {/* Վերևի Որոնման վահանակ + Արագ կատեգորիաներ (ձախից) և ԱՄՆ-ից պատվերի գովազդ (աջից) */}
       {viewMode === "all" && (
-        <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-10 px-3 sm:px-4 w-full">
-          <div className="max-w-6xl mx-auto text-center">
-            <h1 className="text-2xl sm:text-4xl font-extrabold mb-2">
-              {t.heroTitle}
-            </h1>
-            <p className="text-slate-300 text-xs sm:text-base mb-6">
-              {t.heroSubtitle}
-            </p>
+        <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-8 px-3 sm:px-6 w-full">
+          <div className="max-w-[1600px] mx-auto">
+            <div className="text-center lg:text-left mb-6">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold mb-1.5">
+                {t.heroTitle}
+              </h1>
+              <p className="text-slate-300 text-xs sm:text-sm lg:text-base">
+                {t.heroSubtitle}
+              </p>
+            </div>
 
-            <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xl text-left">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                    {t.makeLabel}
-                  </label>
-                  <select
-                    value={selectedMake}
-                    onChange={(e) => handleMakeChange(e.target.value)}
-                    className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                  >
-                    <option value="ALL_MAKES">{t.allMakes}</option>
-                    {allValidMakes.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+              {/* ՁԱԽ ՄԱՍ (8 սյունակ)՝ Որոնման ֆիլտրեր + 2 Կատեգորիայի քարտեր */}
+              <div className="lg:col-span-8 flex flex-col justify-between gap-4">
+                {/* Որոնման վահանակ */}
+                <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xl text-left">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
+                        {t.makeLabel}
+                      </label>
+                      <select
+                        value={selectedMake}
+                        onChange={(e) => handleMakeChange(e.target.value)}
+                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                      >
+                        <option value="ALL_MAKES">{t.allMakes}</option>
+                        {allValidMakes.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
+                        {t.modelLabel}
+                      </label>
+                      <select
+                        value={selectedModel}
+                        onChange={(e) => setSelectedModel(e.target.value)}
+                        disabled={selectedMake === "ALL_MAKES"}
+                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 disabled:opacity-50 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                      >
+                        <option value="ALL_MODELS">{t.allModels}</option>
+                        {availableModels.map((mod) => (
+                          <option key={mod} value={mod}>
+                            {mod}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
+                        {t.yearFromLabel}
+                      </label>
+                      <select
+                        value={yearFrom}
+                        onChange={(e) => setYearFrom(e.target.value)}
+                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                      >
+                        <option value="">{t.anyOption}</option>
+                        {yearsList.map((y) => (
+                          <option key={y} value={y}>
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
+                        {t.yearToLabel}
+                      </label>
+                      <select
+                        value={yearTo}
+                        onChange={(e) => setYearTo(e.target.value)}
+                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                      >
+                        <option value="">{t.anyOption}</option>
+                        {yearsList.map((y) => (
+                          <option key={y} value={y}>
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
+                        {t.priceFromLabel}
+                      </label>
+                      <input
+                        type="number"
+                        placeholder="5000"
+                        value={priceFrom}
+                        onChange={(e) => setPriceFrom(e.target.value)}
+                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
+                        {t.priceToLabel}
+                      </label>
+                      <input
+                        type="number"
+                        placeholder="20000"
+                        value={priceTo}
+                        onChange={(e) => setPriceTo(e.target.value)}
+                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
+                        {t.steeringLabel}
+                      </label>
+                      <select
+                        value={selectedSteering}
+                        onChange={(e) => setSelectedSteering(e.target.value)}
+                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                      >
+                        <option value="ALL">{t.allOption}</option>
+                        <option value="LEFT">{t.leftSteering}</option>
+                        <option value="RIGHT">{t.rightSteering}</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
+                        {t.customsLabel}
+                      </label>
+                      <select
+                        value={selectedCustoms}
+                        onChange={(e) => setSelectedCustoms(e.target.value)}
+                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                      >
+                        <option value="ALL">{t.allOption}</option>
+                        <option value="YES">{t.yesCleared}</option>
+                        <option value="NO">{t.noCleared}</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-100">
+                    <input
+                      type="text"
+                      placeholder={t.quickSearchPlaceholder}
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="flex-1 px-3.5 py-2 text-slate-900 bg-slate-50 border border-slate-200 placeholder-slate-400 focus:outline-none focus:border-blue-500 text-sm rounded-xl"
+                    />
+                    {hasActiveFilters && (
+                      <button
+                        type="button"
+                        onClick={resetFilters}
+                        className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium text-xs sm:text-sm rounded-xl transition cursor-pointer whitespace-nowrap"
+                      >
+                        {t.clearFilters}
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                    {t.modelLabel}
-                  </label>
-                  <select
-                    value={selectedModel}
-                    onChange={(e) => setSelectedModel(e.target.value)}
-                    disabled={selectedMake === "ALL_MAKES"}
-                    className="w-full px-3 py-2 text-slate-800 bg-slate-100 disabled:opacity-50 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                  >
-                    <option value="ALL_MODELS">{t.allModels}</option>
-                    {availableModels.map((mod) => (
-                      <option key={mod} value={mod}>
-                        {mod}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                    {t.yearFromLabel}
-                  </label>
-                  <select
-                    value={yearFrom}
-                    onChange={(e) => setYearFrom(e.target.value)}
-                    className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                  >
-                    <option value="">{t.anyOption}</option>
-                    {yearsList.map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                    {t.yearToLabel}
-                  </label>
-                  <select
-                    value={yearTo}
-                    onChange={(e) => setYearTo(e.target.value)}
-                    className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                  >
-                    <option value="">{t.anyOption}</option>
-                    {yearsList.map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                    {t.priceFromLabel}
-                  </label>
-                  <input
-                    type="number"
-                    placeholder="5000"
-                    value={priceFrom}
-                    onChange={(e) => setPriceFrom(e.target.value)}
-                    className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                    {t.priceToLabel}
-                  </label>
-                  <input
-                    type="number"
-                    placeholder="20000"
-                    value={priceTo}
-                    onChange={(e) => setPriceTo(e.target.value)}
-                    className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                    {t.steeringLabel}
-                  </label>
-                  <select
-                    value={selectedSteering}
-                    onChange={(e) => setSelectedSteering(e.target.value)}
-                    className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                  >
-                    <option value="ALL">{t.allOption}</option>
-                    <option value="LEFT">{t.leftSteering}</option>
-                    <option value="RIGHT">{t.rightSteering}</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                    {t.customsLabel}
-                  </label>
-                  <select
-                    value={selectedCustoms}
-                    onChange={(e) => setSelectedCustoms(e.target.value)}
-                    className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                  >
-                    <option value="ALL">{t.allOption}</option>
-                    <option value="YES">{t.yesCleared}</option>
-                    <option value="NO">{t.noCleared}</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-100">
-                <input
-                  type="text"
-                  placeholder={t.quickSearchPlaceholder}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="flex-1 px-3.5 py-2 text-slate-900 bg-slate-50 border border-slate-200 placeholder-slate-400 focus:outline-none focus:border-blue-500 text-sm rounded-xl"
-                />
-                {hasActiveFilters && (
+                {/* Որոնման պատուհանի տակի 2 արագ կատեգորիաների քարտերը (List.am-ի ոճով) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {/* Քարտ 1՝ Մեքենաներ ԱՄՆ-ից */}
                   <button
                     type="button"
-                    onClick={resetFilters}
-                    className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium text-xs sm:text-sm rounded-xl transition cursor-pointer whitespace-nowrap"
+                    onClick={() =>
+                      setSelectedCustoms((prev) => (prev === "NO" ? "ALL" : "NO"))
+                    }
+                    className={`rounded-2xl p-4 flex items-center justify-between gap-3 text-left transition cursor-pointer shadow-lg border-2 ${
+                      selectedCustoms === "NO"
+                        ? "bg-blue-50 border-blue-400 ring-2 ring-blue-300"
+                        : "bg-white hover:bg-slate-50 border-transparent"
+                    }`}
                   >
-                    {t.clearFilters}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-base">🇺🇸</span>
+                        <h3 className="font-extrabold text-sm sm:text-base text-slate-900 truncate">
+                          {t.catUsaTitle}
+                        </h3>
+                      </div>
+                      <p className="text-xs text-slate-500 truncate">
+                        {t.catUsaSub}
+                      </p>
+                    </div>
+                    <img
+                      src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=260&q=80"
+                      alt={t.catUsaTitle}
+                      className="w-24 h-14 sm:w-28 sm:h-16 object-cover rounded-xl shrink-0 shadow-xs"
+                    />
                   </button>
-                )}
+
+                  {/* Քարտ 2՝ Էլեկտրական */}
+                  <button
+                    type="button"
+                    onClick={() => setOnlyElectric((prev) => !prev)}
+                    className={`rounded-2xl p-4 flex items-center justify-between gap-3 text-left transition cursor-pointer shadow-lg border-2 ${
+                      onlyElectric
+                        ? "bg-emerald-50 border-emerald-400 ring-2 ring-emerald-300"
+                        : "bg-white hover:bg-slate-50 border-transparent"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-base">⚡</span>
+                        <h3 className="font-extrabold text-sm sm:text-base text-slate-900 truncate">
+                          {t.catElectricTitle}
+                        </h3>
+                      </div>
+                      <p className="text-xs text-slate-500 truncate">
+                        {t.catElectricSub}
+                      </p>
+                    </div>
+                    <img
+                      src="https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=260&q=80"
+                      alt={t.catElectricTitle}
+                      className="w-24 h-14 sm:w-28 sm:h-16 object-cover rounded-xl shrink-0 shadow-xs"
+                    />
+                  </button>
+                </div>
+              </div>
+
+              {/* ԱՋ ՄԱՍ (4 սյունակ)՝ Պատվիրել մեքենա ԱՄՆ-ից BuySellCars-ի օգնությամբ */}
+              <div className="lg:col-span-4">
+                <div className="h-full rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-blue-800 p-5 sm:p-6 shadow-xl border border-blue-400/30 flex flex-col justify-between relative overflow-hidden">
+                  <div className="relative z-10">
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <span className="bg-amber-400 text-slate-950 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wide shadow-xs">
+                        🇺🇸 {t.usaPromoBadge}
+                      </span>
+                      <span className="text-xs font-bold text-blue-100 bg-white/10 px-2.5 py-0.5 rounded-md">
+                        BuySellCars
+                      </span>
+                    </div>
+
+                    <h2 className="text-xl sm:text-2xl font-black text-white leading-tight">
+                      {t.usaPromoTitle}
+                    </h2>
+                    <p className="text-amber-300 font-bold text-sm sm:text-base mt-0.5">
+                      {t.usaPromoBrand}
+                    </p>
+
+                    <ul className="mt-3.5 space-y-1.5 text-xs sm:text-sm text-blue-50 font-medium">
+                      <li className="flex items-center gap-2">
+                        <span className="text-emerald-300 font-bold">✓</span>
+                        <span>{t.usaPromoBullet1}</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <span className="text-emerald-300 font-bold">✓</span>
+                        <span>{t.usaPromoBullet2}</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <span className="text-emerald-300 font-bold">✓</span>
+                        <span>{t.usaPromoBullet3}</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  {/* Գեղեցիկ մեքենայի նկար */}
+                  <div className="my-4 relative rounded-xl overflow-hidden shadow-lg border border-white/15 h-36 sm:h-40">
+                    <img
+                      src="https://images.unsplash.com/photo-1617531653332-bd46c24f2068?auto=format&fit=crop&w=800&q=85"
+                      alt="Order Car from USA"
+                      className="w-full h-full object-cover hover:scale-105 transition duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
+                    <span className="absolute bottom-2 left-3 text-[11px] font-bold text-white/95">
+                      USA → Yerevan • 45-60 Days
+                    </span>
+                  </div>
+
+                  {/* Կապի և պատվերի կոճակներ */}
+                  <div className="grid grid-cols-2 gap-2.5 relative z-10">
+                    <a
+                      href={getUsaOrderWhatsAppUrl()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 shadow-md"
+                    >
+                      <span>💬</span>
+                      <span>WhatsApp</span>
+                    </a>
+                    <a
+                      href={`tel:${ADMIN_PHONE}`}
+                      className="bg-white hover:bg-blue-50 text-blue-900 font-extrabold text-xs sm:text-sm py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 shadow-md"
+                    >
+                      <span>📞</span>
+                      <span>{t.usaPromoCta}</span>
+                    </a>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
