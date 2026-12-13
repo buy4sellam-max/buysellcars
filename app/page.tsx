@@ -907,17 +907,25 @@ export default function Home() {
     }
   };
 
-  // Ակտիվ գովազդների ռոտացիա (եթե նույն տեղում 1-ից ավել գովազդ կա, հերթափոխվում են)
-  const getRotatedAd = (placement: AdPlacement) => {
-    const list = ads.filter((a) => a.is_active && a.placement === placement);
-    if (list.length === 0) return undefined;
-    return list[adTick % list.length];
-  };
+ const topAdsList = useMemo(
+    () => ads.filter((a) => a.is_active && a.placement === "top"),
+    [ads]
+  );
 
-  const activeTopAd = useMemo(() => getRotatedAd("top"), [ads, adTick]);
-  const activeFeedAd = useMemo(() => getRotatedAd("feed"), [ads, adTick]);
-  const activeLeftAd = useMemo(() => getRotatedAd("left"), [ads, adTick]);
-  const activeRightAd = useMemo(() => getRotatedAd("right"), [ads, adTick]);
+  const feedAdsList = useMemo(
+    () => ads.filter((a) => a.is_active && a.placement === "feed"),
+    [ads]
+  );
+
+  const activeLeftAd = useMemo(() => {
+    const list = ads.filter((a) => a.is_active && a.placement === "left");
+    return list.length > 0 ? list[adTick % list.length] : undefined;
+  }, [ads, adTick]);
+
+  const activeRightAd = useMemo(() => {
+    const list = ads.filter((a) => a.is_active && a.placement === "right");
+    return list.length > 0 ? list[adTick % list.length] : undefined;
+  }, [ads, adTick]);
 
   const handleCardSlide = (
     e: React.MouseEvent,
@@ -1815,101 +1823,141 @@ export default function Home() {
   const isUserVerified = Boolean(user?.email_confirmed_at);
 
   const renderHorizontalAdSlot = (
-    ad: AdBanner | undefined,
+    adsList: AdBanner[],
     placement: "top" | "feed"
   ) => {
-    if (ad) {
+    if (adsList.length > 0) {
+      if (adsList.length >= 2) {
+        const visibleAds = adsList.slice(0, 3);
+        return (
+          <div
+            className={`grid grid-cols-1 ${
+              visibleAds.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"
+            } gap-4`}
+          >
+            {visibleAds.map((ad) => {
+              const { displayPhone, telHref, externalUrl } = extractAdContact(ad);
+              return (
+                <div
+                  key={ad.id}
+                  className="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 text-white shadow-md hover:shadow-lg transition flex flex-col justify-between"
+                >
+                  <span className="absolute top-2.5 right-2.5 bg-black/65 text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-md z-10">
+                    {t.adBadge}
+                  </span>
+
+                  <div className="flex items-center gap-3.5 p-3.5 sm:p-4">
+                    {ad.image_url && (
+                      <div className="w-24 h-28 sm:w-28 sm:h-32 rounded-xl overflow-hidden bg-slate-950 shrink-0 border border-white/15 flex items-center justify-center">
+                        <img
+                          src={ad.image_url}
+                          alt={ad.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+
+                    <div className="min-w-0 flex-1 flex flex-col justify-between">
+                      <div>
+                        <h4 className="font-extrabold text-base sm:text-lg text-white leading-snug line-clamp-2">
+                          {ad.title}
+                        </h4>
+                        {ad.subtitle && (
+                          <p className="text-xs text-slate-300 mt-1 line-clamp-2">
+                            {ad.subtitle}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 mt-3">
+                        {displayPhone && (
+                          <a
+                            href={telHref}
+                            className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1"
+                          >
+                            <span>📞</span>
+                            <span>{displayPhone}</span>
+                          </a>
+                        )}
+                        {externalUrl && (
+                          <a
+                            href={externalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition"
+                          >
+                            →
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        );
+      }
+
+      const ad = adsList[0];
       const { displayPhone, telHref, externalUrl } = extractAdContact(ad);
 
       return (
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition">
-          <span className="absolute top-2.5 right-2.5 bg-black/70 text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-md z-10">
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white shadow-md hover:shadow-lg transition">
+          <span className="absolute top-3 right-3 bg-white/15 backdrop-blur-xs text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-md z-10">
             {t.adBadge}
           </span>
 
-          {ad.image_url ? (
-            <div>
-              <div className="relative bg-slate-900 overflow-hidden flex justify-center items-center h-44 sm:h-56">
-                <img
-                  src={ad.image_url}
-                  alt=""
-                  aria-hidden="true"
-                  className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-55 scale-125 pointer-events-none"
-                />
+          <div className="flex flex-col sm:flex-row items-stretch">
+            {ad.image_url && (
+              <div className="sm:w-64 md:w-72 h-52 sm:h-auto bg-slate-950/60 shrink-0 flex items-center justify-center p-3 sm:p-4 border-b sm:border-b-0 sm:border-r border-white/10">
                 {externalUrl ? (
                   <a
                     href={externalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="relative z-10 h-full flex items-center justify-center"
+                    className="w-full h-full flex items-center justify-center"
                   >
                     <img
                       src={ad.image_url}
                       alt={ad.title}
-                      className="h-full w-auto max-w-full object-contain hover:scale-[1.02] transition"
+                      className="max-h-48 sm:max-h-52 w-auto max-w-full object-contain rounded-xl shadow-lg hover:scale-[1.03] transition"
                     />
                   </a>
                 ) : (
                   <img
                     src={ad.image_url}
                     alt={ad.title}
-                    className="relative z-10 h-full w-auto max-w-full object-contain"
+                    className="max-h-48 sm:max-h-52 w-auto max-w-full object-contain rounded-xl shadow-lg"
                   />
                 )}
               </div>
+            )}
 
-              <div className="bg-slate-900 text-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div className="min-w-0">
-                  <p className="font-bold text-sm sm:text-base truncate">
-                    {ad.title}
-                  </p>
-                  {ad.subtitle && (
-                    <p className="text-xs text-slate-300 truncate">
-                      {ad.subtitle}
-                    </p>
-                  )}
-                </div>
+            <div className="flex-1 p-5 sm:p-6 flex flex-col justify-center">
+              <div className="inline-flex items-center gap-1.5 text-amber-400 text-xs font-bold uppercase tracking-wider mb-1.5">
+                <span>★</span>
+                <span>BuySellCars Գործընկեր</span>
+              </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  {displayPhone && (
-                    <a
-                      href={telHref}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5"
-                    >
-                      <span>📞</span>
-                      <span>{displayPhone}</span>
-                    </a>
-                  )}
-                  {externalUrl && (
-                    <a
-                      href={externalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-lg transition"
-                    >
-                      →
-                    </a>
-                  )}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h4 className="font-bold text-base sm:text-lg">{ad.title}</h4>
-                {ad.subtitle && (
-                  <p className="text-blue-100 text-xs sm:text-sm mt-0.5">
-                    {ad.subtitle}
-                  </p>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <h3 className="text-xl sm:text-2xl font-black text-white leading-tight">
+                {ad.title}
+              </h3>
+
+              {ad.subtitle && (
+                <p className="text-slate-300 text-xs sm:text-sm mt-2 leading-relaxed max-w-2xl">
+                  {ad.subtitle}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2.5 mt-4">
                 {displayPhone && (
                   <a
                     href={telHref}
-                    className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl transition"
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow-sm"
                   >
-                    📞 {displayPhone}
+                    <span>📞</span>
+                    <span>{displayPhone}</span>
                   </a>
                 )}
                 {externalUrl && (
@@ -1917,14 +1965,26 @@ export default function Home() {
                     href={externalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="bg-white text-blue-700 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl transition"
+                    className="bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition shadow-sm"
                   >
                     →
                   </a>
                 )}
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdPlacement(placement);
+                      setIsAdsModalOpen(true);
+                    }}
+                    className="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2.5 rounded-xl transition cursor-pointer"
+                  >
+                    + {t.adsBtn}
+                  </button>
+                )}
               </div>
             </div>
-          )}
+          </div>
         </div>
       );
     }
@@ -2836,7 +2896,7 @@ export default function Home() {
 
         <main className="flex-1 min-w-0">
           <div className="mb-6">
-            {renderHorizontalAdSlot(activeTopAd, "top")}
+            {renderHorizontalAdSlot(topAdsList, "top")}
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
@@ -3086,15 +3146,15 @@ export default function Home() {
 
                     {index === 2 && (
                       <div className="col-span-full">
-                        {renderHorizontalAdSlot(activeFeedAd, "feed")}
+                        {renderHorizontalAdSlot(feedAdsList, "feed")}
                       </div>
                     )}
 
                     {/* Հեռախոսների և պլանշետների վրա ցուցադրվող գովազդային բլոկ */}
-                    {index === 5 && (activeLeftAd || activeRightAd) && (
+                    {index === 5 && ([activeLeftAd || activeRightAd].filter(Boolean) as AdBanner[]) && (
                       <div className="col-span-full xl:hidden">
                         {renderHorizontalAdSlot(
-                          activeLeftAd || activeRightAd,
+                          [activeLeftAd || activeRightAd].filter(Boolean) as AdBanner[],
                           "feed"
                         )}
                       </div>
