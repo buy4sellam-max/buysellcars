@@ -239,7 +239,6 @@ const extractAdContact = (ad: AdBanner) => {
 };
 
 export default function Home() {
-  // Language states
   const [lang, setLang] = useState<Language>("hy");
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
   const t = TRANSLATIONS[lang];
@@ -247,7 +246,6 @@ export default function Home() {
   const [cars, setCars] = useState<Car[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Ads states
   const [ads, setAds] = useState<AdBanner[]>([]);
   const [isAdsModalOpen, setIsAdsModalOpen] = useState(false);
   const [adTitle, setAdTitle] = useState("");
@@ -258,7 +256,6 @@ export default function Home() {
   const [adImageFile, setAdImageFile] = useState<File | null>(null);
   const [adSaving, setAdSaving] = useState(false);
 
-  // Chat / Messaging states
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isChatModalOpen, setIsChatModalOpen] = useState(false);
   const [activeThreadKey, setActiveThreadKey] = useState<string | null>(null);
@@ -273,18 +270,14 @@ export default function Home() {
   const [sendingMessage, setSendingMessage] = useState(false);
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
 
-  // View mode
   const [viewMode, setViewMode] = useState<"all" | "my" | "favorites" | "seller">("all");
   const [selectedSeller, setSelectedSeller] = useState<SellerFilter | null>(null);
 
-  // Favorites
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
   const [pendingFavoriteCarId, setPendingFavoriteCarId] = useState<number | null>(null);
 
-  // Card carousel indexes
   const [cardImageIndexes, setCardImageIndexes] = useState<Record<number, number>>({});
 
-  // Filter & Sort states
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMake, setSelectedMake] = useState("ALL_MAKES");
   const [selectedModel, setSelectedModel] = useState("ALL_MODELS");
@@ -295,6 +288,9 @@ export default function Home() {
   const [selectedSteering, setSelectedSteering] = useState("ALL");
   const [selectedCustoms, setSelectedCustoms] = useState("ALL");
   const [onlyElectric, setOnlyElectric] = useState(false);
+  const [sortBy, setSortBy] = useState("newest");
+
+  // 5-նկարանի սլայդերի հաշվիչ
   const [usaSlideIndex, setUsaSlideIndex] = useState(0);
 
   const usaPromoSlides = useMemo(
@@ -334,21 +330,17 @@ export default function Home() {
     }, 3500);
     return () => clearInterval(timer);
   }, []);
-  const [sortBy, setSortBy] = useState("newest");
 
-  // Car Details Modal, Active Gallery Slide & Fullscreen Zoom Lightbox
   const [selectedCar, setSelectedCar] = useState<Car | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isZoomed, setIsZoomed] = useState(false);
   const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
 
-  // Add / Edit Car Modal states
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingCar, setEditingCar] = useState<Car | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Auth states
   const [user, setUser] = useState<User | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
@@ -369,7 +361,6 @@ export default function Home() {
   const [verificationSentTo, setVerificationSentTo] = useState("");
   const [resendingEmail, setResendingEmail] = useState(false);
 
-  // Edit Profile Modal states
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [profileName, setProfileName] = useState("");
   const [profilePhone, setProfilePhone] = useState("+374");
@@ -380,7 +371,6 @@ export default function Home() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState("");
 
-  // Car Form states
   const [make, setMake] = useState("");
   const [showMakeDropdown, setShowMakeDropdown] = useState(false);
   const [model, setModel] = useState("");
@@ -2014,7 +2004,6 @@ export default function Home() {
             </h2>
 
             <div className="grid grid-cols-3 gap-3 sm:gap-4">
-              {/* Հայերեն */}
               <button
                 type="button"
                 onClick={() => handleSelectLanguage("hy")}
@@ -2034,7 +2023,6 @@ export default function Home() {
                 </span>
               </button>
 
-              {/* Русский */}
               <button
                 type="button"
                 onClick={() => handleSelectLanguage("ru")}
@@ -2054,7 +2042,6 @@ export default function Home() {
                 </span>
               </button>
 
-              {/* English */}
               <button
                 type="button"
                 onClick={() => handleSelectLanguage("en")}
@@ -2096,7 +2083,6 @@ export default function Home() {
           </button>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Լեզվի փոխման կոճակ */}
             <button
               type="button"
               onClick={() => setIsLangModalOpen(true)}
@@ -2330,7 +2316,7 @@ export default function Home() {
         </section>
       )}
 
-      {/* Վերևի Որոնման վահանակ + Արագ կատեգորիաներ (ձախից) և ԱՄՆ-ից պատվերի գովազդ (աջից) */}
+      {/* Վերևի Որոնման վահանակ + Արագ կատեգորիաներ (ձախից) և ԱՄՆ-ից պատվերի 5-նկարանի գովազդ (աջից) */}
       {viewMode === "all" && (
         <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-8 px-3 sm:px-6 w-full">
           <div className="max-w-[1600px] mx-auto">
@@ -2346,7 +2332,6 @@ export default function Home() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
               {/* ՁԱԽ ՄԱՍ (8 սյունակ)՝ Որոնման ֆիլտրեր + 2 Կատեգորիայի քարտեր */}
               <div className="lg:col-span-8 flex flex-col justify-between gap-4">
-                {/* Որոնման վահանակ */}
                 <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xl text-left">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
                     <div>
@@ -2501,9 +2486,8 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Որոնման պատուհանի տակի 2 արագ կատեգորիաների քարտերը (List.am-ի ոճով) */}
+                {/* Որոնման պատուհանի տակի 2 արագ կատեգորիաների քարտերը */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {/* Քարտ 1՝ Մեքենաներ ԱՄՆ-ից */}
                   <button
                     type="button"
                     onClick={() =>
@@ -2533,7 +2517,6 @@ export default function Home() {
                     />
                   </button>
 
-                  {/* Քարտ 2՝ Էլեկտրական */}
                   <button
                     type="button"
                     onClick={() => setOnlyElectric((prev) => !prev)}
@@ -2563,7 +2546,7 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* ԱՋ ՄԱՍ (4 սյունակ)՝ Պատվիրել մեքենա ԱՄՆ-ից BuySellCars-ի օգնությամբ */}
+              {/* ԱՋ ՄԱՍ (4 սյունակ)՝ Պատվիրել մեքենա ԱՄՆ-ից 5-նկարանի սլայդերով */}
               <div className="lg:col-span-4">
                 <div className="h-full rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-blue-800 p-5 sm:p-6 shadow-xl border border-blue-400/30 flex flex-col justify-between relative overflow-hidden">
                   <div className="relative z-10">
@@ -2599,17 +2582,57 @@ export default function Home() {
                     </ul>
                   </div>
 
-                  {/* Գեղեցիկ մեքենայի նկար */}
-                  <div className="my-4 relative rounded-xl overflow-hidden shadow-lg border border-white/15 h-36 sm:h-40">
+                  {/* 5 փուլերի թերթվող սլայդեր */}
+                  <div className="my-4 relative rounded-xl overflow-hidden shadow-lg border border-white/20 h-40 sm:h-44 select-none group">
                     <img
-                      src="https://images.unsplash.com/photo-1617531653332-bd46c24f2068?auto=format&fit=crop&w=800&q=85"
-                      alt="Order Car from USA"
-                      className="w-full h-full object-cover hover:scale-105 transition duration-500"
+                      src={usaPromoSlides[usaSlideIndex].image}
+                      alt={usaPromoSlides[usaSlideIndex].label}
+                      className="w-full h-full object-cover transition-all duration-500"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
-                    <span className="absolute bottom-2 left-3 text-[11px] font-bold text-white/95">
-                      USA → Yerevan • 45-60 Days
-                    </span>
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent" />
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setUsaSlideIndex((prev) =>
+                          prev === 0 ? usaPromoSlides.length - 1 : prev - 1
+                        )
+                      }
+                      className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/55 hover:bg-black/85 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-base cursor-pointer z-10 transition"
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setUsaSlideIndex(
+                          (prev) => (prev + 1) % usaPromoSlides.length
+                        )
+                      }
+                      className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/55 hover:bg-black/85 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-base cursor-pointer z-10 transition"
+                    >
+                      ›
+                    </button>
+
+                    <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2 z-10">
+                      <span className="text-xs font-bold text-white drop-shadow leading-snug">
+                        {usaPromoSlides[usaSlideIndex].label}
+                      </span>
+                      <div className="flex items-center gap-1 shrink-0 pb-0.5">
+                        {usaPromoSlides.map((_, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setUsaSlideIndex(idx)}
+                            className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                              usaSlideIndex === idx
+                                ? "w-4 bg-amber-400"
+                                : "w-1.5 bg-white/60 hover:bg-white"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
                   </div>
 
                   {/* Կապի և պատվերի կոճակներ */}
