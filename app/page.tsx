@@ -8,12 +8,16 @@ import type { User } from "@supabase/supabase-js";
 interface Car {
   id: number;
   created_at?: string;
+  vehicle_type?: "car" | "motorcycle";
   make: string;
   model: string;
   year: number;
   price: number;
   mileage: number;
   fuel: string;
+  engine_volume?: string;
+  color?: string;
+  exchange?: boolean;
   transmission: string;
   location: string;
   image_url: string;
@@ -82,29 +86,68 @@ const ADMIN_PHONE = "+37433412444";
 const ADMIN_PHONE_DISPLAY = "+37433412444";
 
 const CAR_MODELS_BY_MAKE: Record<string, string[]> = {
-  Toyota: ["Camry", "Corolla", "RAV4", "Prius", "Land Cruiser", "Prado", "Highlander", "C-HR", "Avalon", "Yaris", "Sienna", "Tacoma", "Tundra", "4Runner"],
-  Nissan: ["Altima", "Kicks", "Rogue", "Sentra", "Pathfinder", "Juke", "Versa", "Maxima", "Murano", "X-Trail", "Tiida", "Teana", "Qashqai", "Note", "Patrol"],
-  BMW: ["1 Series", "2 Series", "3 Series", "4 Series", "5 Series", "6 Series", "7 Series", "X1", "X2", "X3", "X4", "X5", "X6", "X7", "M3", "M4", "M5"],
-  "Mercedes-Benz": ["A-Class", "B-Class", "C-Class", "E-Class", "S-Class", "CLA", "CLS", "GLA", "GLB", "GLC", "GLE", "GLS", "G-Class", "Sprinter", "Vito"],
-  Hyundai: ["Elantra", "Sonata", "Tucson", "Santa Fe", "Accent", "Kona", "Palisade", "Veloster", "Ioniq", "Creta", "Solaris"],
-  Kia: ["Rio", "Optima", "K5", "Sportage", "Sorento", "Forte", "Soul", "Seltos", "Cerato", "Ceed", "Carnival", "Stinger"],
-  Honda: ["Civic", "Accord", "CR-V", "HR-V", "Pilot", "Fit", "Odyssey", "Insight", "Ridgeline"],
-  Ford: ["Focus", "Fusion", "Mustang", "Escape", "Explorer", "Edge", "F-150", "Fiesta", "Mondeo", "Transit"],
-  Chevrolet: ["Cruze", "Malibu", "Equinox", "Camaro", "Tahoe", "Trax", "Impala", "Spark", "Aveo", "Suburban", "Volt"],
-  Lexus: ["ES", "IS", "GS", "LS", "RX", "NX", "UX", "GX", "LX", "CT"],
-  Audi: ["A3", "A4", "A5", "A6", "A7", "A8", "Q3", "Q5", "Q7", "Q8", "TT", "e-tron"],
-  Volkswagen: ["Jetta", "Passat", "Golf", "Tiguan", "Touareg", "Polo", "Arteon", "Atlas", "Caddy"],
-  Mazda: ["Mazda 2", "Mazda 3", "Mazda 6", "CX-3", "CX-30", "CX-5", "CX-9", "MX-5"],
-  Subaru: ["Impreza", "Legacy", "Forester", "Outback", "Crosstrek", "XV", "WRX"],
-  Mitsubishi: ["Lancer", "Outlander", "ASX", "Pajero", "Eclipse Cross", "Galant"],
-  Infiniti: ["Q30", "Q50", "Q60", "Q70", "QX50", "QX55", "QX60", "QX70", "QX80"],
-  Lada: ["Niva", "Vesta", "Granta", "Priora", "Largus", "2107"],
-  Porsche: ["Cayenne", "Macan", "Panamera", "911", "Taycan"],
-  LandRover: ["Range Rover", "Range Rover Sport", "Range Rover Evoque", "Range Rover Velar", "Discovery", "Defender"],
-  Jeep: ["Grand Cherokee", "Cherokee", "Wrangler", "Compass", "Renegade"],
-  Tesla: ["Model 3", "Model Y", "Model S", "Model X"],
-  Volvo: ["S60", "S90", "XC40", "XC60", "XC90"],
-  Opel: ["Astra", "Vectra", "Zafira", "Corsa", "Insignia", "Mokka"],
+  Toyota: ["Camry", "Corolla", "RAV4", "Prius", "Land Cruiser", "Prado", "Highlander", "C-HR", "Avalon", "Yaris", "Sienna", "Tacoma", "Tundra", "4Runner", "Venza", "Sequoia", "bZ4X"],
+  Nissan: ["Altima", "Kicks", "Rogue", "Sentra", "Pathfinder", "Juke", "Versa", "Maxima", "Murano", "X-Trail", "Tiida", "Teana", "Qashqai", "Note", "Patrol", "Leaf", "Armada", "Frontier"],
+  BMW: ["1 Series", "2 Series", "3 Series", "4 Series", "5 Series", "6 Series", "7 Series", "8 Series", "X1", "X2", "X3", "X4", "X5", "X6", "X7", "XM", "i3", "i4", "i5", "i7", "iX", "M2", "M3", "M4", "M5", "Z4"],
+  "Mercedes-Benz": ["A-Class", "B-Class", "C-Class", "E-Class", "S-Class", "CLA", "CLS", "GLA", "GLB", "GLC", "GLE", "GLS", "G-Class", "EQA", "EQB", "EQC", "EQE", "EQS", "Sprinter", "Vito", "V-Class"],
+  Hyundai: ["Elantra", "Sonata", "Tucson", "Santa Fe", "Accent", "Kona", "Palisade", "Veloster", "Ioniq", "Ioniq 5", "Ioniq 6", "Creta", "Solaris", "Venue", "Azera"],
+  Kia: ["Rio", "Optima", "K5", "K3", "K7", "K8", "Sportage", "Sorento", "Forte", "Soul", "Seltos", "Cerato", "Ceed", "Carnival", "Stinger", "Telluride", "Niro", "EV6", "EV9"],
+  Honda: ["Civic", "Accord", "CR-V", "HR-V", "Pilot", "Fit", "Odyssey", "Insight", "Ridgeline", "Passport", "Crosstour", "e:NS1"],
+  Ford: ["Focus", "Fusion", "Mustang", "Mustang Mach-E", "Escape", "Explorer", "Edge", "F-150", "Ranger", "Bronco", "Fiesta", "Mondeo", "Transit", "Taurus", "Expedition"],
+  Chevrolet: ["Cruze", "Malibu", "Equinox", "Camaro", "Tahoe", "Trax", "Impala", "Spark", "Aveo", "Suburban", "Volt", "Bolt EV", "Traverse", "Blazer", "Silverado"],
+  Lexus: ["ES", "IS", "GS", "LS", "RX", "NX", "UX", "GX", "LX", "CT", "RC", "LC", "RZ"],
+  Audi: ["A3", "A4", "A5", "A6", "A7", "A8", "Q3", "Q4 e-tron", "Q5", "Q7", "Q8", "TT", "R8", "e-tron", "e-tron GT"],
+  Volkswagen: ["Jetta", "Passat", "Golf", "Tiguan", "Touareg", "Polo", "Arteon", "Atlas", "Taos", "Caddy", "ID.3", "ID.4", "ID.6"],
+  Mazda: ["Mazda 2", "Mazda 3", "Mazda 6", "CX-3", "CX-30", "CX-5", "CX-50", "CX-7", "CX-9", "CX-90", "MX-5"],
+  Subaru: ["Impreza", "Legacy", "Forester", "Outback", "Crosstrek", "XV", "WRX", "Ascent", "BRZ"],
+  Mitsubishi: ["Lancer", "Outlander", "ASX", "Pajero", "Pajero Sport", "Eclipse Cross", "Galant", "Montero", "L200"],
+  Infiniti: ["Q30", "Q50", "Q60", "Q70", "QX30", "QX50", "QX55", "QX60", "QX70", "QX80", "FX35", "FX37"],
+  Porsche: ["Cayenne", "Macan", "Panamera", "911", "Taycan", "718 Boxster", "718 Cayman"],
+  "Land Rover": ["Range Rover", "Range Rover Sport", "Range Rover Evoque", "Range Rover Velar", "Discovery", "Discovery Sport", "Defender"],
+  Jeep: ["Grand Cherokee", "Cherokee", "Wrangler", "Compass", "Renegade", "Gladiator", "Patriot"],
+  Tesla: ["Model 3", "Model Y", "Model S", "Model X", "Cybertruck"],
+  BYD: ["Song Plus", "Song Pro", "Han", "Tang", "Seal", "Dolphin", "Yuan Plus", "Atto 3", "Qin Plus", "Chazor", "Seagull", "Leopard 5"],
+  Zeekr: ["001", "007", "009", "X", "7X"],
+  "Li Auto": ["L6", "L7", "L8", "L9", "Mega"],
+  Geely: ["Coolray", "Monjaro", "Tugella", "Atlas", "Emgrand", "Geometry C", "Okavango", "Preface"],
+  Changan: ["UNI-K", "UNI-T", "UNI-V", "CS35 Plus", "CS55 Plus", "CS75 Plus", "Deepal S7", "Deepal SL03"],
+  Hongqi: ["E-HS9", "H5", "H9", "HS5", "E-QM5"],
+  Voyah: ["Free", "Dream", "Passion"],
+  Xiaomi: ["SU7"],
+  Dodge: ["Charger", "Challenger", "Durango", "Journey", "Ram 1500", "Dart", "Hornet"],
+  Chrysler: ["300", "200", "Pacifica", "Town & Country"],
+  Cadillac: ["Escalade", "XT4", "XT5", "XT6", "CT4", "CT5", "ATS", "CTS", "Lyriq"],
+  GMC: ["Yukon", "Terrain", "Acadia", "Sierra 1500", "Hummer EV"],
+  Acura: ["MDX", "RDX", "TLX", "ILX", "Integra"],
+  Genesis: ["G70", "G80", "G90", "GV60", "GV70", "GV80"],
+  Volvo: ["S60", "S90", "XC40", "XC60", "XC90", "V60", "V90", "C40"],
+  Skoda: ["Octavia", "Superb", "Kodiaq", "Karoq", "Rapid", "Fabia", "Enyaq"],
+  Renault: ["Duster", "Logan", "Sandero", "Megane", "Arkana", "Kaptur", "Koleos", "Clio", "Zoe"],
+  Peugeot: ["208", "308", "408", "508", "2008", "3008", "5008", "Partner"],
+  Opel: ["Astra", "Vectra", "Zafira", "Corsa", "Insignia", "Mokka", "Grandland"],
+  Suzuki: ["Vitara", "Grand Vitara", "SX4", "Jimny", "Swift", "Baleno"],
+  Mini: ["Cooper", "Countryman", "Clubman"],
+  Jaguar: ["F-Pace", "E-Pace", "XE", "XF", "XJ", "I-Pace"],
+  Lincoln: ["Navigator", "Aviator", "Corsair", "Nautilus", "MKZ"],
+  Lada: ["Niva", "Niva Travel", "Vesta", "Granta", "Priora", "Largus", "2107"],
+  GAZ: ["Gazelle", "Volga", "Sobol"],
+  UAZ: ["Patriot", "Hunter", "Bukhanka"],
+};
+
+const MOTO_MODELS_BY_MAKE: Record<string, string[]> = {
+  Yamaha: ["YZF-R1", "YZF-R6", "YZF-R3", "MT-07", "MT-09", "MT-10", "MT-03", "FZ6", "FZ8", "TMAX", "XMAX", "Tenere 700", "WR450F", "YZ250F"],
+  Honda: ["CBR1000RR", "CBR600RR", "CBR500R", "CB650R", "CB500F", "Africa Twin", "Gold Wing", "Rebel 500", "Rebel 1100", "PCX 150", "Forza 350", "CRF450R"],
+  Kawasaki: ["Ninja ZX-10R", "Ninja ZX-6R", "Ninja 400", "Ninja 650", "Ninja H2", "Z900", "Z650", "Z1000", "Versys 650", "Vulcan S", "KX450"],
+  Suzuki: ["GSX-R1000", "GSX-R750", "GSX-R600", "Hayabusa", "GSX-S750", "V-Strom 650", "V-Strom 1050", "Boulevard M109R", "Burgman 400", "RM-Z450"],
+  "BMW Motorrad": ["S 1000 RR", "S 1000 R", "R 1250 GS", "R 1300 GS", "F 850 GS", "F 900 R", "G 310 R", "G 310 GS", "K 1600 GTL", "R nineT"],
+  Ducati: ["Panigale V4", "Panigale V2", "Monster", "Multistrada V4", "Diavel", "Scrambler", "Streetfighter V4", "Hypermotard"],
+  KTM: ["Duke 390", "Duke 790", "Duke 890", "1290 Super Duke R", "390 Adventure", "890 Adventure", "EXC 300", "SX-F 450"],
+  "Harley-Davidson": ["Sportster 883", "Sportster S", "Iron 883", "Fat Boy", "Street Glide", "Road Glide", "Breakout", "Nightster", "Pan America 1250"],
+  Aprilia: ["RSV4", "RS 660", "Tuono V4", "Tuono 660", "SR GT 200"],
+  Triumph: ["Street Triple", "Speed Triple", "Bonneville T120", "Tiger 900", "Rocket 3", "Trident 660"],
+  CFMoto: ["450SR", "300NK", "650NK", "800MT", "CForce 625"],
+  Bajaj: ["Pulsar NS200", "Dominar 400", "Boxer 150"],
+  Vespa: ["GTS 300", "Primavera 150", "Sprint 150"],
 };
 
 const DEFAULT_CAR_IMAGE =
@@ -247,6 +290,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
 
   const [ads, setAds] = useState<AdBanner[]>([]);
+  const [adTick, setAdTick] = useState(0);
   const [isAdsModalOpen, setIsAdsModalOpen] = useState(false);
   const [adTitle, setAdTitle] = useState("");
   const [adSubtitle, setAdSubtitle] = useState("");
@@ -278,6 +322,7 @@ export default function Home() {
 
   const [cardImageIndexes, setCardImageIndexes] = useState<Record<number, number>>({});
 
+  // Որոնման ֆիլտրեր
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMake, setSelectedMake] = useState("ALL_MAKES");
   const [selectedModel, setSelectedModel] = useState("ALL_MODELS");
@@ -288,6 +333,7 @@ export default function Home() {
   const [selectedSteering, setSelectedSteering] = useState("ALL");
   const [selectedCustoms, setSelectedCustoms] = useState("ALL");
   const [onlyElectric, setOnlyElectric] = useState(false);
+  const [onlyMoto, setOnlyMoto] = useState(false);
   const [sortBy, setSortBy] = useState("newest");
 
   const [usaSlideIndex, setUsaSlideIndex] = useState(0);
@@ -337,6 +383,13 @@ export default function Home() {
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    const adTimer = setInterval(() => {
+      setAdTick((prev) => prev + 1);
+    }, 5000);
+    return () => clearInterval(adTimer);
+  }, []);
+
   const [selectedCar, setSelectedCar] = useState<Car | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
@@ -377,6 +430,8 @@ export default function Home() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState("");
 
+  // Հայտարարության դաշտեր
+  const [vehicleType, setVehicleType] = useState<"car" | "motorcycle">("car");
   const [make, setMake] = useState("");
   const [showMakeDropdown, setShowMakeDropdown] = useState(false);
   const [model, setModel] = useState("");
@@ -386,6 +441,9 @@ export default function Home() {
   const [price, setPrice] = useState("");
   const [mileage, setMileage] = useState("");
   const [fuel, setFuel] = useState("Բենզին");
+  const [engineVolume, setEngineVolume] = useState("");
+  const [color, setColor] = useState("");
+  const [exchange, setExchange] = useState(false);
   const [transmission, setTransmission] = useState("Ավտոմատ");
   const [bodyType, setBodyType] = useState("Սեդան");
   const [steering, setSteering] = useState("Ձախ");
@@ -849,25 +907,17 @@ export default function Home() {
     }
   };
 
-  const activeTopAd = useMemo(
-    () => ads.find((a) => a.is_active && a.placement === "top"),
-    [ads]
-  );
+  // Ակտիվ գովազդների ռոտացիա (եթե նույն տեղում 1-ից ավել գովազդ կա, հերթափոխվում են)
+  const getRotatedAd = (placement: AdPlacement) => {
+    const list = ads.filter((a) => a.is_active && a.placement === placement);
+    if (list.length === 0) return undefined;
+    return list[adTick % list.length];
+  };
 
-  const activeFeedAd = useMemo(
-    () => ads.find((a) => a.is_active && a.placement === "feed"),
-    [ads]
-  );
-
-  const activeLeftAd = useMemo(
-    () => ads.find((a) => a.is_active && a.placement === "left"),
-    [ads]
-  );
-
-  const activeRightAd = useMemo(
-    () => ads.find((a) => a.is_active && a.placement === "right"),
-    [ads]
-  );
+  const activeTopAd = useMemo(() => getRotatedAd("top"), [ads, adTick]);
+  const activeFeedAd = useMemo(() => getRotatedAd("feed"), [ads, adTick]);
+  const activeLeftAd = useMemo(() => getRotatedAd("left"), [ads, adTick]);
+  const activeRightAd = useMemo(() => getRotatedAd("right"), [ads, adTick]);
 
   const handleCardSlide = (
     e: React.MouseEvent,
@@ -1071,12 +1121,16 @@ export default function Home() {
 
   const resetFormFields = () => {
     setEditingCar(null);
+    setVehicleType("car");
     setMake("");
     setModel("");
     setYear(2020);
     setPrice("");
     setMileage("");
     setFuel("Բենզին");
+    setEngineVolume("");
+    setColor("");
+    setExchange(false);
     setTransmission("Ավտոմատ");
     setBodyType("Սեդան");
     setSteering("Ձախ");
@@ -1119,14 +1173,21 @@ export default function Home() {
 
   const handleOpenEditModal = (car: Car) => {
     setEditingCar(car);
+    setVehicleType(car.vehicle_type === "motorcycle" ? "motorcycle" : "car");
     setMake(car.make);
     setModel(car.model);
     setYear(car.year);
     setPrice(String(car.price));
     setMileage(car.mileage ? String(car.mileage) : "");
     setFuel(car.fuel || "Բենզին");
+    setEngineVolume(car.engine_volume || "");
+    setColor(car.color || "");
+    setExchange(Boolean(car.exchange));
     setTransmission(car.transmission || "Ավտոմատ");
-    setBodyType(car.body_type || "Սեդան");
+    setBodyType(
+      car.body_type ||
+        (car.vehicle_type === "motorcycle" ? "Սպորտբայկ" : "Սեդան")
+    );
     setSteering(car.steering || "Ձախ");
     setCustomsCleared(car.customs_cleared !== false);
     setLocation(car.location || "Երևան");
@@ -1140,6 +1201,16 @@ export default function Home() {
     setExistingImages(getCarImages(car));
     setImageFiles([]);
     setIsFormModalOpen(true);
+  };
+
+  const handleMakeExistingImageMain = (idx: number) => {
+    if (idx === 0) return;
+    setExistingImages((prev) => {
+      const copy = [...prev];
+      const [chosen] = copy.splice(idx, 1);
+      copy.unshift(chosen);
+      return copy;
+    });
   };
 
   const handleOpenCarDetails = (car: Car) => {
@@ -1380,25 +1451,29 @@ export default function Home() {
     }
   };
 
-  const allValidMakes = useMemo(() => {
-    return Object.keys(CAR_MODELS_BY_MAKE).sort((a, b) => a.localeCompare(b));
-  }, []);
+  // Մակնիշների ցանկ՝ կախված Ավտոմեքենա թե Մոտոցիկլ է ընտրված
+  const activeDictionary =
+    vehicleType === "motorcycle" ? MOTO_MODELS_BY_MAKE : CAR_MODELS_BY_MAKE;
+
+  const formMakesList = useMemo(() => {
+    return Object.keys(activeDictionary).sort((a, b) => a.localeCompare(b));
+  }, [activeDictionary]);
 
   const filteredMakeSuggestions = useMemo(() => {
     const query = make.trim().toLowerCase();
-    if (!query) return allValidMakes;
-    return allValidMakes.filter((m) => m.toLowerCase().startsWith(query));
-  }, [make, allValidMakes]);
+    if (!query) return formMakesList;
+    return formMakesList.filter((m) => m.toLowerCase().includes(query));
+  }, [make, formMakesList]);
 
   const validModelsForCurrentMake = useMemo(() => {
-    const matchedMakeKey = allValidMakes.find(
+    const matchedMakeKey = formMakesList.find(
       (m) => m.toLowerCase() === make.trim().toLowerCase()
     );
     if (!matchedMakeKey) return [];
-    return [...CAR_MODELS_BY_MAKE[matchedMakeKey]].sort((a, b) =>
+    return [...activeDictionary[matchedMakeKey]].sort((a, b) =>
       a.localeCompare(b)
     );
-  }, [make, allValidMakes]);
+  }, [make, formMakesList, activeDictionary]);
 
   const filteredModelSuggestions = useMemo(() => {
     const query = model.trim().toLowerCase();
@@ -1408,23 +1483,54 @@ export default function Home() {
     );
   }, [model, validModelsForCurrentMake]);
 
+  // Որոնման ֆիլտրի մակնիշները (ներառում է նաև բազայում օգտատերերի կողմից ձեռքով գրված մակնիշները)
+  const searchFilterMakes = useMemo(() => {
+    const set = new Set<string>(
+      onlyMoto
+        ? Object.keys(MOTO_MODELS_BY_MAKE)
+        : [
+            ...Object.keys(CAR_MODELS_BY_MAKE),
+            ...Object.keys(MOTO_MODELS_BY_MAKE),
+          ]
+    );
+    cars.forEach((c) => {
+      if (onlyMoto && c.vehicle_type !== "motorcycle") return;
+      if (c.make?.trim()) set.add(c.make.trim());
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [cars, onlyMoto]);
+
   const availableModels = useMemo(() => {
     if (selectedMake === "ALL_MAKES") {
       return [];
     }
-    const predefinedKey = allValidMakes.find(
+    const set = new Set<string>();
+    const carKey = Object.keys(CAR_MODELS_BY_MAKE).find(
       (k) => k.toLowerCase() === selectedMake.toLowerCase()
     );
-    return predefinedKey
-      ? [...CAR_MODELS_BY_MAKE[predefinedKey]].sort((a, b) =>
-          a.localeCompare(b)
-        )
-      : [];
-  }, [selectedMake, allValidMakes]);
+    if (carKey) {
+      CAR_MODELS_BY_MAKE[carKey].forEach((m) => set.add(m));
+    }
+    const motoKey = Object.keys(MOTO_MODELS_BY_MAKE).find(
+      (k) => k.toLowerCase() === selectedMake.toLowerCase()
+    );
+    if (motoKey) {
+      MOTO_MODELS_BY_MAKE[motoKey].forEach((m) => set.add(m));
+    }
+    cars.forEach((c) => {
+      if (
+        c.make.trim().toLowerCase() === selectedMake.toLowerCase() &&
+        c.model?.trim()
+      ) {
+        set.add(c.model.trim());
+      }
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [selectedMake, cars]);
 
   const yearsList = useMemo(() => {
     const arr: number[] = [];
-    for (let y = 2026; y >= 1990; y--) {
+    for (let y = 2026; y >= 1980; y--) {
       arr.push(y);
     }
     return arr;
@@ -1446,6 +1552,7 @@ export default function Home() {
     setSelectedSteering("ALL");
     setSelectedCustoms("ALL");
     setOnlyElectric(false);
+    setOnlyMoto(false);
     setSortBy("newest");
   };
 
@@ -1467,6 +1574,8 @@ export default function Home() {
         !searchQuery.trim() ||
         car.make.toLowerCase().includes(searchQuery.toLowerCase()) ||
         car.model.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (car.color &&
+          car.color.toLowerCase().includes(searchQuery.toLowerCase())) ||
         (car.vin && car.vin.toLowerCase().includes(searchQuery.toLowerCase()));
 
       const matchesMake =
@@ -1498,7 +1607,11 @@ export default function Home() {
         !onlyElectric ||
         car.fuel === "Էլեկտրական" ||
         car.fuel === "Հիբրիդ" ||
-        car.make.toLowerCase() === "tesla";
+        car.make.toLowerCase() === "tesla" ||
+        car.make.toLowerCase() === "zeekr" ||
+        car.make.toLowerCase() === "byd";
+
+      const matchesMoto = !onlyMoto || car.vehicle_type === "motorcycle";
 
       return (
         matchesSearch &&
@@ -1510,7 +1623,8 @@ export default function Home() {
         matchesPriceTo &&
         matchesSteering &&
         matchesCustoms &&
-        matchesElectric
+        matchesElectric &&
+        matchesMoto
       );
     });
 
@@ -1536,6 +1650,7 @@ export default function Home() {
     selectedSteering,
     selectedCustoms,
     onlyElectric,
+    onlyMoto,
     sortBy,
   ]);
 
@@ -1557,23 +1672,31 @@ export default function Home() {
       return;
     }
 
-    const exactMake = allValidMakes.find(
-      (m) => m.toLowerCase() === make.trim().toLowerCase()
-    );
-    if (!exactMake) {
-      alert("Խնդրում ենք ընտրել մակնիշը բացվող ցանկից (օր.՝ Nissan, Toyota):");
+    const cleanMakeInput = make.trim();
+    const cleanModelInput = model.trim();
+
+    if (!cleanMakeInput) {
+      alert("Խնդրում ենք մուտքագրել մակնիշը (օր.՝ Nissan, Toyota, Yamaha):");
       return;
     }
 
-    const exactModel = CAR_MODELS_BY_MAKE[exactMake].find(
-      (mod) => mod.toLowerCase() === model.trim().toLowerCase()
-    );
-    if (!exactModel) {
-      alert(
-        `Խնդրում ենք ընտրել ${exactMake}-ի մոդելը բացվող ցանկից (օր.՝ ${CAR_MODELS_BY_MAKE[exactMake][0]}):`
-      );
+    if (!cleanModelInput) {
+      alert("Խնդրում ենք մուտքագրել մոդելը:");
       return;
     }
+
+    // Եթե ցանկում կա, պահպանում ենք գեղեցիկ գրելաձևով, եթե ոչ՝ թողնում ենք օգտատիրոջ գրածը
+    const matchedMake = formMakesList.find(
+      (m) => m.toLowerCase() === cleanMakeInput.toLowerCase()
+    );
+    const finalMake = matchedMake || cleanMakeInput;
+
+    const matchedModel = matchedMake
+      ? activeDictionary[matchedMake].find(
+          (mod) => mod.toLowerCase() === cleanModelInput.toLowerCase()
+        )
+      : undefined;
+    const finalModel = matchedModel || cleanModelInput;
 
     const verifiedPhone = formatArmenianPhoneInput(
       user.user_metadata?.phone || phone
@@ -1614,15 +1737,19 @@ export default function Home() {
       const currentUserAvatar = user.user_metadata?.avatar_url || "";
 
       const carPayload = {
-        make: exactMake,
-        model: exactModel,
+        vehicle_type: vehicleType,
+        make: finalMake,
+        model: finalModel,
         year: Number(year),
         price: Number(price),
         mileage: Number(mileage) || 0,
         fuel,
+        engine_volume: engineVolume.trim(),
+        color: color.trim(),
+        exchange,
         transmission,
         body_type: bodyType,
-        steering,
+        steering: vehicleType === "motorcycle" ? "Ձախ" : steering,
         customs_cleared: customsCleared,
         location: location.trim() || "Երևան",
         vin: vin.trim().toUpperCase(),
@@ -1677,11 +1804,8 @@ export default function Home() {
     priceTo ||
     selectedSteering !== "ALL" ||
     selectedCustoms !== "ALL" ||
-    onlyElectric;
-
-  const isExactMakeSelected = allValidMakes.some(
-    (m) => m.toLowerCase() === make.trim().toLowerCase()
-  );
+    onlyElectric ||
+    onlyMoto;
 
   const selectedCarImages = selectedCar ? getCarImages(selectedCar) : [];
 
@@ -2001,7 +2125,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 flex flex-col">
-      {/* Լեզվի ընտրության պատուհան (List.am-ի ոճով) */}
+      {/* Լեզվի ընտրության պատուհան */}
       {isLangModalOpen && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[100] flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-100 text-center">
@@ -2322,7 +2446,7 @@ export default function Home() {
         </section>
       )}
 
-      {/* Վերևի Որոնման վահանակ + Արագ կատեգորիաներ (ձախից) և ԱՄՆ-ից պատվերի 8-նկարանի գովազդ (աջից) */}
+      {/* Վերևի Որոնման վահանակ + 3 Կատեգորիաներ (ձախից) և ԱՄՆ-ից պատվերի 8-նկարանի սլայդեր (աջից) */}
       {viewMode === "all" && (
         <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-8 px-3 sm:px-6 w-full">
           <div className="max-w-[1600px] mx-auto">
@@ -2336,7 +2460,7 @@ export default function Home() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-              {/* ՁԱԽ ՄԱՍ (8 սյունակ)՝ Որոնման ֆիլտրեր + 2 Կատեգորիայի քարտեր */}
+              {/* ՁԱԽ ՄԱՍ (8 սյունակ)՝ Որոնման ֆիլտրեր + 3 Կատեգորիայի քարտեր */}
               <div className="lg:col-span-8 flex flex-col justify-between gap-4">
                 <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xl text-left">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
@@ -2350,7 +2474,7 @@ export default function Home() {
                         className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
                       >
                         <option value="ALL_MAKES">{t.allMakes}</option>
-                        {allValidMakes.map((m) => (
+                        {searchFilterMakes.map((m) => (
                           <option key={m} value={m}>
                             {m}
                           </option>
@@ -2492,67 +2616,98 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Որոնման պատուհանի տակի 2 արագ կատեգորիաների քարտերը */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {/* Որոնման պատուհանի տակի 3 արագ կատեգորիաների քարտերը */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <button
                     type="button"
                     onClick={() =>
                       setSelectedCustoms((prev) => (prev === "NO" ? "ALL" : "NO"))
                     }
-                    className={`rounded-2xl p-4 flex items-center justify-between gap-3 text-left transition cursor-pointer shadow-lg border-2 ${
+                    className={`rounded-2xl p-3.5 flex items-center justify-between gap-2.5 text-left transition cursor-pointer shadow-lg border-2 ${
                       selectedCustoms === "NO"
                         ? "bg-blue-50 border-blue-400 ring-2 ring-blue-300"
                         : "bg-white hover:bg-slate-50 border-transparent"
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-base">🇺🇸</span>
-                        <h3 className="font-extrabold text-sm sm:text-base text-slate-900 truncate">
+                      <div className="flex items-center gap-1.5 mb-0.5">
+                        <span className="text-sm">🇺🇸</span>
+                        <h3 className="font-extrabold text-xs sm:text-sm text-slate-900 truncate">
                           {t.catUsaTitle}
                         </h3>
                       </div>
-                      <p className="text-xs text-slate-500 truncate">
+                      <p className="text-[11px] text-slate-500 line-clamp-1">
                         {t.catUsaSub}
                       </p>
                     </div>
                     <img
-                      src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=260&q=80"
+                      src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=220&q=80"
                       alt={t.catUsaTitle}
-                      className="w-24 h-14 sm:w-28 sm:h-16 object-cover rounded-xl shrink-0 shadow-xs"
+                      className="w-16 h-12 sm:w-20 sm:h-14 object-cover rounded-xl shrink-0 shadow-xs"
                     />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setOnlyElectric((prev) => !prev)}
-                    className={`rounded-2xl p-4 flex items-center justify-between gap-3 text-left transition cursor-pointer shadow-lg border-2 ${
+                    className={`rounded-2xl p-3.5 flex items-center justify-between gap-2.5 text-left transition cursor-pointer shadow-lg border-2 ${
                       onlyElectric
                         ? "bg-emerald-50 border-emerald-400 ring-2 ring-emerald-300"
                         : "bg-white hover:bg-slate-50 border-transparent"
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-base">⚡</span>
-                        <h3 className="font-extrabold text-sm sm:text-base text-slate-900 truncate">
+                      <div className="flex items-center gap-1.5 mb-0.5">
+                        <span className="text-sm">⚡</span>
+                        <h3 className="font-extrabold text-xs sm:text-sm text-slate-900 truncate">
                           {t.catElectricTitle}
                         </h3>
                       </div>
-                      <p className="text-xs text-slate-500 truncate">
+                      <p className="text-[11px] text-slate-500 line-clamp-1">
                         {t.catElectricSub}
                       </p>
                     </div>
                     <img
-                      src="https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=260&q=80"
+                      src="https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=220&q=80"
                       alt={t.catElectricTitle}
-                      className="w-24 h-14 sm:w-28 sm:h-16 object-cover rounded-xl shrink-0 shadow-xs"
+                      className="w-16 h-12 sm:w-20 sm:h-14 object-cover rounded-xl shrink-0 shadow-xs"
+                    />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOnlyMoto((prev) => !prev);
+                      setSelectedMake("ALL_MAKES");
+                      setSelectedModel("ALL_MODELS");
+                    }}
+                    className={`rounded-2xl p-3.5 flex items-center justify-between gap-2.5 text-left transition cursor-pointer shadow-lg border-2 ${
+                      onlyMoto
+                        ? "bg-amber-50 border-amber-400 ring-2 ring-amber-300"
+                        : "bg-white hover:bg-slate-50 border-transparent"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 mb-0.5">
+                        <span className="text-sm">🏍️</span>
+                        <h3 className="font-extrabold text-xs sm:text-sm text-slate-900 truncate">
+                          {t.catMotoTitle}
+                        </h3>
+                      </div>
+                      <p className="text-[11px] text-slate-500 line-clamp-1">
+                        {t.catMotoSub}
+                      </p>
+                    </div>
+                    <img
+                      src="https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=220&q=80"
+                      alt={t.catMotoTitle}
+                      className="w-16 h-12 sm:w-20 sm:h-14 object-cover rounded-xl shrink-0 shadow-xs"
                     />
                   </button>
                 </div>
               </div>
 
-              {/* ԱՋ ՄԱՍ (4 սյունակ)՝ Պատվիրել մեքենա ԱՄՆ-ից 8-նկարանի սլայդերով */}
+              {/* ԱՋ ՄԱՍ (4 սյունակ)՝ Պատվիրել մեքենա ԱՄՆ-ից 8-նկարանի ամբողջական սլայդերով */}
               <div className="lg:col-span-4">
                 <div className="h-full rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-blue-800 p-5 sm:p-6 shadow-xl border border-blue-400/30 flex flex-col justify-between relative overflow-hidden">
                   <div className="relative z-10">
@@ -2588,23 +2743,19 @@ export default function Home() {
                     </ul>
                   </div>
 
-                  {/* 8 փուլերի թերթվող սլայդեր */}
+                  {/* 8 փուլերի ամբողջական նկարներով սլայդեր */}
                   <div className="my-4 relative rounded-xl overflow-hidden shadow-lg border border-white/20 h-52 sm:h-60 bg-slate-950 select-none group">
-                    {/* Հետևի լղոզված ֆոն՝ որպեսզի կողքերից դատարկ տեղ չմնա */}
                     <img
                       src={usaPromoSlides[usaSlideIndex].image}
                       alt=""
                       aria-hidden="true"
                       className="absolute inset-0 w-full h-full object-cover blur-xl opacity-55 scale-125 pointer-events-none"
                     />
-
-                    {/* Հիմնական ամբողջական նկարը՝ առանց կտրվելու */}
                     <img
                       src={usaPromoSlides[usaSlideIndex].image}
                       alt={usaPromoSlides[usaSlideIndex].label}
                       className="relative z-[1] w-full h-full object-contain transition-all duration-500"
                     />
-
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent z-[2] pointer-events-none" />
 
                     <button
@@ -2650,6 +2801,7 @@ export default function Home() {
                       </div>
                     </div>
                   </div>
+
                   {/* Կապի և պատվերի կոճակներ */}
                   <div className="grid grid-cols-2 gap-2.5 relative z-10">
                     <a
@@ -2696,6 +2848,8 @@ export default function Home() {
                   ? `${t.favListingsTitle} (${filteredCars.length})`
                   : viewMode === "seller"
                   ? `${t.sellerListingsTitle} (${filteredCars.length})`
+                  : onlyMoto
+                  ? `${t.catMotoTitle} (${filteredCars.length})`
                   : `${t.listingsTitle} (${filteredCars.length})`}
               </h2>
               {viewMode !== "all" && (
@@ -2761,6 +2915,7 @@ export default function Home() {
                 const currentSlide = cardImageIndexes[car.id] || 0;
                 const sellerCount = getSellerCarsCount(car);
                 const sellerName = getSellerDisplayName(car);
+                const isMoto = car.vehicle_type === "motorcycle";
 
                 return (
                   <React.Fragment key={car.id}>
@@ -2787,9 +2942,16 @@ export default function Home() {
                           ♥
                         </button>
 
-                        <span className="absolute top-3 right-3 bg-slate-900/80 text-white text-xs font-semibold px-2.5 py-1 rounded-md z-10">
-                          {car.year}
-                        </span>
+                        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
+                          {isMoto && (
+                            <span className="bg-amber-500 text-slate-950 text-[10px] font-extrabold px-2 py-1 rounded-md shadow-xs">
+                              🏍️ {t.motoBadge}
+                            </span>
+                          )}
+                          <span className="bg-slate-900/80 text-white text-xs font-semibold px-2.5 py-1 rounded-md">
+                            {car.year}
+                          </span>
+                        </div>
 
                         {carImgs.length > 1 && (
                           <>
@@ -2817,11 +2979,18 @@ export default function Home() {
                           </>
                         )}
 
-                        {car.customs_cleared === false && (
-                          <span className="absolute bottom-2.5 left-2.5 bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded z-10">
-                            {t.notCustomsCleared}
-                          </span>
-                        )}
+                        <div className="absolute bottom-2.5 left-2.5 flex flex-wrap gap-1 z-10">
+                          {car.customs_cleared === false && (
+                            <span className="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded">
+                              {t.notCustomsCleared}
+                            </span>
+                          )}
+                          {car.exchange && (
+                            <span className="bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded">
+                              🔄 {t.exchangeBadge}
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       <div className="p-4 flex-1 flex flex-col justify-between">
@@ -2846,13 +3015,18 @@ export default function Home() {
                             <div className="flex justify-between">
                               <span>{t.engineSteeringLabel}</span>
                               <span className="font-medium text-slate-700">
-                                {car.fuel} • {car.steering || "Ձախ"}
+                                {car.fuel}
+                                {car.engine_volume
+                                  ? ` (${car.engine_volume})`
+                                  : ""}
+                                {!isMoto ? ` • ${car.steering || "Ձախ"}` : ""}
                               </span>
                             </div>
                             <div className="flex justify-between">
                               <span>{t.locationLabel}</span>
                               <span className="font-medium text-slate-700">
                                 {car.location}
+                                {car.color ? ` • ${car.color}` : ""}
                               </span>
                             </div>
                           </div>
@@ -2913,6 +3087,16 @@ export default function Home() {
                     {index === 2 && (
                       <div className="col-span-full">
                         {renderHorizontalAdSlot(activeFeedAd, "feed")}
+                      </div>
+                    )}
+
+                    {/* Հեռախոսների և պլանշետների վրա ցուցադրվող գովազդային բլոկ */}
+                    {index === 5 && (activeLeftAd || activeRightAd) && (
+                      <div className="col-span-full xl:hidden">
+                        {renderHorizontalAdSlot(
+                          activeLeftAd || activeRightAd,
+                          "feed"
+                        )}
                       </div>
                     )}
                   </React.Fragment>
@@ -3403,7 +3587,7 @@ export default function Home() {
         </div>
       )}
 
-      {/* Մեքենայի մանրամասների պատուհան */}
+      {/* Մեքենայի / Մոտոցիկլի մանրամասների պատուհան */}
       {selectedCar && (
         <div
           className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto"
@@ -3512,9 +3696,16 @@ export default function Home() {
             <div className="p-6">
               <div className="flex justify-between items-start mb-3">
                 <div>
-                  <h3 className="text-2xl font-bold text-slate-900">
-                    {selectedCar.make} {selectedCar.model}
-                  </h3>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-2xl font-bold text-slate-900">
+                      {selectedCar.make} {selectedCar.model}
+                    </h3>
+                    {selectedCar.exchange && (
+                      <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">
+                        🔄 {t.exchangeBadge}
+                      </span>
+                    )}
+                  </div>
                   <p className="text-sm text-slate-500">
                     {selectedCar.year} • {selectedCar.location}
                   </p>
@@ -3565,8 +3756,15 @@ export default function Home() {
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-xs">Fuel</span>
-                  <span className="font-semibold">{selectedCar.fuel}</span>
+                  <span className="text-slate-400 block text-xs">
+                    {t.engineVolumeLabel}
+                  </span>
+                  <span className="font-semibold">
+                    {selectedCar.fuel}
+                    {selectedCar.engine_volume
+                      ? ` • ${selectedCar.engine_volume}`
+                      : ""}
+                  </span>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-xs">
@@ -3578,25 +3776,29 @@ export default function Home() {
                 </div>
                 <div>
                   <span className="text-slate-400 block text-xs">
-                    {t.steeringLabel}
+                    Body / {t.steeringLabel}
                   </span>
                   <span className="font-semibold">
-                    {selectedCar.body_type || "Սեդան"} •{" "}
-                    {selectedCar.steering || "Ձախ"}
+                    {selectedCar.body_type || "Սեդան"}
+                    {selectedCar.vehicle_type !== "motorcycle"
+                      ? ` • ${selectedCar.steering || "Ձախ"}`
+                      : ""}
                   </span>
                 </div>
+                {selectedCar.color && (
+                  <div>
+                    <span className="text-slate-400 block text-xs">
+                      {t.colorLabel}
+                    </span>
+                    <span className="font-semibold">{selectedCar.color}</span>
+                  </div>
+                )}
                 <div>
                   <span className="text-slate-400 block text-xs">
                     {t.customsLabel}
                   </span>
                   <span className="font-semibold">
                     {selectedCar.customs_cleared === false ? "No" : "Yes"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-xs">Phone</span>
-                  <span className="font-semibold text-blue-600">
-                    {selectedCar.phone}
                   </span>
                 </div>
                 {selectedCar.vin && (
@@ -4133,7 +4335,7 @@ export default function Home() {
         </div>
       )}
 
-      {/* Նոր հայտարարության կամ Խմբագրման պատուհան */}
+      {/* Նոր հայտարարության կամ Խմբագրման պատուհան (Ավտո + Մոտոցիկլ + Ազատ մուտքագրում) */}
       {isFormModalOpen && (
         <div
           className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto"
@@ -4151,7 +4353,7 @@ export default function Home() {
               setShowModelDropdown(false);
             }}
           >
-            <div className="flex justify-between items-center mb-5">
+            <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold text-slate-900">
                 {editingCar ? t.editBtn : t.addBtn}
               </h3>
@@ -4164,6 +4366,50 @@ export default function Home() {
             </div>
 
             <form onSubmit={handleSaveCar} className="space-y-3.5 text-sm">
+              {/* Տրանսպորտի տեսակի ընտրություն՝ Ավտոմեքենա թե Մոտոցիկլ */}
+              <div>
+                <label className="block font-medium text-slate-700 mb-1.5">
+                  {t.vehicleTypeLabel} *
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVehicleType("car");
+                      setMake("");
+                      setModel("");
+                      setBodyType("Սեդան");
+                    }}
+                    className={`py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-2 ${
+                      vehicleType === "car"
+                        ? "border-blue-600 bg-blue-50 text-blue-700"
+                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                    }`}
+                  >
+                    <span>🚗</span>
+                    <span>{t.vehicleCar}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVehicleType("motorcycle");
+                      setMake("");
+                      setModel("");
+                      setBodyType("Սպորտբայկ");
+                    }}
+                    className={`py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-2 ${
+                      vehicleType === "motorcycle"
+                        ? "border-amber-500 bg-amber-50 text-amber-800"
+                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                    }`}
+                  >
+                    <span>🏍️</span>
+                    <span>{t.vehicleMoto}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Մակնիշ և Մոդել (և՛ ընտրվող ցանկով, և՛ ազատ մուտքագրմամբ) */}
               <div className="grid grid-cols-2 gap-3">
                 <div
                   className="relative"
@@ -4176,6 +4422,11 @@ export default function Home() {
                     type="text"
                     required
                     autoComplete="off"
+                    placeholder={
+                      vehicleType === "motorcycle"
+                        ? "Yamaha, Honda..."
+                        : "Toyota, BYD..."
+                    }
                     value={make}
                     onFocus={() => {
                       setShowMakeDropdown(true);
@@ -4183,16 +4434,11 @@ export default function Home() {
                     }}
                     onChange={(e) => {
                       setMake(e.target.value);
-                      setModel("");
                       setShowMakeDropdown(true);
                     }}
-                    className={`w-full border rounded-lg px-3 py-2 focus:outline-none ${
-                      make && !isExactMakeSelected
-                        ? "border-amber-400 focus:border-amber-500"
-                        : "border-slate-300 focus:border-blue-500"
-                    }`}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
                   />
-                  {showMakeDropdown && (
+                  {showMakeDropdown && filteredMakeSuggestions.length > 0 && (
                     <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto z-50">
                       {filteredMakeSuggestions.map((m) => (
                         <button
@@ -4224,10 +4470,14 @@ export default function Home() {
                     type="text"
                     required
                     autoComplete="off"
-                    disabled={!isExactMakeSelected}
+                    placeholder={
+                      vehicleType === "motorcycle"
+                        ? "R1, CBR600..."
+                        : "Camry, Song Plus..."
+                    }
                     value={model}
                     onFocus={() => {
-                      if (isExactMakeSelected) {
+                      if (filteredModelSuggestions.length > 0) {
                         setShowModelDropdown(true);
                         setShowMakeDropdown(false);
                       }
@@ -4236,9 +4486,9 @@ export default function Home() {
                       setModel(e.target.value);
                       setShowModelDropdown(true);
                     }}
-                    className="w-full border border-slate-300 disabled:bg-slate-100 disabled:text-slate-400 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
                   />
-                  {showModelDropdown && isExactMakeSelected && (
+                  {showModelDropdown && filteredModelSuggestions.length > 0 && (
                     <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto z-50">
                       {filteredModelSuggestions.map((mod) => (
                         <button
@@ -4288,7 +4538,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
                     Mileage (km)
@@ -4298,19 +4548,33 @@ export default function Home() {
                     placeholder="85000"
                     value={mileage}
                     onChange={(e) => setMileage(e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                    className="w-full border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500"
                   />
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Location
+                    {t.engineVolumeLabel}
                   </label>
                   <input
                     type="text"
-                    placeholder="Երևան"
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                    placeholder={
+                      vehicleType === "motorcycle" ? "600 cc" : "2.5 լ"
+                    }
+                    value={engineVolume}
+                    onChange={(e) => setEngineVolume(e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">
+                    {t.colorLabel}
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Սև / White"
+                    value={color}
+                    onChange={(e) => setColor(e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
@@ -4343,11 +4607,16 @@ export default function Home() {
                   >
                     <option value="Ավտոմատ">Ավտոմատ / Automatic</option>
                     <option value="Մեխանիկական">Մեխանիկական / Manual</option>
+                    <option value="Վարիատոր">Վարիատոր / CVT</option>
                   </select>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div
+                className={`grid gap-2 ${
+                  vehicleType === "motorcycle" ? "grid-cols-2" : "grid-cols-3"
+                }`}
+              >
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
                     Body
@@ -4357,26 +4626,46 @@ export default function Home() {
                     onChange={(e) => setBodyType(e.target.value)}
                     className="w-full border border-slate-300 rounded-lg px-2 py-2 focus:outline-none focus:border-blue-500 bg-white text-xs sm:text-sm"
                   >
-                    <option value="Սեդան">Սեդան</option>
-                    <option value="Ամենագնաց">Ամենագնաց</option>
-                    <option value="Հեթչբեք">Հեթչբեք</option>
-                    <option value="Կուպե">Կուպե</option>
-                    <option value="Մինիվեն">Մինիվեն</option>
+                    {vehicleType === "motorcycle" ? (
+                      <>
+                        <option value="Սպորտբայկ">Սպորտբայկ / Sport</option>
+                        <option value="Կրուիզեր">Կրուիզեր / Cruiser</option>
+                        <option value="Սթրիթ / Նեյքեդ">Սթրիթ / Naked</option>
+                        <option value="Էնդուրո / Կրոս">Էնդուրո / Enduro</option>
+                        <option value="Սկուտեր / Մոպեդ">Սկուտեր / Scooter</option>
+                        <option value="Տուրիստական">Տուրիստական / Touring</option>
+                        <option value="Կվադրոցիկլ">Կվադրոցիկլ / ATV</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value="Սեդան">Սեդան</option>
+                        <option value="Ամենագնաց">Ամենագնաց</option>
+                        <option value="Հեթչբեք">Հեթչբեք</option>
+                        <option value="Կուպե">Կուպե</option>
+                        <option value="Մինիվեն">Մինիվեն</option>
+                        <option value="Պիկապ">Պիկապ</option>
+                        <option value="Ֆուրգոն">Ֆուրգոն</option>
+                      </>
+                    )}
                   </select>
                 </div>
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">
-                    {t.steeringLabel}
-                  </label>
-                  <select
-                    value={steering}
-                    onChange={(e) => setSteering(e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-2 py-2 focus:outline-none focus:border-blue-500 bg-white text-xs sm:text-sm"
-                  >
-                    <option value="Ձախ">{t.leftSteering}</option>
-                    <option value="Աջ">{t.rightSteering}</option>
-                  </select>
-                </div>
+
+                {vehicleType !== "motorcycle" && (
+                  <div>
+                    <label className="block font-medium text-slate-700 mb-1">
+                      {t.steeringLabel}
+                    </label>
+                    <select
+                      value={steering}
+                      onChange={(e) => setSteering(e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg px-2 py-2 focus:outline-none focus:border-blue-500 bg-white text-xs sm:text-sm"
+                    >
+                      <option value="Ձախ">{t.leftSteering}</option>
+                      <option value="Աջ">{t.rightSteering}</option>
+                    </select>
+                  </div>
+                )}
+
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
                     {t.customsLabel}
@@ -4394,7 +4683,19 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">
+                    Location
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Երևան"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
                     VIN
@@ -4404,7 +4705,7 @@ export default function Home() {
                     maxLength={17}
                     value={vin}
                     onChange={(e) => setVin(e.target.value.toUpperCase())}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono uppercase focus:outline-none focus:border-blue-500"
+                    className="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono uppercase focus:outline-none focus:border-blue-500"
                   />
                 </div>
                 <div>
@@ -4423,12 +4724,21 @@ export default function Home() {
                     onChange={(e) =>
                       setPhone(formatArmenianPhoneInput(e.target.value))
                     }
-                    className="w-full border border-slate-300 bg-slate-100 text-slate-700 rounded-lg px-3 py-2 font-mono focus:outline-none"
+                    className="w-full border border-slate-300 bg-slate-100 text-slate-700 rounded-lg px-2.5 py-2 font-mono focus:outline-none text-xs"
                   />
                 </div>
               </div>
 
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-4">
+                <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-800 font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={exchange}
+                    onChange={(e) => setExchange(e.target.checked)}
+                    className="w-4 h-4 accent-blue-600 rounded"
+                  />
+                  <span>🔄 {t.exchangeLabel}</span>
+                </label>
                 <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-800">
                   <input
                     type="checkbox"
@@ -4457,12 +4767,27 @@ export default function Home() {
                 {existingImages.length > 0 && (
                   <div className="flex flex-wrap gap-2 mb-2">
                     {existingImages.map((imgUrl, idx) => (
-                      <div key={idx} className="relative w-16 h-12">
+                      <div key={idx} className="relative w-20 h-14 group">
                         <img
                           src={imgUrl}
                           alt=""
-                          className="w-full h-full object-cover rounded-lg border border-slate-200"
+                          className={`w-full h-full object-cover rounded-lg border-2 ${
+                            idx === 0 ? "border-blue-600" : "border-slate-200"
+                          }`}
                         />
+                        {idx === 0 ? (
+                          <span className="absolute bottom-0.5 left-0.5 bg-blue-600 text-white text-[9px] font-bold px-1.5 rounded">
+                            {t.mainPhotoTag}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleMakeExistingImageMain(idx)}
+                            className="absolute bottom-0.5 left-0.5 bg-black/75 hover:bg-blue-600 text-white text-[9px] font-semibold px-1.5 rounded cursor-pointer"
+                          >
+                            {t.makeMainPhotoBtn}
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() =>
