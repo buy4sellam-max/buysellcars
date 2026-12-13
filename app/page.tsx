@@ -119,7 +119,6 @@ const getCarImages = (car: Car): string[] => {
   return [DEFAULT_CAR_IMAGE];
 };
 
-// Մաքրում և բերում է խիստ +374XXXXXXXX տեսքի մուտքագրման պահին
 const formatArmenianPhoneInput = (raw: string): string => {
   let digits = raw.replace(/\D/g, "");
   if (digits.startsWith("374")) {
@@ -132,7 +131,6 @@ const formatArmenianPhoneInput = (raw: string): string => {
   return `+374${digits}`;
 };
 
-// Ստուգում է, որ համարը լինի ճիշտ +374XXXXXXXX (8 թվանշան՝ առանց 0-ով սկսվելու)
 const isValidArmenianPhone = (phoneStr: string): boolean => {
   return /^\+374[1-9]\d{7}$/.test(phoneStr.trim());
 };
@@ -296,6 +294,7 @@ export default function Home() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [authName, setAuthName] = useState("");
+  const [authLoginIdentifier, setAuthLoginIdentifier] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authPhone, setAuthPhone] = useState("+374");
@@ -470,7 +469,6 @@ export default function Home() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Poll new messages every 8 seconds when logged in
   useEffect(() => {
     if (!user) return;
     const interval = setInterval(() => {
@@ -479,7 +477,6 @@ export default function Home() {
     return () => clearInterval(interval);
   }, [user]);
 
-  // Keyboard ArrowLeft / ArrowRight / Escape support
   useEffect(() => {
     if (!selectedCar) return;
     const imagesList = getCarImages(selectedCar);
@@ -511,7 +508,6 @@ export default function Home() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedCar, isLightboxOpen]);
 
-  // Group messages into conversation threads
   const conversationThreads = useMemo<ConversationThread[]>(() => {
     if (!user) return [];
     const map = new Map<string, ConversationThread>();
@@ -1087,17 +1083,47 @@ export default function Home() {
           setIsFormModalOpen(true);
         }
       } else {
+        // Մուտք՝ էլ. փոստով կամ հեռախոսահամարով
+        const rawInput = authLoginIdentifier.trim();
+        if (!rawInput) {
+          throw new Error("Մուտքագրեք ձեր էլ. փոստը կամ հեռախոսահամարը");
+        }
+
+        let emailToUse = rawInput;
+
+        if (!rawInput.includes("@")) {
+          const formattedLoginPhone = formatArmenianPhoneInput(rawInput);
+          if (!isValidArmenianPhone(formattedLoginPhone)) {
+            throw new Error(
+              "Մուտքագրեք ճիշտ էլ. փոստ կամ հեռախոսահամար (+374XXXXXXXX ձևաչափով)"
+            );
+          }
+
+          const { data: foundEmail, error: rpcError } = await supabase.rpc(
+            "get_email_by_phone",
+            { p_phone: formattedLoginPhone }
+          );
+
+          if (rpcError || !foundEmail) {
+            throw new Error(
+              "Այս հեռախոսահամարով գրանցված հաշիվ չգտնվեց"
+            );
+          }
+
+          emailToUse = foundEmail as string;
+        }
+
         const { data, error } = await supabase.auth.signInWithPassword({
-          email: authEmail.trim(),
+          email: emailToUse,
           password: authPassword,
         });
         if (error) {
           if (error.message.toLowerCase().includes("email not confirmed")) {
-            setVerificationSentTo(authEmail.trim());
+            setVerificationSentTo(emailToUse);
             return;
           }
           if (error.message.toLowerCase().includes("invalid login")) {
-            throw new Error("Սխալ էլ. փոստ կամ գաղտնաբառ");
+            throw new Error("Սխալ էլ. փոստ / հեռախոսահամար կամ գաղտնաբառ");
           }
           throw error;
         }
@@ -3116,7 +3142,6 @@ export default function Home() {
                 </p>
               )}
 
-              {/* Հաղորդակցման կոճակներ՝ Զանգ, Գրել կայքում, և միայն ընտրված WhatsApp / Viber */}
               <div className="space-y-2">
                 <div
                   className={`grid gap-2 ${
@@ -3508,7 +3533,7 @@ export default function Home() {
                 <p className="text-xs text-slate-500 mb-4">
                   {authMode === "register"
                     ? "Յուրաքանչյուր էլ. փոստով և հեռախոսահամարով կարելի է բացել միայն մեկ հաշիվ։"
-                    : "Մուտք գործեք ձեր էլ. փոստով և գաղտնաբառով։"}
+                    : "Մուտք գործեք ձեր էլ. փոստով կամ հեռախոսահամարով և գաղտնաբառով։"}
                 </p>
 
                 {authError && (
@@ -3518,7 +3543,7 @@ export default function Home() {
                 )}
 
                 <form onSubmit={handleAuthSubmit} className="space-y-3.5 text-sm">
-                  {authMode === "register" && (
+                  {authMode === "register" ? (
                     <>
                       <div>
                         <label className="block font-medium text-slate-700 mb-1">
@@ -3547,25 +3572,21 @@ export default function Home() {
                           className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs file:mr-2 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-blue-50 file:text-blue-700 file:font-medium hover:file:bg-blue-100"
                         />
                       </div>
-                    </>
-                  )}
 
-                  <div>
-                    <label className="block font-medium text-slate-700 mb-1">
-                      Էլ. փոստ (Email) *
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="example@mail.com"
-                      value={authEmail}
-                      onChange={(e) => setAuthEmail(e.target.value)}
-                      className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
-                    />
-                  </div>
+                      <div>
+                        <label className="block font-medium text-slate-700 mb-1">
+                          Էլ. փոստ (Email) *
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          placeholder="example@mail.com"
+                          value={authEmail}
+                          onChange={(e) => setAuthEmail(e.target.value)}
+                          className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
 
-                  {authMode === "register" && (
-                    <>
                       <div>
                         <label className="block font-medium text-slate-700 mb-1">
                           Հեռախոսահամար (խիստ +374XXXXXXXX ձևաչափով) *
@@ -3615,6 +3636,20 @@ export default function Home() {
                         </label>
                       </div>
                     </>
+                  ) : (
+                    <div>
+                      <label className="block font-medium text-slate-700 mb-1">
+                        Էլ. փոստ կամ հեռախոսահամար *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="example@mail.com կամ +37433412444"
+                        value={authLoginIdentifier}
+                        onChange={(e) => setAuthLoginIdentifier(e.target.value)}
+                        className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                      />
+                    </div>
                   )}
 
                   <div>
