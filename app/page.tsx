@@ -26,6 +26,12 @@ interface Car {
   customs_cleared?: boolean;
 }
 
+interface SellerFilter {
+  userId?: string;
+  phone: string;
+  location?: string;
+}
+
 const CAR_MODELS_BY_MAKE: Record<string, string[]> = {
   Toyota: ["Camry", "Corolla", "RAV4", "Prius", "Land Cruiser", "Prado", "Highlander", "C-HR", "Avalon", "Yaris", "Sienna", "Tacoma", "Tundra", "4Runner"],
   Nissan: ["Altima", "Kicks", "Rogue", "Sentra", "Pathfinder", "Juke", "Versa", "Maxima", "Murano", "X-Trail", "Tiida", "Teana", "Qashqai", "Note", "Patrol"],
@@ -65,12 +71,25 @@ const getCarImages = (car: Car): string[] => {
   return [DEFAULT_CAR_IMAGE];
 };
 
+const normalizePhone = (phoneStr: string) =>
+  phoneStr.replace(/[\s\-()]/g, "").trim();
+
+const isSameSeller = (car: Car, seller: SellerFilter) => {
+  if (seller.userId && car.user_id) {
+    return car.user_id === seller.userId;
+  }
+  const p1 = normalizePhone(car.phone || "");
+  const p2 = normalizePhone(seller.phone || "");
+  return p1 !== "" && p1 === p2;
+};
+
 export default function Home() {
   const [cars, setCars] = useState<Car[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // View mode: all cars vs my cars vs favorites
-  const [viewMode, setViewMode] = useState<"all" | "my" | "favorites">("all");
+  // View mode: all cars vs my cars vs favorites vs specific seller's page
+  const [viewMode, setViewMode] = useState<"all" | "my" | "favorites" | "seller">("all");
+  const [selectedSeller, setSelectedSeller] = useState<SellerFilter | null>(null);
 
   // Favorites (saved in localStorage)
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
@@ -237,6 +256,24 @@ export default function Home() {
       }
       return updated;
     });
+  };
+
+  const getSellerCarsCount = (car: Car) => {
+    return cars.filter((c) =>
+      isSameSeller(c, { userId: car.user_id, phone: car.phone })
+    ).length;
+  };
+
+  const handleOpenSellerPage = (e: React.MouseEvent, car: Car) => {
+    e.stopPropagation();
+    setSelectedSeller({
+      userId: car.user_id,
+      phone: car.phone,
+      location: car.location,
+    });
+    setSelectedCar(null);
+    setViewMode("seller");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const resetFormFields = () => {
@@ -448,6 +485,10 @@ export default function Home() {
         if (!favoriteIds.includes(car.id)) return false;
       }
 
+      if (viewMode === "seller" && selectedSeller) {
+        if (!isSameSeller(car, selectedSeller)) return false;
+      }
+
       const matchesSearch =
         !searchQuery.trim() ||
         car.make.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -502,6 +543,7 @@ export default function Home() {
     viewMode,
     user,
     favoriteIds,
+    selectedSeller,
     searchQuery,
     selectedMake,
     selectedModel,
@@ -657,7 +699,10 @@ export default function Home() {
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 w-full">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
           <button
-            onClick={() => setViewMode("all")}
+            onClick={() => {
+              setSelectedSeller(null);
+              setViewMode("all");
+            }}
             className="flex items-center gap-2 shrink-0 cursor-pointer"
           >
             <div className="w-8 h-8 sm:w-9 sm:h-9 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-base sm:text-lg">
@@ -671,9 +716,10 @@ export default function Home() {
           <div className="flex items-center gap-1.5 sm:gap-2.5">
             {/* Ընտրյալներ կոճակ */}
             <button
-              onClick={() =>
-                setViewMode(viewMode === "favorites" ? "all" : "favorites")
-              }
+              onClick={() => {
+                setSelectedSeller(null);
+                setViewMode(viewMode === "favorites" ? "all" : "favorites");
+              }}
               className={`font-medium px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer whitespace-nowrap flex items-center gap-1 ${
                 viewMode === "favorites"
                   ? "bg-rose-50 text-rose-600 border border-rose-200"
@@ -689,9 +735,10 @@ export default function Home() {
             {user ? (
               <>
                 <button
-                  onClick={() =>
-                    setViewMode(viewMode === "my" ? "all" : "my")
-                  }
+                  onClick={() => {
+                    setSelectedSeller(null);
+                    setViewMode(viewMode === "my" ? "all" : "my");
+                  }}
                   className={`font-medium px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer whitespace-nowrap ${
                     viewMode === "my"
                       ? "bg-blue-50 text-blue-700 border border-blue-200"
@@ -729,6 +776,57 @@ export default function Home() {
           </div>
         </div>
       </header>
+
+      {/* Վաճառողի էջի վերնագիր */}
+      {viewMode === "seller" && selectedSeller && (
+        <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-8 px-3 sm:px-6 w-full">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-blue-600 flex items-center justify-center text-white text-2xl font-bold shrink-0 shadow-lg">
+                👤
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-xl sm:text-2xl font-bold">
+                    Վաճառողի էջ
+                  </h1>
+                  <span className="bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs px-2.5 py-0.5 rounded-full">
+                    {filteredCars.length} հայտարարություն
+                  </span>
+                </div>
+                <p className="text-slate-300 text-sm mt-1">
+                  Հեռախոս՝{" "}
+                  <a
+                    href={`tel:${selectedSeller.phone}`}
+                    className="text-white font-semibold underline hover:text-blue-300"
+                  >
+                    {selectedSeller.phone}
+                  </a>
+                  {selectedSeller.location && ` • ${selectedSeller.location}`}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <a
+                href={`tel:${selectedSeller.phone}`}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-4 py-2.5 rounded-xl text-xs sm:text-sm transition"
+              >
+                Զանգահարել վաճառողին
+              </a>
+              <button
+                onClick={() => {
+                  setSelectedSeller(null);
+                  setViewMode("all");
+                }}
+                className="bg-white/10 hover:bg-white/20 text-white font-medium px-4 py-2.5 rounded-xl text-xs sm:text-sm transition cursor-pointer"
+              >
+                ← Բոլոր հայտարարությունները
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {viewMode === "all" && (
         <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-10 px-3 sm:px-4 w-full">
@@ -904,11 +1002,16 @@ export default function Home() {
                 ? `Իմ հայտարարությունները (${filteredCars.length})`
                 : viewMode === "favorites"
                 ? `Ընտրյալ մեքենաներ (${filteredCars.length})`
+                : viewMode === "seller"
+                ? `Վաճառողի հայտարարությունները (${filteredCars.length})`
                 : `Հայտարարություններ (${filteredCars.length})`}
             </h2>
             {viewMode !== "all" && (
               <button
-                onClick={() => setViewMode("all")}
+                onClick={() => {
+                  setSelectedSeller(null);
+                  setViewMode("all");
+                }}
                 className="text-xs text-blue-600 hover:underline font-medium cursor-pointer"
               >
                 ← Վերադառնալ բոլորին
@@ -960,9 +1063,12 @@ export default function Home() {
                   Ցուցադրել բոլորը
                 </button>
               )}
-              {viewMode === "favorites" ? (
+              {viewMode === "favorites" || viewMode === "seller" ? (
                 <button
-                  onClick={() => setViewMode("all")}
+                  onClick={() => {
+                    setSelectedSeller(null);
+                    setViewMode("all");
+                  }}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg text-xs sm:text-sm transition cursor-pointer"
                 >
                   Դիտել բոլոր մեքենաները
@@ -984,6 +1090,7 @@ export default function Home() {
               const isFav = favoriteIds.includes(car.id);
               const carImgs = getCarImages(car);
               const currentSlide = cardImageIndexes[car.id] || 0;
+              const sellerCount = getSellerCarsCount(car);
 
               return (
                 <div
@@ -1098,11 +1205,20 @@ export default function Home() {
                         Դիտել մանրամասները
                       </button>
 
+                      {/* Ուղիղ անցում վաճառողի էջ */}
+                      <button
+                        type="button"
+                        onClick={(e) => handleOpenSellerPage(e, car)}
+                        className="w-full bg-blue-50/80 hover:bg-blue-100 text-blue-700 font-medium py-1.5 rounded-lg text-xs transition cursor-pointer flex items-center justify-center gap-1"
+                      >
+                        <span>👤 Վաճառողի էջը ({sellerCount})</span>
+                      </button>
+
                       {isOwner && (
                         <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
                           <button
                             onClick={() => handleOpenEditModal(car)}
-                            className="bg-blue-50 hover:bg-blue-100 text-blue-700 font-medium py-1.5 rounded-lg text-xs transition cursor-pointer"
+                            className="bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium py-1.5 rounded-lg text-xs transition cursor-pointer"
                           >
                             Խմբագրել
                           </button>
@@ -1123,7 +1239,7 @@ export default function Home() {
         )}
       </main>
 
-      {/* Մեքենայի մանրամասների պատուհան՝ Ֆոտոգալերեայով և ստեղնաշարի սլաքներով */}
+      {/* Մեքենայի մանրամասների պատուհան՝ Ֆոտոգալերեայով, ստեղնաշարի սլաքներով և Վաճառողի էջով */}
       {selectedCar && (
         <div
           className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto"
@@ -1220,7 +1336,7 @@ export default function Home() {
             )}
 
             <div className="p-6">
-              <div className="flex justify-between items-start mb-4">
+              <div className="flex justify-between items-start mb-3">
                 <div>
                   <h3 className="text-2xl font-bold text-slate-900">
                     {selectedCar.make} {selectedCar.model}
@@ -1232,6 +1348,30 @@ export default function Home() {
                 <span className="text-2xl font-extrabold text-blue-600">
                   ${selectedCar.price.toLocaleString()}
                 </span>
+              </div>
+
+              {/* Վաճառողի բլոկ՝ վերևի մասում, որպեսզի միանգամից երևա */}
+              <div className="flex items-center justify-between bg-blue-50 border border-blue-200 rounded-xl p-3 mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold shrink-0">
+                    👤
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-800">
+                      Վաճառող • {selectedCar.location}
+                    </p>
+                    <p className="text-[11px] text-slate-600">
+                      {selectedCar.phone}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => handleOpenSellerPage(e, selectedCar)}
+                  className="text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-lg transition cursor-pointer whitespace-nowrap shadow-sm"
+                >
+                  Վաճառողի էջ ({getSellerCarsCount(selectedCar)}) →
+                </button>
               </div>
 
               <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl text-sm mb-4">
@@ -1287,7 +1427,7 @@ export default function Home() {
               </div>
 
               {selectedCar.description && (
-                <p className="text-sm text-slate-600 mb-5 leading-relaxed">
+                <p className="text-sm text-slate-600 mb-4 leading-relaxed">
                   {selectedCar.description}
                 </p>
               )}
