@@ -156,6 +156,12 @@ const getWhatsAppUrl = (phoneStr: string, car: Car) => {
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 };
 
+const getAdminWhatsAppUrl = () => {
+  const digits = formatInternationalDigits(ADMIN_PHONE);
+  const text = "Բարև ձեզ, հարց ունեմ BuySellCars կայքի հետ կապված։";
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+};
+
 const getViberUrl = (phoneStr: string) => {
   const digits = formatInternationalDigits(phoneStr);
   return `viber://chat?number=%2B${digits}`;
@@ -2621,6 +2627,119 @@ export default function Home() {
           {renderSideAdSlot(activeRightAd, "right", "Աջ կողմի բաններ")}
         </aside>
       </div>
+
+      {/* Կայքի ստորին հատված՝ Կապ մեզ հետ (Footer) */}
+      <footer className="bg-slate-900 text-slate-300 border-t border-slate-800 mt-12 w-full">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-8 border-b border-slate-800">
+            {/* Բրենդ և նկարագրություն */}
+            <div>
+              <div className="flex items-center gap-2 mb-3">
+                <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-base">
+                  BS
+                </div>
+                <span className="text-xl font-bold tracking-tight text-white">
+                  BuySell<span className="text-blue-500">Cars</span>
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-sm">
+                Ավտոմեքենաների առքուվաճառքի ժամանակակից հարթակ Հայաստանում։
+                Տեղադրեք ձեր հայտարարությունը անվճար և գտեք գնորդներ արագ ու հարմար։
+              </p>
+            </div>
+
+            {/* Արագ անցում */}
+            <div>
+              <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-3">
+                Բաժիններ
+              </h4>
+              <ul className="space-y-2 text-xs sm:text-sm">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedSeller(null);
+                      setViewMode("all");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="hover:text-white transition cursor-pointer"
+                  >
+                    Բոլոր հայտարարությունները
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={handleOpenAddModal}
+                    className="hover:text-white transition cursor-pointer"
+                  >
+                    + Ավելացնել հայտարարություն
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={handleOpenFavoritesTab}
+                    className="hover:text-white transition cursor-pointer"
+                  >
+                    Ընտրյալ մեքենաներ
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            {/* Կապ մեզ հետ */}
+            <div>
+              <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-3">
+                Կապ մեզ հետ
+              </h4>
+              <p className="text-xs text-slate-400 mb-3">
+                Հարցերի, առաջարկների կամ կայքում գովազդ տեղադրելու համար կապվեք մեզ հետ՝
+              </p>
+              <div className="space-y-2.5 text-xs sm:text-sm">
+                <a
+                  href={`tel:${ADMIN_PHONE}`}
+                  className="flex items-center gap-2.5 text-white hover:text-blue-400 font-medium transition"
+                >
+                  <span className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-base">
+                    📞
+                  </span>
+                  <span>{ADMIN_PHONE_DISPLAY}</span>
+                </a>
+
+                <a
+                  href={getAdminWhatsAppUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2.5 text-emerald-400 hover:text-emerald-300 font-medium transition"
+                >
+                  <span className="w-8 h-8 rounded-lg bg-emerald-950 border border-emerald-800 flex items-center justify-center text-base">
+                    💬
+                  </span>
+                  <span>Գրել WhatsApp-ով ({ADMIN_PHONE_DISPLAY})</span>
+                </a>
+
+                <a
+                  href={`mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(
+                    "Հարց BuySellCars կայքի վերաբերյալ"
+                  )}`}
+                  className="flex items-center gap-2.5 text-blue-400 hover:text-blue-300 font-medium transition"
+                >
+                  <span className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-base">
+                    ✉️
+                  </span>
+                  <span>{ADMIN_EMAIL}</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>© {new Date().getFullYear()} BuySellCars. Բոլոր իրավունքները պաշտպանված են։</p>
+            <p>Ավտոմեքենաների առքուվաճառք Հայաստանում</p>
+          </div>
+        </div>
+      </footer>
 
       {/* Կայքի Ներքին Չատի / Նամակագրության Պատուհան */}
       {isChatModalOpen && user && (
