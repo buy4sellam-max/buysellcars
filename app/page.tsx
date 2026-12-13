@@ -19,6 +19,8 @@ interface Car {
   images?: string[];
   description: string;
   phone: string;
+  has_whatsapp?: boolean;
+  has_viber?: boolean;
   vin?: string;
   user_id?: string;
   body_type?: string;
@@ -275,6 +277,8 @@ export default function Home() {
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authPhone, setAuthPhone] = useState("");
+  const [authHasWhatsapp, setAuthHasWhatsapp] = useState(false);
+  const [authHasViber, setAuthHasViber] = useState(false);
   const [authAvatarFile, setAuthAvatarFile] = useState<File | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState("");
@@ -285,6 +289,8 @@ export default function Home() {
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [profileName, setProfileName] = useState("");
   const [profilePhone, setProfilePhone] = useState("");
+  const [profileHasWhatsapp, setProfileHasWhatsapp] = useState(false);
+  const [profileHasViber, setProfileHasViber] = useState(false);
   const [profileAvatarUrl, setProfileAvatarUrl] = useState("");
   const [profileAvatarFile, setProfileAvatarFile] = useState<File | null>(null);
   const [profileSaving, setProfileSaving] = useState(false);
@@ -308,6 +314,8 @@ export default function Home() {
   const [vin, setVin] = useState("");
   const [description, setDescription] = useState("");
   const [phone, setPhone] = useState("");
+  const [hasWhatsapp, setHasWhatsapp] = useState(false);
+  const [hasViber, setHasViber] = useState(false);
   const [existingImages, setExistingImages] = useState<string[]>([]);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
 
@@ -413,6 +421,8 @@ export default function Home() {
       if (currentUser?.user_metadata?.phone) {
         setPhone(currentUser.user_metadata.phone);
       }
+      setHasWhatsapp(Boolean(currentUser?.user_metadata?.has_whatsapp));
+      setHasViber(Boolean(currentUser?.user_metadata?.has_viber));
       if (currentUser) {
         fetchMessages(currentUser.id);
       }
@@ -426,6 +436,8 @@ export default function Home() {
       if (currentUser?.user_metadata?.phone) {
         setPhone(currentUser.user_metadata.phone);
       }
+      setHasWhatsapp(Boolean(currentUser?.user_metadata?.has_whatsapp));
+      setHasViber(Boolean(currentUser?.user_metadata?.has_viber));
       if (currentUser) {
         fetchMessages(currentUser.id);
       } else {
@@ -573,7 +585,7 @@ export default function Home() {
     }
 
     if (!car.user_id) {
-      alert("Այս հայտարարության վաճառողը գրանցված չէ կայքում․ կարող եք գրել WhatsApp-ով կամ զանգահարել։");
+      alert("Այս հայտարարության վաճառողը գրանցված չէ կայքում․ կարող եք զանգահարել։");
       return;
     }
 
@@ -780,6 +792,8 @@ export default function Home() {
     if (!user) return;
     setProfileName(user.user_metadata?.full_name || "");
     setProfilePhone(user.user_metadata?.phone || "");
+    setProfileHasWhatsapp(Boolean(user.user_metadata?.has_whatsapp));
+    setProfileHasViber(Boolean(user.user_metadata?.has_viber));
     setProfileAvatarUrl(user.user_metadata?.avatar_url || "");
     setProfileAvatarFile(null);
     setProfileError("");
@@ -819,6 +833,8 @@ export default function Home() {
           data: {
             full_name: profileName.trim(),
             phone: profilePhone.trim(),
+            has_whatsapp: profileHasWhatsapp,
+            has_viber: profileHasViber,
             avatar_url: finalAvatar,
           },
         });
@@ -837,12 +853,17 @@ export default function Home() {
         setUser(updatedAuth.user);
       }
 
+      setHasWhatsapp(profileHasWhatsapp);
+      setHasViber(profileHasViber);
+
       await supabase
         .from("cars")
         .update({
           seller_name: profileName.trim(),
           seller_avatar: finalAvatar,
           phone: profilePhone.trim(),
+          has_whatsapp: profileHasWhatsapp,
+          has_viber: profileHasViber,
         })
         .eq("user_id", user.id);
 
@@ -877,6 +898,8 @@ export default function Home() {
     if (user?.user_metadata?.phone) {
       setPhone(user.user_metadata.phone);
     }
+    setHasWhatsapp(Boolean(user?.user_metadata?.has_whatsapp));
+    setHasViber(Boolean(user?.user_metadata?.has_viber));
   };
 
   const handleOpenAddModal = () => {
@@ -910,6 +933,8 @@ export default function Home() {
     setVin(car.vin || "");
     setDescription(car.description || "");
     setPhone(user?.user_metadata?.phone || car.phone || "");
+    setHasWhatsapp(Boolean(car.has_whatsapp));
+    setHasViber(Boolean(car.has_viber));
     setExistingImages(getCarImages(car));
     setImageFiles([]);
     setIsFormModalOpen(true);
@@ -979,6 +1004,8 @@ export default function Home() {
             data: {
               full_name: authName.trim(),
               phone: authPhone.trim(),
+              has_whatsapp: authHasWhatsapp,
+              has_viber: authHasViber,
               avatar_url: uploadedAvatarUrl,
             },
           },
@@ -1008,9 +1035,13 @@ export default function Home() {
 
         if (data.user && data.session) {
           setPhone(authPhone.trim());
+          setHasWhatsapp(authHasWhatsapp);
+          setHasViber(authHasViber);
           setIsAuthModalOpen(false);
           resetFormFields();
           setPhone(authPhone.trim());
+          setHasWhatsapp(authHasWhatsapp);
+          setHasViber(authHasViber);
           setIsFormModalOpen(true);
         }
       } else {
@@ -1032,6 +1063,8 @@ export default function Home() {
         if (data.user?.user_metadata?.phone) {
           setPhone(data.user.user_metadata.phone);
         }
+        setHasWhatsapp(Boolean(data.user?.user_metadata?.has_whatsapp));
+        setHasViber(Boolean(data.user?.user_metadata?.has_viber));
         setIsAuthModalOpen(false);
       }
     } catch (err: unknown) {
@@ -1067,6 +1100,8 @@ export default function Home() {
     await supabase.auth.signOut();
     setUser(null);
     setPhone("");
+    setHasWhatsapp(false);
+    setHasViber(false);
     setMessages([]);
     if (viewMode === "my") setViewMode("all");
   };
@@ -1319,6 +1354,8 @@ export default function Home() {
         images: finalImages,
         description: description.trim(),
         phone: verifiedPhone,
+        has_whatsapp: hasWhatsapp,
+        has_viber: hasViber,
         seller_name: currentUserName,
         seller_avatar: currentUserAvatar,
       };
@@ -1716,7 +1753,6 @@ export default function Home() {
               </button>
             )}
 
-            {/* Նամակներ (Messages) կոճակ */}
             {user && (
               <button
                 type="button"
@@ -1853,6 +1889,8 @@ export default function Home() {
                   {user.email}
                   {user.user_metadata?.phone &&
                     ` • ${user.user_metadata.phone}`}
+                  {user.user_metadata?.has_whatsapp && " • WhatsApp"}
+                  {user.user_metadata?.has_viber && " • Viber"}
                 </p>
               </div>
             </div>
@@ -1863,7 +1901,7 @@ export default function Home() {
                 onClick={handleOpenProfileSettings}
                 className="bg-white text-slate-900 hover:bg-slate-100 font-semibold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition cursor-pointer shadow"
               >
-                ⚙️ Կարգավորել պրոֆիլը (Անուն / Նկար)
+                ⚙️ Կարգավորել պրոֆիլը (Անուն / Նկար / Մեսենջերներ)
               </button>
             </div>
           </div>
@@ -2409,7 +2447,6 @@ export default function Home() {
             </div>
 
             <div className="flex-1 flex overflow-hidden">
-              {/* Ձախ ցանկ՝ զրույցներ */}
               <div
                 className={`${
                   activeThreadObj ? "hidden sm:flex" : "flex"
@@ -2499,7 +2536,6 @@ export default function Home() {
                 )}
               </div>
 
-              {/* Աջ հատված՝ նամակների պատմություն և գրելու դաշտ */}
               <div
                 className={`${
                   activeThreadObj ? "flex" : "hidden sm:flex"
@@ -3025,9 +3061,15 @@ export default function Home() {
                 </p>
               )}
 
-              {/* Հաղորդակցման կոճակներ՝ Զանգ, Նամակ կայքում, WhatsApp, Viber */}
+              {/* Հաղորդակցման կոճակներ՝ Զանգ, Գրել կայքում, և միայն ընտրված WhatsApp / Viber */}
               <div className="space-y-2">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div
+                  className={`grid gap-2 ${
+                    !user || selectedCar.user_id !== user.id
+                      ? "grid-cols-1 sm:grid-cols-2"
+                      : "grid-cols-1"
+                  }`}
+                >
                   <a
                     href={`tel:${selectedCar.phone}`}
                     className="text-center bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5"
@@ -3048,24 +3090,35 @@ export default function Home() {
                   )}
                 </div>
 
-                {(!user || selectedCar.user_id !== user.id) && (
-                  <div className="grid grid-cols-2 gap-2">
-                    <a
-                      href={getWhatsAppUrl(selectedCar.phone, selectedCar)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-center bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-3 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5"
+                {(!user || selectedCar.user_id !== user.id) &&
+                  (selectedCar.has_whatsapp || selectedCar.has_viber) && (
+                    <div
+                      className={`grid gap-2 ${
+                        selectedCar.has_whatsapp && selectedCar.has_viber
+                          ? "grid-cols-2"
+                          : "grid-cols-1"
+                      }`}
                     >
-                      <span>WhatsApp</span>
-                    </a>
-                    <a
-                      href={getViberUrl(selectedCar.phone)}
-                      className="text-center bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2 px-3 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5"
-                    >
-                      <span>Viber</span>
-                    </a>
-                  </div>
-                )}
+                      {selectedCar.has_whatsapp && (
+                        <a
+                          href={getWhatsAppUrl(selectedCar.phone, selectedCar)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-center bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-3 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5"
+                        >
+                          <span>WhatsApp</span>
+                        </a>
+                      )}
+                      {selectedCar.has_viber && (
+                        <a
+                          href={getViberUrl(selectedCar.phone)}
+                          className="text-center bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2 px-3 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5"
+                        >
+                          <span>Viber</span>
+                        </a>
+                      )}
+                    </div>
+                  )}
 
                 {user && selectedCar.user_id === user.id && (
                   <button
@@ -3278,6 +3331,30 @@ export default function Home() {
                 />
               </div>
 
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                <p className="text-xs font-semibold text-slate-700">
+                  Ո՞ր մեսենջերներն են ակտիվ այս համարի վրա
+                </p>
+                <label className="flex items-center gap-2 cursor-pointer text-xs sm:text-sm text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={profileHasWhatsapp}
+                    onChange={(e) => setProfileHasWhatsapp(e.target.checked)}
+                    className="w-4 h-4 accent-emerald-600 rounded"
+                  />
+                  <span>Այս համարով կա WhatsApp</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer text-xs sm:text-sm text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={profileHasViber}
+                    onChange={(e) => setProfileHasViber(e.target.checked)}
+                    className="w-4 h-4 accent-purple-600 rounded"
+                  />
+                  <span>Այս համարով կա Viber</span>
+                </label>
+              </div>
+
               <button
                 type="submit"
                 disabled={profileSaving}
@@ -3424,19 +3501,47 @@ export default function Home() {
                   </div>
 
                   {authMode === "register" && (
-                    <div>
-                      <label className="block font-medium text-slate-700 mb-1">
-                        Հեռախոսահամար (1 համար = 1 հաշիվ) *
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        placeholder="+374 99 123456"
-                        value={authPhone}
-                        onChange={(e) => setAuthPhone(e.target.value)}
-                        className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
-                      />
-                    </div>
+                    <>
+                      <div>
+                        <label className="block font-medium text-slate-700 mb-1">
+                          Հեռախոսահամար (1 համար = 1 հաշիվ) *
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          placeholder="+374 99 123456"
+                          value={authPhone}
+                          onChange={(e) => setAuthPhone(e.target.value)}
+                          className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
+
+                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                        <p className="text-xs font-semibold text-slate-700">
+                          Ո՞ր մեսենջերներն են ակտիվ այս համարի վրա
+                        </p>
+                        <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-800">
+                          <input
+                            type="checkbox"
+                            checked={authHasWhatsapp}
+                            onChange={(e) =>
+                              setAuthHasWhatsapp(e.target.checked)
+                            }
+                            className="w-4 h-4 accent-emerald-600 rounded"
+                          />
+                          <span>Այս համարով կա WhatsApp</span>
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-800">
+                          <input
+                            type="checkbox"
+                            checked={authHasViber}
+                            onChange={(e) => setAuthHasViber(e.target.checked)}
+                            className="w-4 h-4 accent-purple-600 rounded"
+                          />
+                          <span>Այս համարով կա Viber</span>
+                        </label>
+                      </div>
+                    </>
                   )}
 
                   <div>
@@ -3813,6 +3918,30 @@ export default function Home() {
                     title="Համարը կարող եք փոխել միայն Պրոֆիլի կարգավորումներից"
                   />
                 </div>
+              </div>
+
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-4">
+                <span className="text-xs font-semibold text-slate-700">
+                  Կապի մեսենջերներ՝
+                </span>
+                <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={hasWhatsapp}
+                    onChange={(e) => setHasWhatsapp(e.target.checked)}
+                    className="w-4 h-4 accent-emerald-600 rounded"
+                  />
+                  <span>WhatsApp</span>
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={hasViber}
+                    onChange={(e) => setHasViber(e.target.checked)}
+                    className="w-4 h-4 accent-purple-600 rounded"
+                  />
+                  <span>Viber</span>
+                </label>
               </div>
 
               <div>
