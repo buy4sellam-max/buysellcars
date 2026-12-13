@@ -78,7 +78,7 @@ interface SellerFilter {
 
 const ADMIN_EMAIL = "buy4sell.am@gmail.com";
 const ADMIN_PHONE = "+37433412444";
-const ADMIN_PHONE_DISPLAY = "+374 33 412444";
+const ADMIN_PHONE_DISPLAY = "+37433412444";
 
 const CAR_MODELS_BY_MAKE: Record<string, string[]> = {
   Toyota: ["Camry", "Corolla", "RAV4", "Prius", "Land Cruiser", "Prado", "Highlander", "C-HR", "Avalon", "Yaris", "Sienna", "Tacoma", "Tundra", "4Runner"],
@@ -119,8 +119,30 @@ const getCarImages = (car: Car): string[] => {
   return [DEFAULT_CAR_IMAGE];
 };
 
-const normalizePhone = (phoneStr: string) =>
-  phoneStr.replace(/[^0-9+]/g, "").trim();
+// Մաքրում և բերում է խիստ +374XXXXXXXX տեսքի մուտքագրման պահին
+const formatArmenianPhoneInput = (raw: string): string => {
+  let digits = raw.replace(/\D/g, "");
+  if (digits.startsWith("374")) {
+    digits = digits.slice(3);
+  }
+  if (digits.startsWith("0")) {
+    digits = digits.slice(1);
+  }
+  digits = digits.slice(0, 8);
+  return `+374${digits}`;
+};
+
+// Ստուգում է, որ համարը լինի ճիշտ +374XXXXXXXX (8 թվանշան՝ առանց 0-ով սկսվելու)
+const isValidArmenianPhone = (phoneStr: string): boolean => {
+  return /^\+374[1-9]\d{7}$/.test(phoneStr.trim());
+};
+
+const normalizePhone = (phoneStr: string) => {
+  const formatted = formatArmenianPhoneInput(phoneStr);
+  return isValidArmenianPhone(formatted)
+    ? formatted
+    : phoneStr.replace(/[^0-9+]/g, "").trim();
+};
 
 const formatInternationalDigits = (phoneStr: string) => {
   let digits = phoneStr.replace(/[^0-9]/g, "");
@@ -214,7 +236,7 @@ export default function Home() {
   const [isAdsModalOpen, setIsAdsModalOpen] = useState(false);
   const [adTitle, setAdTitle] = useState("");
   const [adSubtitle, setAdSubtitle] = useState("");
-  const [adPhone, setAdPhone] = useState("");
+  const [adPhone, setAdPhone] = useState("+374");
   const [adLink, setAdLink] = useState("");
   const [adPlacement, setAdPlacement] = useState<AdPlacement>("top");
   const [adImageFile, setAdImageFile] = useState<File | null>(null);
@@ -276,7 +298,7 @@ export default function Home() {
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
-  const [authPhone, setAuthPhone] = useState("");
+  const [authPhone, setAuthPhone] = useState("+374");
   const [authHasWhatsapp, setAuthHasWhatsapp] = useState(false);
   const [authHasViber, setAuthHasViber] = useState(false);
   const [authAvatarFile, setAuthAvatarFile] = useState<File | null>(null);
@@ -288,7 +310,7 @@ export default function Home() {
   // Edit Profile Modal states
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [profileName, setProfileName] = useState("");
-  const [profilePhone, setProfilePhone] = useState("");
+  const [profilePhone, setProfilePhone] = useState("+374");
   const [profileHasWhatsapp, setProfileHasWhatsapp] = useState(false);
   const [profileHasViber, setProfileHasViber] = useState(false);
   const [profileAvatarUrl, setProfileAvatarUrl] = useState("");
@@ -313,7 +335,7 @@ export default function Home() {
   const [location, setLocation] = useState("Երևան");
   const [vin, setVin] = useState("");
   const [description, setDescription] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState("+374");
   const [hasWhatsapp, setHasWhatsapp] = useState(false);
   const [hasViber, setHasViber] = useState(false);
   const [existingImages, setExistingImages] = useState<string[]>([]);
@@ -344,8 +366,8 @@ export default function Home() {
     rawPhone: string,
     excludeUserId?: string
   ): Promise<boolean> => {
-    const clean = normalizePhone(rawPhone);
-    if (!clean) return false;
+    const clean = formatArmenianPhoneInput(rawPhone);
+    if (!isValidArmenianPhone(clean)) return false;
 
     let query = supabase
       .from("profiles")
@@ -419,7 +441,7 @@ export default function Home() {
       const currentUser = session?.user ?? null;
       setUser(currentUser);
       if (currentUser?.user_metadata?.phone) {
-        setPhone(currentUser.user_metadata.phone);
+        setPhone(formatArmenianPhoneInput(currentUser.user_metadata.phone));
       }
       setHasWhatsapp(Boolean(currentUser?.user_metadata?.has_whatsapp));
       setHasViber(Boolean(currentUser?.user_metadata?.has_viber));
@@ -434,7 +456,7 @@ export default function Home() {
       const currentUser = session?.user ?? null;
       setUser(currentUser);
       if (currentUser?.user_metadata?.phone) {
-        setPhone(currentUser.user_metadata.phone);
+        setPhone(formatArmenianPhoneInput(currentUser.user_metadata.phone));
       }
       setHasWhatsapp(Boolean(currentUser?.user_metadata?.has_whatsapp));
       setHasViber(Boolean(currentUser?.user_metadata?.has_viber));
@@ -657,6 +679,12 @@ export default function Home() {
     if (!isAdmin) return;
     if (!adTitle.trim()) return;
 
+    const cleanAdPhone = adPhone === "+374" ? "" : adPhone.trim();
+    if (cleanAdPhone && !isValidArmenianPhone(cleanAdPhone)) {
+      alert("Գովազդատուի հեռախոսահամարը պետք է լինի +374XXXXXXXX ձևաչափով (օր.՝ +37433412444)");
+      return;
+    }
+
     setAdSaving(true);
     try {
       let uploadedUrl = "";
@@ -668,7 +696,7 @@ export default function Home() {
         {
           title: adTitle.trim(),
           subtitle: adSubtitle.trim(),
-          phone: adPhone.trim(),
+          phone: cleanAdPhone,
           link_url: adLink.trim(),
           placement: adPlacement,
           image_url: uploadedUrl,
@@ -680,7 +708,7 @@ export default function Home() {
 
       setAdTitle("");
       setAdSubtitle("");
-      setAdPhone("");
+      setAdPhone("+374");
       setAdLink("");
       setAdImageFile(null);
       await fetchAds();
@@ -791,7 +819,11 @@ export default function Home() {
   const handleOpenProfileSettings = () => {
     if (!user) return;
     setProfileName(user.user_metadata?.full_name || "");
-    setProfilePhone(user.user_metadata?.phone || "");
+    setProfilePhone(
+      user.user_metadata?.phone
+        ? formatArmenianPhoneInput(user.user_metadata.phone)
+        : "+374"
+    );
     setProfileHasWhatsapp(Boolean(user.user_metadata?.has_whatsapp));
     setProfileHasViber(Boolean(user.user_metadata?.has_viber));
     setProfileAvatarUrl(user.user_metadata?.avatar_url || "");
@@ -810,15 +842,17 @@ export default function Home() {
       return;
     }
 
-    const cleanPhone = normalizePhone(profilePhone);
-    if (cleanPhone.length < 8) {
-      setProfileError("Խնդրում ենք մուտքագրել ճիշտ հեռախոսահամար (օր.՝ +37499123456)");
+    const formattedPhone = formatArmenianPhoneInput(profilePhone);
+    if (!isValidArmenianPhone(formattedPhone)) {
+      setProfileError(
+        "Հեռախոսահամարը պետք է լինի խիստ +374XXXXXXXX ձևաչափով (օր.՝ +37433412444)"
+      );
       return;
     }
 
     setProfileSaving(true);
     try {
-      const isAvailable = await checkPhoneAvailable(profilePhone, user.id);
+      const isAvailable = await checkPhoneAvailable(formattedPhone, user.id);
       if (!isAvailable) {
         throw new Error("Այս հեռախոսահամարով արդեն գրանցված այլ հաշիվ կա։");
       }
@@ -832,7 +866,7 @@ export default function Home() {
         await supabase.auth.updateUser({
           data: {
             full_name: profileName.trim(),
-            phone: profilePhone.trim(),
+            phone: formattedPhone,
             has_whatsapp: profileHasWhatsapp,
             has_viber: profileHasViber,
             avatar_url: finalAvatar,
@@ -853,6 +887,7 @@ export default function Home() {
         setUser(updatedAuth.user);
       }
 
+      setPhone(formattedPhone);
       setHasWhatsapp(profileHasWhatsapp);
       setHasViber(profileHasViber);
 
@@ -861,7 +896,7 @@ export default function Home() {
         .update({
           seller_name: profileName.trim(),
           seller_avatar: finalAvatar,
-          phone: profilePhone.trim(),
+          phone: formattedPhone,
           has_whatsapp: profileHasWhatsapp,
           has_viber: profileHasViber,
         })
@@ -895,9 +930,11 @@ export default function Home() {
     setDescription("");
     setExistingImages([]);
     setImageFiles([]);
-    if (user?.user_metadata?.phone) {
-      setPhone(user.user_metadata.phone);
-    }
+    setPhone(
+      user?.user_metadata?.phone
+        ? formatArmenianPhoneInput(user.user_metadata.phone)
+        : "+374"
+    );
     setHasWhatsapp(Boolean(user?.user_metadata?.has_whatsapp));
     setHasViber(Boolean(user?.user_metadata?.has_viber));
   };
@@ -906,6 +943,7 @@ export default function Home() {
     if (!user) {
       setAuthError("");
       setVerificationSentTo("");
+      setAuthPhone("+374");
       setIsAuthModalOpen(true);
     } else if (!user.email_confirmed_at) {
       setVerificationSentTo(user.email || "");
@@ -932,7 +970,9 @@ export default function Home() {
     setLocation(car.location || "Երևան");
     setVin(car.vin || "");
     setDescription(car.description || "");
-    setPhone(user?.user_metadata?.phone || car.phone || "");
+    setPhone(
+      formatArmenianPhoneInput(user?.user_metadata?.phone || car.phone || "+374")
+    );
     setHasWhatsapp(Boolean(car.has_whatsapp));
     setHasViber(Boolean(car.has_viber));
     setExistingImages(getCarImages(car));
@@ -978,12 +1018,14 @@ export default function Home() {
         if (!authName.trim()) {
           throw new Error("Խնդրում ենք մուտքագրել ձեր անունը");
         }
-        const cleanPhone = normalizePhone(authPhone);
-        if (cleanPhone.length < 8) {
-          throw new Error("Խնդրում ենք մուտքագրել ճիշտ հեռախոսահամար (օր.՝ +37499123456)");
+        const formattedPhone = formatArmenianPhoneInput(authPhone);
+        if (!isValidArmenianPhone(formattedPhone)) {
+          throw new Error(
+            "Հեռախոսահամարը պետք է լինի խիստ +374XXXXXXXX ձևաչափով (օր.՝ +37433412444)"
+          );
         }
 
-        const isAvailable = await checkPhoneAvailable(authPhone);
+        const isAvailable = await checkPhoneAvailable(formattedPhone);
         if (!isAvailable) {
           throw new Error(
             "Այս հեռախոսահամարով արդեն գրանցված հաշիվ կա։ Խնդրում ենք մուտք գործել ձեր հաշիվ։"
@@ -1003,7 +1045,7 @@ export default function Home() {
               typeof window !== "undefined" ? window.location.origin : undefined,
             data: {
               full_name: authName.trim(),
-              phone: authPhone.trim(),
+              phone: formattedPhone,
               has_whatsapp: authHasWhatsapp,
               has_viber: authHasViber,
               avatar_url: uploadedAvatarUrl,
@@ -1034,12 +1076,12 @@ export default function Home() {
         }
 
         if (data.user && data.session) {
-          setPhone(authPhone.trim());
+          setPhone(formattedPhone);
           setHasWhatsapp(authHasWhatsapp);
           setHasViber(authHasViber);
           setIsAuthModalOpen(false);
           resetFormFields();
-          setPhone(authPhone.trim());
+          setPhone(formattedPhone);
           setHasWhatsapp(authHasWhatsapp);
           setHasViber(authHasViber);
           setIsFormModalOpen(true);
@@ -1061,7 +1103,7 @@ export default function Home() {
         }
 
         if (data.user?.user_metadata?.phone) {
-          setPhone(data.user.user_metadata.phone);
+          setPhone(formatArmenianPhoneInput(data.user.user_metadata.phone));
         }
         setHasWhatsapp(Boolean(data.user?.user_metadata?.has_whatsapp));
         setHasViber(Boolean(data.user?.user_metadata?.has_viber));
@@ -1099,7 +1141,7 @@ export default function Home() {
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setUser(null);
-    setPhone("");
+    setPhone("+374");
     setHasWhatsapp(false);
     setHasViber(false);
     setMessages([]);
@@ -1307,6 +1349,16 @@ export default function Home() {
       return;
     }
 
+    const verifiedPhone = formatArmenianPhoneInput(
+      user.user_metadata?.phone || phone
+    );
+    if (!isValidArmenianPhone(verifiedPhone)) {
+      alert(
+        "Հեռախոսահամարը պետք է լինի խիստ +374XXXXXXXX ձևաչափով (օր.՝ +37433412444)։ Թարմացրեք այն Պրոֆիլի կարգավորումներից։"
+      );
+      return;
+    }
+
     if (!price) return;
 
     setSubmitting(true);
@@ -1334,8 +1386,6 @@ export default function Home() {
         user.email?.split("@")[0] ||
         "Վաճառող";
       const currentUserAvatar = user.user_metadata?.avatar_url || "";
-      const verifiedPhone =
-        user.user_metadata?.phone || phone.trim() || "+374 99 000000";
 
       const carPayload = {
         make: exactMake,
@@ -1837,6 +1887,7 @@ export default function Home() {
                   setAuthMode("login");
                   setAuthError("");
                   setVerificationSentTo("");
+                  setAuthPhone("+374");
                   setIsAuthModalOpen(true);
                 }}
                 className="text-slate-700 hover:text-blue-600 bg-slate-100 hover:bg-slate-200 font-medium px-3 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer"
@@ -2711,14 +2762,18 @@ export default function Home() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Գովազդատուի հեռախոսահամար
+                    Հեռախոսահամար (+374XXXXXXXX)
                   </label>
                   <input
                     type="tel"
-                    placeholder="օր.՝ +374 98 677735"
+                    inputMode="numeric"
+                    maxLength={12}
+                    placeholder="+37433412444"
                     value={adPhone}
-                    onChange={(e) => setAdPhone(e.target.value)}
-                    className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                    onChange={(e) =>
+                      setAdPhone(formatArmenianPhoneInput(e.target.value))
+                    }
+                    className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-blue-500"
                   />
                 </div>
                 <div>
@@ -3319,16 +3374,25 @@ export default function Home() {
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Հեռախոսահամար (1 համար = 1 հաշիվ) *
+                  Հեռախոսահամար (խիստ +374XXXXXXXX ձևաչափով) *
                 </label>
                 <input
                   type="tel"
+                  inputMode="numeric"
                   required
-                  placeholder="+374 99 123456"
+                  maxLength={12}
+                  pattern="^\+374[1-9]\d{7}$"
+                  title="Մուտքագրեք խիստ +374XXXXXXXX ձևաչափով (օր.՝ +37433412444)"
+                  placeholder="+37433412444"
                   value={profilePhone}
-                  onChange={(e) => setProfilePhone(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                  onChange={(e) =>
+                    setProfilePhone(formatArmenianPhoneInput(e.target.value))
+                  }
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-blue-500"
                 />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Օրինակ՝ <span className="font-mono font-semibold text-slate-700">+37433412444</span> (առանց բացատների և 0-ի)
+                </p>
               </div>
 
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
@@ -3504,16 +3568,25 @@ export default function Home() {
                     <>
                       <div>
                         <label className="block font-medium text-slate-700 mb-1">
-                          Հեռախոսահամար (1 համար = 1 հաշիվ) *
+                          Հեռախոսահամար (խիստ +374XXXXXXXX ձևաչափով) *
                         </label>
                         <input
                           type="tel"
+                          inputMode="numeric"
                           required
-                          placeholder="+374 99 123456"
+                          maxLength={12}
+                          pattern="^\+374[1-9]\d{7}$"
+                          title="Մուտքագրեք խիստ +374XXXXXXXX ձևաչափով (օր.՝ +37433412444)"
+                          placeholder="+37433412444"
                           value={authPhone}
-                          onChange={(e) => setAuthPhone(e.target.value)}
-                          className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                          onChange={(e) =>
+                            setAuthPhone(formatArmenianPhoneInput(e.target.value))
+                          }
+                          className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-blue-500"
                         />
+                        <p className="text-[11px] text-slate-500 mt-1">
+                          Մուտքագրեք միայն <span className="font-mono font-semibold text-slate-700">+37433412444</span> տեսքով (առանց 0-ի և բացատների)
+                        </p>
                       </div>
 
                       <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
@@ -3595,6 +3668,7 @@ export default function Home() {
                         onClick={() => {
                           setAuthMode("register");
                           setAuthError("");
+                          setAuthPhone("+374");
                         }}
                         className="text-blue-600 font-semibold hover:underline cursor-pointer"
                       >
@@ -3912,9 +3986,15 @@ export default function Home() {
                     type="tel"
                     required
                     readOnly={Boolean(user?.user_metadata?.phone)}
-                    value={user?.user_metadata?.phone || phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full border border-slate-300 bg-slate-100 text-slate-700 rounded-lg px-3 py-2 focus:outline-none"
+                    value={
+                      user?.user_metadata?.phone
+                        ? formatArmenianPhoneInput(user.user_metadata.phone)
+                        : phone
+                    }
+                    onChange={(e) =>
+                      setPhone(formatArmenianPhoneInput(e.target.value))
+                    }
+                    className="w-full border border-slate-300 bg-slate-100 text-slate-700 rounded-lg px-3 py-2 font-mono focus:outline-none"
                     title="Համարը կարող եք փոխել միայն Պրոֆիլի կարգավորումներից"
                   />
                 </div>
