@@ -75,6 +75,9 @@ export default function Home() {
   // Favorites (saved in localStorage)
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
 
+  // Card carousel indexes (carId -> imageIndex)
+  const [cardImageIndexes, setCardImageIndexes] = useState<Record<number, number>>({});
+
   // Filter & Sort states
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMake, setSelectedMake] = useState("Բոլոր մակնիշները");
@@ -145,7 +148,6 @@ export default function Home() {
   useEffect(() => {
     fetchCars();
 
-    // Load favorites from localStorage
     try {
       const savedFavs = localStorage.getItem("buysellcars_favorites");
       if (savedFavs) {
@@ -175,6 +177,52 @@ export default function Home() {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Keyboard ArrowLeft / ArrowRight / Escape support when Car Details Modal is open
+  useEffect(() => {
+    if (!selectedCar) return;
+    const imagesList = getCarImages(selectedCar);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedCar(null);
+      } else if (e.key === "ArrowLeft" && imagesList.length > 1) {
+        e.preventDefault();
+        setActiveImageIndex((prev) =>
+          prev === 0 ? imagesList.length - 1 : prev - 1
+        );
+      } else if (e.key === "ArrowRight" && imagesList.length > 1) {
+        e.preventDefault();
+        setActiveImageIndex((prev) =>
+          prev === imagesList.length - 1 ? 0 : prev + 1
+        );
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedCar]);
+
+  const handleCardSlide = (
+    e: React.MouseEvent,
+    carId: number,
+    totalImages: number,
+    direction: "prev" | "next"
+  ) => {
+    e.stopPropagation();
+    setCardImageIndexes((prev) => {
+      const current = prev[carId] || 0;
+      const nextIdx =
+        direction === "prev"
+          ? current === 0
+            ? totalImages - 1
+            : current - 1
+          : current === totalImages - 1
+          ? 0
+          : current + 1;
+      return { ...prev, [carId]: nextIdx };
+    });
+  };
 
   const toggleFavorite = (e: React.MouseEvent, carId: number) => {
     e.stopPropagation();
@@ -246,7 +294,7 @@ export default function Home() {
 
   const handleOpenCarDetails = (car: Car) => {
     setSelectedCar(car);
-    setActiveImageIndex(0);
+    setActiveImageIndex(cardImageIndexes[car.id] || 0);
   };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -935,6 +983,7 @@ export default function Home() {
               const isOwner = user && car.user_id === user.id;
               const isFav = favoriteIds.includes(car.id);
               const carImgs = getCarImages(car);
+              const currentSlide = cardImageIndexes[car.id] || 0;
 
               return (
                 <div
@@ -942,11 +991,11 @@ export default function Home() {
                   className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
                 >
                   <div
-                    className="relative h-48 bg-slate-200 cursor-pointer group"
+                    className="relative h-48 bg-slate-200 cursor-pointer group select-none"
                     onClick={() => handleOpenCarDetails(car)}
                   >
                     <img
-                      src={carImgs[0]}
+                      src={carImgs[currentSlide] || carImgs[0]}
                       alt={`${car.make} ${car.model}`}
                       className="w-full h-full object-cover"
                     />
@@ -955,7 +1004,7 @@ export default function Home() {
                     <button
                       type="button"
                       onClick={(e) => toggleFavorite(e, car.id)}
-                      className={`absolute top-3 left-3 w-8 h-8 rounded-full flex items-center justify-center shadow transition cursor-pointer ${
+                      className={`absolute top-3 left-3 w-8 h-8 rounded-full flex items-center justify-center shadow transition cursor-pointer z-10 ${
                         isFav
                           ? "bg-rose-500 text-white"
                           : "bg-white/90 hover:bg-white text-slate-600 hover:text-rose-500"
@@ -967,19 +1016,41 @@ export default function Home() {
                       ♥
                     </button>
 
-                    <span className="absolute top-3 right-3 bg-slate-900/80 text-white text-xs font-semibold px-2.5 py-1 rounded-md">
+                    <span className="absolute top-3 right-3 bg-slate-900/80 text-white text-xs font-semibold px-2.5 py-1 rounded-md z-10">
                       {car.year} թ.
                     </span>
 
-                    {/* Նկարների քանակի ցուցիչ */}
+                    {/* Քարտի վրայի սլաքներ՝ եթե կա 1-ից ավելի նկար */}
                     {carImgs.length > 1 && (
-                      <span className="absolute bottom-2.5 right-2.5 bg-black/70 text-white text-[11px] font-medium px-2 py-0.5 rounded-md">
-                        📷 {carImgs.length}
-                      </span>
+                      <>
+                        <button
+                          type="button"
+                          onClick={(e) =>
+                            handleCardSlide(e, car.id, carImgs.length, "prev")
+                          }
+                          className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/85 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-base cursor-pointer z-10 shadow"
+                          title="Նախորդ նկարը"
+                        >
+                          ‹
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) =>
+                            handleCardSlide(e, car.id, carImgs.length, "next")
+                          }
+                          className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/85 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-base cursor-pointer z-10 shadow"
+                          title="Հաջորդ նկարը"
+                        >
+                          ›
+                        </button>
+                        <span className="absolute bottom-2.5 right-2.5 bg-black/75 text-white text-[11px] font-medium px-2 py-0.5 rounded-md z-10">
+                          {currentSlide + 1}/{carImgs.length}
+                        </span>
+                      </>
                     )}
 
                     {car.customs_cleared === false && (
-                      <span className="absolute bottom-2.5 left-2.5 bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded">
+                      <span className="absolute bottom-2.5 left-2.5 bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded z-10">
                         Մաքսազերծված չէ
                       </span>
                     )}
@@ -1052,7 +1123,7 @@ export default function Home() {
         )}
       </main>
 
-      {/* Մեքենայի մանրամասների պատուհան՝ Ֆոտոգալերեայով */}
+      {/* Մեքենայի մանրամասների պատուհան՝ Ֆոտոգալերեայով և ստեղնաշարի սլաքներով */}
       {selectedCar && (
         <div
           className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto"
@@ -1062,7 +1133,7 @@ export default function Home() {
             className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-8"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative h-64 sm:h-72 bg-slate-900">
+            <div className="relative h-64 sm:h-72 bg-slate-900 select-none">
               <img
                 src={selectedCarImages[activeImageIndex] || selectedCarImages[0]}
                 alt={`${selectedCar.make} ${selectedCar.model}`}
@@ -1073,7 +1144,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={(e) => toggleFavorite(e, selectedCar.id)}
-                className={`absolute top-3 left-3 w-9 h-9 rounded-full flex items-center justify-center shadow transition cursor-pointer text-base ${
+                className={`absolute top-3 left-3 w-9 h-9 rounded-full flex items-center justify-center shadow transition cursor-pointer text-base z-10 ${
                   favoriteIds.includes(selectedCar.id)
                     ? "bg-rose-500 text-white"
                     : "bg-white/90 hover:bg-white text-slate-700 hover:text-rose-500"
@@ -1083,8 +1154,9 @@ export default function Home() {
               </button>
 
               <button
+                type="button"
                 onClick={() => setSelectedCar(null)}
-                className="absolute top-3 right-3 bg-white/90 hover:bg-white text-slate-900 w-8 h-8 rounded-full font-bold flex items-center justify-center cursor-pointer shadow"
+                className="absolute top-3 right-3 bg-white/90 hover:bg-white text-slate-900 w-8 h-8 rounded-full font-bold flex items-center justify-center cursor-pointer shadow z-10"
               >
                 ✕
               </button>
@@ -1099,7 +1171,8 @@ export default function Home() {
                         prev === 0 ? selectedCarImages.length - 1 : prev - 1
                       )
                     }
-                    className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold cursor-pointer"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/65 hover:bg-black/90 text-white w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl cursor-pointer shadow-lg z-10"
+                    title="Նախորդ նկարը (←)"
                   >
                     ‹
                   </button>
@@ -1110,11 +1183,12 @@ export default function Home() {
                         prev === selectedCarImages.length - 1 ? 0 : prev + 1
                       )
                     }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/65 hover:bg-black/90 text-white w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl cursor-pointer shadow-lg z-10"
+                    title="Հաջորդ նկարը (→)"
                   >
                     ›
                   </button>
-                  <span className="absolute bottom-3 right-3 bg-black/70 text-white text-xs px-2.5 py-1 rounded-full">
+                  <span className="absolute bottom-3 right-3 bg-black/75 text-white text-xs px-2.5 py-1 rounded-full z-10">
                     {activeImageIndex + 1} / {selectedCarImages.length}
                   </span>
                 </>
