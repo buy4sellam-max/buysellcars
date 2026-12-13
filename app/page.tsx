@@ -24,12 +24,16 @@ interface Car {
   body_type?: string;
   steering?: string;
   customs_cleared?: boolean;
+  seller_name?: string;
+  seller_avatar?: string;
 }
 
 interface SellerFilter {
   userId?: string;
   phone: string;
   location?: string;
+  name?: string;
+  avatar?: string;
 }
 
 const CAR_MODELS_BY_MAKE: Record<string, string[]> = {
@@ -83,18 +87,32 @@ const isSameSeller = (car: Car, seller: SellerFilter) => {
   return p1 !== "" && p1 === p2;
 };
 
+const getSellerDisplayName = (car: Car) => {
+  return car.seller_name?.trim() || "Վաճառող";
+};
+
+const getInitials = (name: string) => {
+  const clean = name.trim();
+  if (!clean) return "Վ";
+  const parts = clean.split(" ");
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return clean.slice(0, 2).toUpperCase();
+};
+
 export default function Home() {
   const [cars, setCars] = useState<Car[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // View mode: all cars vs my cars vs favorites vs specific seller's page
+  // View mode
   const [viewMode, setViewMode] = useState<"all" | "my" | "favorites" | "seller">("all");
   const [selectedSeller, setSelectedSeller] = useState<SellerFilter | null>(null);
 
-  // Favorites (saved in localStorage)
+  // Favorites
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
 
-  // Card carousel indexes (carId -> imageIndex)
+  // Card carousel indexes
   const [cardImageIndexes, setCardImageIndexes] = useState<Record<number, number>>({});
 
   // Filter & Sort states
@@ -113,7 +131,7 @@ export default function Home() {
   const [selectedCar, setSelectedCar] = useState<Car | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
-  // Add / Edit Modal states
+  // Add / Edit Car Modal states
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingCar, setEditingCar] = useState<Car | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -122,13 +140,23 @@ export default function Home() {
   const [user, setUser] = useState<User | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
+  const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authPhone, setAuthPhone] = useState("");
+  const [authAvatarFile, setAuthAvatarFile] = useState<File | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState("");
 
-  // Car Form states + Autocomplete states
+  // Edit Profile Modal states
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [profileName, setProfileName] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState("");
+  const [profileAvatarFile, setProfileAvatarFile] = useState<File | null>(null);
+  const [profileSaving, setProfileSaving] = useState(false);
+
+  // Car Form states
   const [make, setMake] = useState("");
   const [showMakeDropdown, setShowMakeDropdown] = useState(false);
   const [model, setModel] = useState("");
@@ -148,6 +176,25 @@ export default function Home() {
   const [phone, setPhone] = useState("");
   const [existingImages, setExistingImages] = useState<string[]>([]);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
+
+  const uploadSingleImage = async (file: File, prefix = "img") => {
+    const fileExt = file.name.split(".").pop();
+    const fileName = `${prefix}-${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("car-images")
+      .upload(fileName, file);
+
+    if (uploadError) {
+      throw new Error("Նկարի վերբեռնման սխալ: " + uploadError.message);
+    }
+
+    const { data: publicUrlData } = supabase.storage
+      .from("car-images")
+      .getPublicUrl(fileName);
+
+    return publicUrlData.publicUrl;
+  };
 
   const fetchCars = async () => {
     setLoading(true);
@@ -173,7 +220,7 @@ export default function Home() {
         setFavoriteIds(JSON.parse(savedFavs));
       }
     } catch {
-      // ignore storage error
+      // ignore
     }
 
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -197,7 +244,7 @@ export default function Home() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Keyboard ArrowLeft / ArrowRight / Escape support when Car Details Modal is open
+  // Keyboard ArrowLeft / ArrowRight / Escape support
   useEffect(() => {
     if (!selectedCar) return;
     const imagesList = getCarImages(selectedCar);
@@ -252,7 +299,7 @@ export default function Home() {
       try {
         localStorage.setItem("buysellcars_favorites", JSON.stringify(updated));
       } catch {
-        // ignore storage error
+        // ignore
       }
       return updated;
     });
@@ -270,10 +317,72 @@ export default function Home() {
       userId: car.user_id,
       phone: car.phone,
       location: car.location,
+      name: getSellerDisplayName(car),
+      avatar: car.seller_avatar || "",
     });
     setSelectedCar(null);
     setViewMode("seller");
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleOpenProfileSettings = () => {
+    if (!user) return;
+    setProfileName(user.user_metadata?.full_name || "");
+    setProfilePhone(user.user_metadata?.phone || "");
+    setProfileAvatarUrl(user.user_metadata?.avatar_url || "");
+    setProfileAvatarFile(null);
+    setIsProfileModalOpen(true);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    if (!profileName.trim()) {
+      alert("Խնդրում ենք մուտքագրել ձեր անունը");
+      return;
+    }
+
+    setProfileSaving(true);
+    try {
+      let finalAvatar = profileAvatarUrl;
+      if (profileAvatarFile) {
+        finalAvatar = await uploadSingleImage(profileAvatarFile, "avatar");
+      }
+
+      const { data: updatedAuth, error: authUpdateErr } =
+        await supabase.auth.updateUser({
+          data: {
+            full_name: profileName.trim(),
+            phone: profilePhone.trim(),
+            avatar_url: finalAvatar,
+          },
+        });
+
+      if (authUpdateErr) throw authUpdateErr;
+
+      if (updatedAuth.user) {
+        setUser(updatedAuth.user);
+      }
+
+      // Թարմացնել նաև օգտատիրոջ բոլոր հայտարարությունների անունն ու նկարը
+      await supabase
+        .from("cars")
+        .update({
+          seller_name: profileName.trim(),
+          seller_avatar: finalAvatar,
+          ...(profilePhone.trim() ? { phone: profilePhone.trim() } : {}),
+        })
+        .eq("user_id", user.id);
+
+      setIsProfileModalOpen(false);
+      await fetchCars();
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Սխալ պրոֆիլը պահպանելիս";
+      alert(msg);
+    } finally {
+      setProfileSaving(false);
+    }
   };
 
   const resetFormFields = () => {
@@ -341,15 +450,26 @@ export default function Home() {
 
     try {
       if (authMode === "register") {
+        if (!authName.trim()) {
+          throw new Error("Խնդրում ենք մուտքագրել ձեր անունը");
+        }
         if (!authPhone.trim()) {
           throw new Error("Խնդրում ենք մուտքագրել հեռախոսահամարը");
         }
+
+        let uploadedAvatarUrl = "";
+        if (authAvatarFile) {
+          uploadedAvatarUrl = await uploadSingleImage(authAvatarFile, "avatar");
+        }
+
         const { data, error } = await supabase.auth.signUp({
           email: authEmail.trim(),
           password: authPassword,
           options: {
             data: {
+              full_name: authName.trim(),
               phone: authPhone.trim(),
+              avatar_url: uploadedAvatarUrl,
             },
           },
         });
@@ -600,22 +720,8 @@ export default function Home() {
 
       if (imageFiles.length > 0) {
         for (const file of imageFiles) {
-          const fileExt = file.name.split(".").pop();
-          const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
-
-          const { error: uploadError } = await supabase.storage
-            .from("car-images")
-            .upload(fileName, file);
-
-          if (uploadError) {
-            throw new Error("Նկարի վերբեռնման սխալ: " + uploadError.message);
-          }
-
-          const { data: publicUrlData } = supabase.storage
-            .from("car-images")
-            .getPublicUrl(fileName);
-
-          uploadedUrls.push(publicUrlData.publicUrl);
+          const url = await uploadSingleImage(file, "car");
+          uploadedUrls.push(url);
         }
       }
 
@@ -626,6 +732,12 @@ export default function Home() {
       const finalImages =
         combinedImages.length > 0 ? combinedImages : [DEFAULT_CAR_IMAGE];
       const mainImageUrl = finalImages[0];
+
+      const currentUserName =
+        user.user_metadata?.full_name ||
+        user.email?.split("@")[0] ||
+        "Վաճառող";
+      const currentUserAvatar = user.user_metadata?.avatar_url || "";
 
       const carPayload = {
         make: exactMake,
@@ -644,6 +756,8 @@ export default function Home() {
         images: finalImages,
         description: description.trim(),
         phone: phone.trim() || user.user_metadata?.phone || "+374 99 000000",
+        seller_name: currentUserName,
+        seller_avatar: currentUserAvatar,
       };
 
       if (editingCar) {
@@ -694,6 +808,10 @@ export default function Home() {
 
   const selectedCarImages = selectedCar ? getCarImages(selectedCar) : [];
 
+  const currentUserDisplayName =
+    user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Իմ էջը";
+  const currentUserAvatar = user?.user_metadata?.avatar_url || "";
+
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 flex flex-col">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 w-full">
@@ -728,7 +846,7 @@ export default function Home() {
               title="Ընտրյալներ"
             >
               <span className="text-rose-500">♥</span>
-              <span className="hidden sm:inline">Ընտրյալներ</span>
+              <span className="hidden md:inline">Ընտրյալներ</span>
               <span>({activeFavoritesCount})</span>
             </button>
 
@@ -739,13 +857,27 @@ export default function Home() {
                     setSelectedSeller(null);
                     setViewMode(viewMode === "my" ? "all" : "my");
                   }}
-                  className={`font-medium px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer whitespace-nowrap ${
+                  className={`font-medium px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm transition cursor-pointer whitespace-nowrap flex items-center gap-2 ${
                     viewMode === "my"
                       ? "bg-blue-50 text-blue-700 border border-blue-200"
                       : "bg-slate-100 hover:bg-slate-200 text-slate-700"
                   }`}
                 >
-                  Իմ էջը ({myCarsCount})
+                  {currentUserAvatar ? (
+                    <img
+                      src={currentUserAvatar}
+                      alt=""
+                      className="w-6 h-6 rounded-full object-cover border border-slate-300"
+                    />
+                  ) : (
+                    <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">
+                      {getInitials(currentUserDisplayName)}
+                    </span>
+                  )}
+                  <span className="hidden sm:inline max-w-[110px] truncate">
+                    {currentUserDisplayName}
+                  </span>
+                  <span>({myCarsCount})</span>
                 </button>
                 <button
                   onClick={handleLogout}
@@ -777,18 +909,72 @@ export default function Home() {
         </div>
       </header>
 
+      {/* «Իմ էջը» բաժնի պրոֆիլի վահանակ (List.am ոճով) */}
+      {viewMode === "my" && user && (
+        <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-8 px-3 sm:px-6 w-full">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              {currentUserAvatar ? (
+                <img
+                  src={currentUserAvatar}
+                  alt={currentUserDisplayName}
+                  className="w-16 h-16 rounded-full object-cover border-2 border-blue-400 shrink-0 shadow-lg"
+                />
+              ) : (
+                <div className="w-16 h-16 rounded-full bg-blue-600 flex items-center justify-center text-white text-xl font-bold shrink-0 shadow-lg border-2 border-blue-400">
+                  {getInitials(currentUserDisplayName)}
+                </div>
+              )}
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-xl sm:text-2xl font-bold">
+                    {currentUserDisplayName}
+                  </h1>
+                  <span className="bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs px-2.5 py-0.5 rounded-full">
+                    {myCarsCount} հայտարարություն
+                  </span>
+                </div>
+                <p className="text-slate-300 text-xs sm:text-sm mt-1">
+                  {user.email}
+                  {user.user_metadata?.phone &&
+                    ` • ${user.user_metadata.phone}`}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleOpenProfileSettings}
+                className="bg-white text-slate-900 hover:bg-slate-100 font-semibold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition cursor-pointer shadow"
+              >
+                ⚙️ Կարգավորել պրոֆիլը (Անուն / Նկար)
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Վաճառողի էջի վերնագիր */}
       {viewMode === "seller" && selectedSeller && (
         <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-8 px-3 sm:px-6 w-full">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-blue-600 flex items-center justify-center text-white text-2xl font-bold shrink-0 shadow-lg">
-                👤
-              </div>
+              {selectedSeller.avatar ? (
+                <img
+                  src={selectedSeller.avatar}
+                  alt={selectedSeller.name || "Վաճառող"}
+                  className="w-16 h-16 rounded-full object-cover border-2 border-blue-400 shrink-0 shadow-lg"
+                />
+              ) : (
+                <div className="w-16 h-16 rounded-full bg-blue-600 flex items-center justify-center text-white text-xl font-bold shrink-0 shadow-lg border-2 border-blue-400">
+                  {getInitials(selectedSeller.name || "Վաճառող")}
+                </div>
+              )}
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <h1 className="text-xl sm:text-2xl font-bold">
-                    Վաճառողի էջ
+                    {selectedSeller.name || "Վաճառող"}
                   </h1>
                   <span className="bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs px-2.5 py-0.5 rounded-full">
                     {filteredCars.length} հայտարարություն
@@ -1091,6 +1277,7 @@ export default function Home() {
               const carImgs = getCarImages(car);
               const currentSlide = cardImageIndexes[car.id] || 0;
               const sellerCount = getSellerCarsCount(car);
+              const sellerName = getSellerDisplayName(car);
 
               return (
                 <div
@@ -1127,7 +1314,7 @@ export default function Home() {
                       {car.year} թ.
                     </span>
 
-                    {/* Քարտի վրայի սլաքներ՝ եթե կա 1-ից ավելի նկար */}
+                    {/* Քարտի վրայի սլաքներ */}
                     {carImgs.length > 1 && (
                       <>
                         <button
@@ -1205,13 +1392,29 @@ export default function Home() {
                         Դիտել մանրամասները
                       </button>
 
-                      {/* Ուղիղ անցում վաճառողի էջ */}
+                      {/* Վաճառողի ավատարով և անունով կոճակ */}
                       <button
                         type="button"
                         onClick={(e) => handleOpenSellerPage(e, car)}
-                        className="w-full bg-blue-50/80 hover:bg-blue-100 text-blue-700 font-medium py-1.5 rounded-lg text-xs transition cursor-pointer flex items-center justify-center gap-1"
+                        className="w-full bg-blue-50/80 hover:bg-blue-100 text-blue-700 font-medium py-1.5 px-2.5 rounded-lg text-xs transition cursor-pointer flex items-center justify-between gap-2"
                       >
-                        <span>👤 Վաճառողի էջը ({sellerCount})</span>
+                        <span className="flex items-center gap-1.5 truncate">
+                          {car.seller_avatar ? (
+                            <img
+                              src={car.seller_avatar}
+                              alt=""
+                              className="w-4 h-4 rounded-full object-cover shrink-0"
+                            />
+                          ) : (
+                            <span className="w-4 h-4 rounded-full bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center shrink-0">
+                              {getInitials(sellerName)}
+                            </span>
+                          )}
+                          <span className="truncate">{sellerName}</span>
+                        </span>
+                        <span className="shrink-0 font-semibold">
+                          ({sellerCount}) →
+                        </span>
                       </button>
 
                       {isOwner && (
@@ -1239,7 +1442,7 @@ export default function Home() {
         )}
       </main>
 
-      {/* Մեքենայի մանրամասների պատուհան՝ Ֆոտոգալերեայով, ստեղնաշարի սլաքներով և Վաճառողի էջով */}
+      {/* Մեքենայի մանրամասների պատուհան */}
       {selectedCar && (
         <div
           className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto"
@@ -1256,7 +1459,6 @@ export default function Home() {
                 className="w-full h-full object-cover"
               />
 
-              {/* Սրտիկ մանրամասների պատուհանում */}
               <button
                 type="button"
                 onClick={(e) => toggleFavorite(e, selectedCar.id)}
@@ -1277,7 +1479,6 @@ export default function Home() {
                 ✕
               </button>
 
-              {/* Սլաքներ՝ եթե կա 1-ից ավելի նկար */}
               {selectedCarImages.length > 1 && (
                 <>
                   <button
@@ -1311,7 +1512,6 @@ export default function Home() {
               )}
             </div>
 
-            {/* Փոքր նկարների շարք (Thumbnails) */}
             {selectedCarImages.length > 1 && (
               <div className="flex gap-2 p-3 bg-slate-100 overflow-x-auto">
                 {selectedCarImages.map((imgUrl, idx) => (
@@ -1350,25 +1550,33 @@ export default function Home() {
                 </span>
               </div>
 
-              {/* Վաճառողի բլոկ՝ վերևի մասում, որպեսզի միանգամից երևա */}
-              <div className="flex items-center justify-between bg-blue-50 border border-blue-200 rounded-xl p-3 mb-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold shrink-0">
-                    👤
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-slate-800">
-                      Վաճառող • {selectedCar.location}
+              {/* Վաճառողի բլոկ՝ իրական անունով և նկարով */}
+              <div className="flex items-center justify-between bg-blue-50 border border-blue-200 rounded-xl p-3 mb-4 gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {selectedCar.seller_avatar ? (
+                    <img
+                      src={selectedCar.seller_avatar}
+                      alt=""
+                      className="w-10 h-10 rounded-full object-cover border border-blue-300 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold shrink-0">
+                      {getInitials(getSellerDisplayName(selectedCar))}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-800 truncate">
+                      {getSellerDisplayName(selectedCar)}
                     </p>
                     <p className="text-[11px] text-slate-600">
-                      {selectedCar.phone}
+                      {selectedCar.phone} • {selectedCar.location}
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={(e) => handleOpenSellerPage(e, selectedCar)}
-                  className="text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-lg transition cursor-pointer whitespace-nowrap shadow-sm"
+                  className="text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-lg transition cursor-pointer whitespace-nowrap shadow-sm shrink-0"
                 >
                   Վաճառողի էջ ({getSellerCarsCount(selectedCar)}) →
                 </button>
@@ -1458,14 +1666,111 @@ export default function Home() {
         </div>
       )}
 
-      {/* Գրանցման / Մուտքի պատուհան */}
-      {isAuthModalOpen && (
+      {/* Պրոֆիլի կարգավորումների պատուհան */}
+      {isProfileModalOpen && (
         <div
           className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
-          onClick={() => setIsAuthModalOpen(false)}
+          onClick={() => setIsProfileModalOpen(false)}
         >
           <div
             className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-xl font-bold text-slate-900">
+                Պրոֆիլի կարգավորումներ
+              </h3>
+              <button
+                onClick={() => setIsProfileModalOpen(false)}
+                className="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveProfile} className="space-y-4 text-sm">
+              <div className="flex items-center gap-4">
+                {profileAvatarFile ? (
+                  <img
+                    src={URL.createObjectURL(profileAvatarFile)}
+                    alt=""
+                    className="w-16 h-16 rounded-full object-cover border border-slate-300"
+                  />
+                ) : profileAvatarUrl ? (
+                  <img
+                    src={profileAvatarUrl}
+                    alt=""
+                    className="w-16 h-16 rounded-full object-cover border border-slate-300"
+                  />
+                ) : (
+                  <div className="w-16 h-16 rounded-full bg-blue-600 text-white flex items-center justify-center text-xl font-bold">
+                    {getInitials(profileName || "Վ")}
+                  </div>
+                )}
+
+                <div className="flex-1">
+                  <label className="block font-medium text-slate-700 mb-1">
+                    Պրոֆիլի լուսանկար
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) =>
+                      setProfileAvatarFile(e.target.files?.[0] || null)
+                    }
+                    className="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 file:font-medium hover:file:bg-blue-100"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">
+                  Ձեր անունը (երևալու է հայտարարություններում) *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="օր.՝ Արամ Սարգսյան"
+                  value={profileName}
+                  onChange={(e) => setProfileName(e.target.value)}
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">
+                  Հեռախոսահամար *
+                </label>
+                <input
+                  type="tel"
+                  required
+                  placeholder="+374 99 123456"
+                  value={profilePhone}
+                  onChange={(e) => setProfilePhone(e.target.value)}
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={profileSaving}
+                className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer"
+              >
+                {profileSaving ? "Պահպանվում է..." : "Պահպանել փոփոխությունները"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Գրանցման / Մուտքի պատուհան */}
+      {isAuthModalOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto"
+          onClick={() => setIsAuthModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl my-8"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-between items-center mb-4">
@@ -1484,7 +1789,7 @@ export default function Home() {
 
             <p className="text-xs text-slate-500 mb-4">
               {authMode === "register"
-                ? "Հայտարարություն տեղադրելու համար խնդրում ենք գրանցվել ձեր էլ. փոստով և հեռախոսահամարով։"
+                ? "Լրացրեք ձեր անունը, էլ. փոստը, հեռախոսահամարը և ըստ ցանկության տեղադրեք պրոֆիլի նկար։"
                 : "Մուտք գործեք ձեր էլ. փոստով և գաղտնաբառով։"}
             </p>
 
@@ -1495,6 +1800,38 @@ export default function Home() {
             )}
 
             <form onSubmit={handleAuthSubmit} className="space-y-3.5 text-sm">
+              {authMode === "register" && (
+                <>
+                  <div>
+                    <label className="block font-medium text-slate-700 mb-1">
+                      Ձեր անունը *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="օր.՝ Արամ Սարգսյան"
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-medium text-slate-700 mb-1">
+                      Պրոֆիլի նկար (ըստ ցանկության)
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) =>
+                        setAuthAvatarFile(e.target.files?.[0] || null)
+                      }
+                      className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs file:mr-2 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-blue-50 file:text-blue-700 file:font-medium hover:file:bg-blue-100"
+                    />
+                  </div>
+                </>
+              )}
+
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
                   Էլ. փոստ (Email) *
