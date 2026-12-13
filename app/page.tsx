@@ -2589,13 +2589,23 @@ export default function Home() {
                   </div>
 
                   {/* 8 փուլերի թերթվող սլայդեր */}
-                  <div className="my-4 relative rounded-xl overflow-hidden shadow-lg border border-white/20 h-40 sm:h-44 select-none group">
+                  <div className="my-4 relative rounded-xl overflow-hidden shadow-lg border border-white/20 h-52 sm:h-60 bg-slate-950 select-none group">
+                    {/* Հետևի լղոզված ֆոն՝ որպեսզի կողքերից դատարկ տեղ չմնա */}
+                    <img
+                      src={usaPromoSlides[usaSlideIndex].image}
+                      alt=""
+                      aria-hidden="true"
+                      className="absolute inset-0 w-full h-full object-cover blur-xl opacity-55 scale-125 pointer-events-none"
+                    />
+
+                    {/* Հիմնական ամբողջական նկարը՝ առանց կտրվելու */}
                     <img
                       src={usaPromoSlides[usaSlideIndex].image}
                       alt={usaPromoSlides[usaSlideIndex].label}
-                      className="w-full h-full object-cover transition-all duration-500"
+                      className="relative z-[1] w-full h-full object-contain transition-all duration-500"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent" />
+
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent z-[2] pointer-events-none" />
 
                     <button
                       type="button"
@@ -2640,7 +2650,6 @@ export default function Home() {
                       </div>
                     </div>
                   </div>
-
                   {/* Կապի և պատվերի կոճակներ */}
                   <div className="grid grid-cols-2 gap-2.5 relative z-10">
                     <a
