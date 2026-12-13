@@ -28,6 +28,17 @@ interface Car {
   seller_avatar?: string;
 }
 
+interface AdBanner {
+  id: number;
+  created_at?: string;
+  title: string;
+  subtitle?: string;
+  image_url?: string;
+  link_url?: string;
+  placement: "top" | "feed";
+  is_active: boolean;
+}
+
 interface SellerFilter {
   userId?: string;
   phone: string;
@@ -35,6 +46,9 @@ interface SellerFilter {
   name?: string;
   avatar?: string;
 }
+
+const ADMIN_EMAIL = "buy4sell.am@gmail.com";
+const ADMIN_PHONE = "+37433412444";
 
 const CAR_MODELS_BY_MAKE: Record<string, string[]> = {
   Toyota: ["Camry", "Corolla", "RAV4", "Prius", "Land Cruiser", "Prado", "Highlander", "C-HR", "Avalon", "Yaris", "Sienna", "Tacoma", "Tundra", "4Runner"],
@@ -101,9 +115,36 @@ const getInitials = (name: string) => {
   return clean.slice(0, 2).toUpperCase();
 };
 
+const formatAdHref = (rawLink?: string) => {
+  const link = (rawLink || "").trim();
+  if (!link) return `tel:${ADMIN_PHONE}`;
+  if (
+    link.startsWith("http://") ||
+    link.startsWith("https://") ||
+    link.startsWith("tel:") ||
+    link.startsWith("mailto:")
+  ) {
+    return link;
+  }
+  if (/^\+?[0-9\s\-()]{7,}$/.test(link)) {
+    return `tel:${link.replace(/[\s\-()]/g, "")}`;
+  }
+  return `https://${link}`;
+};
+
 export default function Home() {
   const [cars, setCars] = useState<Car[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Ads states
+  const [ads, setAds] = useState<AdBanner[]>([]);
+  const [isAdsModalOpen, setIsAdsModalOpen] = useState(false);
+  const [adTitle, setAdTitle] = useState("");
+  const [adSubtitle, setAdSubtitle] = useState("");
+  const [adLink, setAdLink] = useState("");
+  const [adPlacement, setAdPlacement] = useState<"top" | "feed">("top");
+  const [adImageFile, setAdImageFile] = useState<File | null>(null);
+  const [adSaving, setAdSaving] = useState(false);
 
   // View mode
   const [viewMode, setViewMode] = useState<"all" | "my" | "favorites" | "seller">("all");
@@ -183,6 +224,8 @@ export default function Home() {
   const [existingImages, setExistingImages] = useState<string[]>([]);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
 
+  const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL;
+
   const uploadSingleImage = async (file: File, prefix = "img") => {
     const fileExt = file.name.split(".").pop();
     const fileName = `${prefix}-${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
@@ -241,8 +284,20 @@ export default function Home() {
     setLoading(false);
   };
 
+  const fetchAds = async () => {
+    const { data, error } = await supabase
+      .from("ads")
+      .select("*")
+      .order("id", { ascending: false });
+
+    if (!error && data) {
+      setAds(data as AdBanner[]);
+    }
+  };
+
   useEffect(() => {
     fetchCars();
+    fetchAds();
 
     try {
       const savedFavs = localStorage.getItem("buysellcars_favorites");
@@ -274,7 +329,7 @@ export default function Home() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Keyboard ArrowLeft / ArrowRight / Escape support (works for both Modal and Fullscreen Lightbox)
+  // Keyboard ArrowLeft / ArrowRight / Escape support
   useEffect(() => {
     if (!selectedCar) return;
     const imagesList = getCarImages(selectedCar);
@@ -305,6 +360,73 @@ export default function Home() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedCar, isLightboxOpen]);
+
+  const handleCreateAd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAdmin) return;
+    if (!adTitle.trim()) return;
+
+    setAdSaving(true);
+    try {
+      let uploadedUrl = "";
+      if (adImageFile) {
+        uploadedUrl = await uploadSingleImage(adImageFile, "ad");
+      }
+
+      const { error } = await supabase.from("ads").insert([
+        {
+          title: adTitle.trim(),
+          subtitle: adSubtitle.trim(),
+          link_url: adLink.trim(),
+          placement: adPlacement,
+          image_url: uploadedUrl,
+          is_active: true,
+        },
+      ]);
+
+      if (error) throw error;
+
+      setAdTitle("");
+      setAdSubtitle("");
+      setAdLink("");
+      setAdImageFile(null);
+      await fetchAds();
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Սխալ գովազդն ավելացնելիս";
+      alert(msg);
+    } finally {
+      setAdSaving(false);
+    }
+  };
+
+  const handleToggleAdStatus = async (ad: AdBanner) => {
+    const { error } = await supabase
+      .from("ads")
+      .update({ is_active: !ad.is_active })
+      .eq("id", ad.id);
+    if (!error) {
+      await fetchAds();
+    }
+  };
+
+  const handleDeleteAd = async (adId: number) => {
+    if (!confirm("Ջնջե՞լ այս գովազդը։")) return;
+    const { error } = await supabase.from("ads").delete().eq("id", adId);
+    if (!error) {
+      await fetchAds();
+    }
+  };
+
+  const activeTopAd = useMemo(
+    () => ads.find((a) => a.is_active && a.placement === "top"),
+    [ads]
+  );
+
+  const activeFeedAd = useMemo(
+    () => ads.find((a) => a.is_active && a.placement === "feed"),
+    [ads]
+  );
 
   const handleCardSlide = (
     e: React.MouseEvent,
@@ -962,6 +1084,106 @@ export default function Home() {
   const currentUserAvatar = user?.user_metadata?.avatar_url || "";
   const isUserVerified = Boolean(user?.email_confirmed_at);
 
+  // Գովազդային բանների ցուցադրման կոմպոնենտ
+  const renderAdSlot = (ad: AdBanner | undefined, slotLabel: string) => {
+    if (ad) {
+      const href = formatAdHref(ad.link_url);
+      const isExternal = href.startsWith("http");
+      return (
+        <a
+          href={href}
+          target={isExternal ? "_blank" : undefined}
+          rel={isExternal ? "noopener noreferrer" : undefined}
+          className="block relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition group"
+        >
+          <span className="absolute top-2 right-2 bg-black/60 text-white text-[10px] font-semibold px-2 py-0.5 rounded z-10">
+            Գովազդ
+          </span>
+          {ad.image_url ? (
+            <div className="relative">
+              <img
+                src={ad.image_url}
+                alt={ad.title}
+                className="w-full h-24 sm:h-32 object-cover group-hover:scale-[1.01] transition duration-300"
+              />
+              {(ad.title || ad.subtitle) && (
+                <div className="bg-gradient-to-r from-slate-900/90 via-slate-900/70 to-transparent text-white px-4 py-2 flex items-center justify-between gap-2">
+                  <div className="truncate">
+                    <p className="font-bold text-xs sm:text-sm truncate">
+                      {ad.title}
+                    </p>
+                    {ad.subtitle && (
+                      <p className="text-[11px] text-slate-300 truncate">
+                        {ad.subtitle}
+                      </p>
+                    )}
+                  </div>
+                  <span className="text-xs font-semibold bg-blue-600 px-3 py-1 rounded-lg shrink-0">
+                    Անցնել →
+                  </span>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h4 className="font-bold text-base sm:text-lg">{ad.title}</h4>
+                {ad.subtitle && (
+                  <p className="text-blue-100 text-xs sm:text-sm mt-0.5">
+                    {ad.subtitle}
+                  </p>
+                )}
+              </div>
+              <span className="bg-white text-blue-700 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl shrink-0 self-start sm:self-auto">
+                Մանրամասն →
+              </span>
+            </div>
+          )}
+        </a>
+      );
+    }
+
+    // Եթե դեռ գովազդ տեղադրված չէ՝ ցույց է տալիս հրավեր բաններ
+    return (
+      <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white/80 p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg shrink-0 font-bold">
+            📢
+          </div>
+          <div>
+            <p className="text-xs sm:text-sm font-bold text-slate-800">
+              Այստեղ կարող է լինել ձեր գովազդը ({slotLabel})
+            </p>
+            <p className="text-[11px] sm:text-xs text-slate-500">
+              Ավտոսերվիս, ԱՊՊԱ, ավտոպահեստամասեր կամ ավտոսրահ՝ հազարավոր
+              ավտոսիրողների համար
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setAdPlacement(slotLabel === "Վերևի բաններ" ? "top" : "feed");
+                setIsAdsModalOpen(true);
+              }}
+              className="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer"
+            >
+              + Տեղադրել
+            </button>
+          )}
+          <a
+            href={`tel:${ADMIN_PHONE}`}
+            className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold px-3.5 py-2 rounded-xl transition whitespace-nowrap"
+          >
+            Կապ գովազդի համար
+          </a>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 flex flex-col">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 w-full">
@@ -982,6 +1204,19 @@ export default function Home() {
           </button>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5">
+            {/* Ադմինի գովազդների կառավարման կոճակ */}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setIsAdsModalOpen(true)}
+                className="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-semibold px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer whitespace-nowrap flex items-center gap-1"
+                title="Կառավարել կայքի գովազդները"
+              >
+                <span>📢</span>
+                <span className="hidden md:inline">Գովազդներ</span>
+              </button>
+            )}
+
             <button
               onClick={() => {
                 setSelectedSeller(null);
@@ -1339,7 +1574,12 @@ export default function Home() {
         </section>
       )}
 
-      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+      {/* Վերևի գովազդային բաններ */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-6 w-full">
+        {renderAdSlot(activeTopAd, "Վերևի բաններ")}
+      </div>
+
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 flex-1 w-full">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
           <div className="flex items-center gap-3">
             <h2 className="text-lg sm:text-xl font-bold text-slate-800">
@@ -1430,7 +1670,7 @@ export default function Home() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {filteredCars.map((car) => {
+            {filteredCars.map((car, index) => {
               const isOwner = user && car.user_id === user.id;
               const isFav = favoriteIds.includes(car.id);
               const carImgs = getCarImages(car);
@@ -1439,164 +1679,347 @@ export default function Home() {
               const sellerName = getSellerDisplayName(car);
 
               return (
-                <div
-                  key={car.id}
-                  className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
-                >
-                  <div
-                    className="relative h-48 bg-slate-200 cursor-pointer group select-none"
-                    onClick={() => handleOpenCarDetails(car)}
-                  >
-                    <img
-                      src={carImgs[currentSlide] || carImgs[0]}
-                      alt={`${car.make} ${car.model}`}
-                      className="w-full h-full object-cover"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={(e) => toggleFavorite(e, car.id)}
-                      className={`absolute top-3 left-3 w-8 h-8 rounded-full flex items-center justify-center shadow transition cursor-pointer z-10 ${
-                        isFav
-                          ? "bg-rose-500 text-white"
-                          : "bg-white/90 hover:bg-white text-slate-600 hover:text-rose-500"
-                      }`}
-                      title={
-                        isFav ? "Հեռացնել ընտրյալներից" : "Ավելացնել ընտրյալներ"
-                      }
+                <React.Fragment key={car.id}>
+                  <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+                    <div
+                      className="relative h-48 bg-slate-200 cursor-pointer group select-none"
+                      onClick={() => handleOpenCarDetails(car)}
                     >
-                      ♥
-                    </button>
-
-                    <span className="absolute top-3 right-3 bg-slate-900/80 text-white text-xs font-semibold px-2.5 py-1 rounded-md z-10">
-                      {car.year} թ.
-                    </span>
-
-                    {carImgs.length > 1 && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={(e) =>
-                            handleCardSlide(e, car.id, carImgs.length, "prev")
-                          }
-                          className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/85 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-base cursor-pointer z-10 shadow"
-                          title="Նախորդ նկարը"
-                        >
-                          ‹
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) =>
-                            handleCardSlide(e, car.id, carImgs.length, "next")
-                          }
-                          className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/85 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-base cursor-pointer z-10 shadow"
-                          title="Հաջորդ նկարը"
-                        >
-                          ›
-                        </button>
-                        <span className="absolute bottom-2.5 right-2.5 bg-black/75 text-white text-[11px] font-medium px-2 py-0.5 rounded-md z-10">
-                          {currentSlide + 1}/{carImgs.length}
-                        </span>
-                      </>
-                    )}
-
-                    {car.customs_cleared === false && (
-                      <span className="absolute bottom-2.5 left-2.5 bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded z-10">
-                        Մաքսազերծված չէ
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="p-4 flex-1 flex flex-col justify-between">
-                    <div>
-                      <h3
-                        onClick={() => handleOpenCarDetails(car)}
-                        className="font-bold text-base text-slate-900 mb-1 hover:text-blue-600 cursor-pointer"
-                      >
-                        {car.make} {car.model}
-                      </h3>
-                      <p className="text-blue-600 font-extrabold text-xl mb-3">
-                        ${car.price.toLocaleString()}
-                      </p>
-
-                      <div className="space-y-1 text-xs text-slate-500 border-t border-slate-100 pt-3">
-                        <div className="flex justify-between">
-                          <span>Վազքը՝</span>
-                          <span className="font-medium text-slate-700">
-                            {car.mileage.toLocaleString()} կմ
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Շարժիչ / Ղեկ՝</span>
-                          <span className="font-medium text-slate-700">
-                            {car.fuel} • {car.steering || "Ձախ"}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Վայրը՝</span>
-                          <span className="font-medium text-slate-700">
-                            {car.location}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 space-y-2">
-                      <button
-                        onClick={() => handleOpenCarDetails(car)}
-                        className="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2 rounded-lg text-xs transition cursor-pointer"
-                      >
-                        Դիտել մանրամասները
-                      </button>
+                      <img
+                        src={carImgs[currentSlide] || carImgs[0]}
+                        alt={`${car.make} ${car.model}`}
+                        className="w-full h-full object-cover"
+                      />
 
                       <button
                         type="button"
-                        onClick={(e) => handleOpenSellerPage(e, car)}
-                        className="w-full bg-blue-50/80 hover:bg-blue-100 text-blue-700 font-medium py-1.5 px-2.5 rounded-lg text-xs transition cursor-pointer flex items-center justify-between gap-2"
+                        onClick={(e) => toggleFavorite(e, car.id)}
+                        className={`absolute top-3 left-3 w-8 h-8 rounded-full flex items-center justify-center shadow transition cursor-pointer z-10 ${
+                          isFav
+                            ? "bg-rose-500 text-white"
+                            : "bg-white/90 hover:bg-white text-slate-600 hover:text-rose-500"
+                        }`}
+                        title={
+                          isFav ? "Հեռացնել ընտրյալներից" : "Ավելացնել ընտրյալներ"
+                        }
                       >
-                        <span className="flex items-center gap-1.5 truncate">
-                          {car.seller_avatar ? (
-                            <img
-                              src={car.seller_avatar}
-                              alt=""
-                              className="w-4 h-4 rounded-full object-cover shrink-0"
-                            />
-                          ) : (
-                            <span className="w-4 h-4 rounded-full bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center shrink-0">
-                              {getInitials(sellerName)}
-                            </span>
-                          )}
-                          <span className="truncate">{sellerName}</span>
-                        </span>
-                        <span className="shrink-0 font-semibold">
-                          ({sellerCount}) →
-                        </span>
+                        ♥
                       </button>
 
-                      {isOwner && (
-                        <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+                      <span className="absolute top-3 right-3 bg-slate-900/80 text-white text-xs font-semibold px-2.5 py-1 rounded-md z-10">
+                        {car.year} թ.
+                      </span>
+
+                      {carImgs.length > 1 && (
+                        <>
                           <button
-                            onClick={() => handleOpenEditModal(car)}
-                            className="bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium py-1.5 rounded-lg text-xs transition cursor-pointer"
+                            type="button"
+                            onClick={(e) =>
+                              handleCardSlide(e, car.id, carImgs.length, "prev")
+                            }
+                            className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/85 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-base cursor-pointer z-10 shadow"
+                            title="Նախորդ նկարը"
                           >
-                            Խմբագրել
+                            ‹
                           </button>
                           <button
-                            onClick={() => handleDeleteCar(car.id)}
-                            className="bg-red-50 hover:bg-red-100 text-red-600 font-medium py-1.5 rounded-lg text-xs transition cursor-pointer"
+                            type="button"
+                            onClick={(e) =>
+                              handleCardSlide(e, car.id, carImgs.length, "next")
+                            }
+                            className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/85 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-base cursor-pointer z-10 shadow"
+                            title="Հաջորդ նկարը"
                           >
-                            Ջնջել
+                            ›
                           </button>
-                        </div>
+                          <span className="absolute bottom-2.5 right-2.5 bg-black/75 text-white text-[11px] font-medium px-2 py-0.5 rounded-md z-10">
+                            {currentSlide + 1}/{carImgs.length}
+                          </span>
+                        </>
+                      )}
+
+                      {car.customs_cleared === false && (
+                        <span className="absolute bottom-2.5 left-2.5 bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded z-10">
+                          Մաքսազերծված չէ
+                        </span>
                       )}
                     </div>
+
+                    <div className="p-4 flex-1 flex flex-col justify-between">
+                      <div>
+                        <h3
+                          onClick={() => handleOpenCarDetails(car)}
+                          className="font-bold text-base text-slate-900 mb-1 hover:text-blue-600 cursor-pointer"
+                        >
+                          {car.make} {car.model}
+                        </h3>
+                        <p className="text-blue-600 font-extrabold text-xl mb-3">
+                          ${car.price.toLocaleString()}
+                        </p>
+
+                        <div className="space-y-1 text-xs text-slate-500 border-t border-slate-100 pt-3">
+                          <div className="flex justify-between">
+                            <span>Վազքը՝</span>
+                            <span className="font-medium text-slate-700">
+                              {car.mileage.toLocaleString()} կմ
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Շարժիչ / Ղեկ՝</span>
+                            <span className="font-medium text-slate-700">
+                              {car.fuel} • {car.steering || "Ձախ"}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Վայրը՝</span>
+                            <span className="font-medium text-slate-700">
+                              {car.location}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 space-y-2">
+                        <button
+                          onClick={() => handleOpenCarDetails(car)}
+                          className="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2 rounded-lg text-xs transition cursor-pointer"
+                        >
+                          Դիտել մանրամասները
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) => handleOpenSellerPage(e, car)}
+                          className="w-full bg-blue-50/80 hover:bg-blue-100 text-blue-700 font-medium py-1.5 px-2.5 rounded-lg text-xs transition cursor-pointer flex items-center justify-between gap-2"
+                        >
+                          <span className="flex items-center gap-1.5 truncate">
+                            {car.seller_avatar ? (
+                              <img
+                                src={car.seller_avatar}
+                                alt=""
+                                className="w-4 h-4 rounded-full object-cover shrink-0"
+                              />
+                            ) : (
+                              <span className="w-4 h-4 rounded-full bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center shrink-0">
+                                {getInitials(sellerName)}
+                              </span>
+                            )}
+                            <span className="truncate">{sellerName}</span>
+                          </span>
+                          <span className="shrink-0 font-semibold">
+                            ({sellerCount}) →
+                          </span>
+                        </button>
+
+                        {isOwner && (
+                          <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+                            <button
+                              onClick={() => handleOpenEditModal(car)}
+                              className="bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium py-1.5 rounded-lg text-xs transition cursor-pointer"
+                            >
+                              Խմբագրել
+                            </button>
+                            <button
+                              onClick={() => handleDeleteCar(car.id)}
+                              className="bg-red-50 hover:bg-red-100 text-red-600 font-medium py-1.5 rounded-lg text-xs transition cursor-pointer"
+                            >
+                              Ջնջել
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
+
+                  {/* 4-րդ քարտից հետո հայտարարությունների միջև բաններ */}
+                  {index === 3 && (
+                    <div className="col-span-full">
+                      {renderAdSlot(activeFeedAd, "Միջանկյալ բաններ")}
+                    </div>
+                  )}
+                </React.Fragment>
               );
             })}
           </div>
         )}
       </main>
+
+      {/* Ադմինի Գովազդների կառավարման պատուհան */}
+      {isAdsModalOpen && isAdmin && (
+        <div
+          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto"
+          onClick={() => setIsAdsModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl my-8"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-xl font-bold text-slate-900">
+                📢 Կայքի գովազդների կառավարում
+              </h3>
+              <button
+                onClick={() => setIsAdsModalOpen(false)}
+                className="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleCreateAd}
+              className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-sm mb-5"
+            >
+              <p className="font-bold text-slate-800">
+                + Ավելացնել նոր գովազդային բաններ
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Վերնագիր *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="օր.՝ ԱՊՊԱ 5 րոպեում"
+                    value={adTitle}
+                    onChange={(e) => setAdTitle(e.target.value)}
+                    className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Տեղադրման վայր
+                  </label>
+                  <select
+                    value={adPlacement}
+                    onChange={(e) =>
+                      setAdPlacement(e.target.value as "top" | "feed")
+                    }
+                    className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                  >
+                    <option value="top">Վերևի բաններ (Top)</option>
+                    <option value="feed">Հայտարարությունների միջև</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Կարճ նկարագրություն
+                </label>
+                <input
+                  type="text"
+                  placeholder="օր.՝ Անվճար առաքում Երևանում • Զանգահարեք հիմա"
+                  value={adSubtitle}
+                  onChange={(e) => setAdSubtitle(e.target.value)}
+                  className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Հղում կամ Հեռախոսահամար
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="օր.՝ +37499123456 կամ instagram.com/..."
+                    value={adLink}
+                    onChange={(e) => setAdLink(e.target.value)}
+                    className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Բանների նկար (ըստ ցանկության)
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) =>
+                      setAdImageFile(e.target.files?.[0] || null)
+                    }
+                    className="w-full border border-slate-300 bg-white rounded-lg px-2 py-1.5 text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-blue-50 file:text-blue-700"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={adSaving}
+                className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer"
+              >
+                {adSaving ? "Պահպանվում է..." : "Հրապարակել գովազդը"}
+              </button>
+            </form>
+
+            <div>
+              <h4 className="font-bold text-sm text-slate-800 mb-2">
+                Տեղադրված գովազդներ ({ads.length})
+              </h4>
+              {ads.length === 0 ? (
+                <p className="text-xs text-slate-400 py-4 text-center">
+                  Դեռ ավելացված գովազդներ չկան
+                </p>
+              ) : (
+                <div className="space-y-2 max-h-60 overflow-y-auto">
+                  {ads.map((ad) => (
+                    <div
+                      key={ad.id}
+                      className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-white text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                              ad.placement === "top"
+                                ? "bg-purple-100 text-purple-700"
+                                : "bg-blue-100 text-blue-700"
+                            }`}
+                          >
+                            {ad.placement === "top" ? "Վերև" : "Միջանկյալ"}
+                          </span>
+                          <span className="font-bold text-slate-800 truncate">
+                            {ad.title}
+                          </span>
+                        </div>
+                        {ad.link_url && (
+                          <p className="text-slate-400 truncate mt-0.5">
+                            {ad.link_url}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleAdStatus(ad)}
+                          className={`px-2.5 py-1 rounded-lg font-medium cursor-pointer ${
+                            ad.is_active
+                              ? "bg-emerald-100 text-emerald-700"
+                              : "bg-slate-100 text-slate-500"
+                          }`}
+                        >
+                          {ad.is_active ? "Ակտիվ" : "Անջատված"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAd(ad.id)}
+                          className="bg-red-50 hover:bg-red-100 text-red-600 px-2 py-1 rounded-lg font-medium cursor-pointer"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Մեքենայի մանրամասների պատուհան */}
       {selectedCar && (
@@ -1632,7 +2055,6 @@ export default function Home() {
                 ♥
               </button>
 
-              {/* Մեծացնելու (Zoom) կոճակ */}
               <button
                 type="button"
                 onClick={() => {
@@ -1848,7 +2270,6 @@ export default function Home() {
             setIsZoomed(false);
           }}
         >
-          {/* Վերևի կառավարման վահանակ */}
           <div
             className="flex items-center justify-between px-4 py-3 text-white bg-black/50 z-10"
             onClick={(e) => e.stopPropagation()}
@@ -1885,7 +2306,6 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Կենտրոնական նկար */}
           <div className="relative flex-1 flex items-center justify-center overflow-hidden p-2 sm:p-6">
             <img
               src={selectedCarImages[activeImageIndex] || selectedCarImages[0]}
@@ -1933,7 +2353,6 @@ export default function Home() {
             )}
           </div>
 
-          {/* Ներքևի հուշում */}
           <div
             className="text-center text-[11px] text-slate-400 pb-3"
             onClick={(e) => e.stopPropagation()}
