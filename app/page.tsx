@@ -295,6 +295,45 @@ export default function Home() {
   const [selectedSteering, setSelectedSteering] = useState("ALL");
   const [selectedCustoms, setSelectedCustoms] = useState("ALL");
   const [onlyElectric, setOnlyElectric] = useState(false);
+  const [usaSlideIndex, setUsaSlideIndex] = useState(0);
+
+  const usaPromoSlides = useMemo(
+    () => [
+      {
+        image:
+          "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=800&q=85",
+        label: t.usaStep1,
+      },
+      {
+        image:
+          "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=85",
+        label: t.usaStep2,
+      },
+      {
+        image:
+          "https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&w=800&q=85",
+        label: t.usaStep3,
+      },
+      {
+        image:
+          "https://images.unsplash.com/photo-1617531653332-bd46c24f2068?auto=format&fit=crop&w=800&q=85",
+        label: t.usaStep4,
+      },
+      {
+        image:
+          "https://images.unsplash.com/photo-1560179707-f14e90ef3623?auto=format&fit=crop&w=800&q=85",
+        label: t.usaStep5,
+      },
+    ],
+    [t]
+  );
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setUsaSlideIndex((prev) => (prev + 1) % 5);
+    }, 3500);
+    return () => clearInterval(timer);
+  }, []);
   const [sortBy, setSortBy] = useState("newest");
 
   // Car Details Modal, Active Gallery Slide & Fullscreen Zoom Lightbox
