@@ -294,31 +294,39 @@ export default function Home() {
   const [usaSlideIndex, setUsaSlideIndex] = useState(0);
 
   const usaPromoSlides = useMemo(
+    const usaPromoSlides = useMemo(
     () => [
       {
-        image:
-          "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=800&q=85",
+        image: "/USA-1.jpg",
         label: t.usaStep1,
       },
       {
-        image:
-          "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=85",
+        image: "/USA-2.png",
         label: t.usaStep2,
       },
       {
-        image:
-          "https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&w=800&q=85",
+        image: "/USA-3.jfif",
         label: t.usaStep3,
       },
       {
-        image:
-          "https://images.unsplash.com/photo-1617531653332-bd46c24f2068?auto=format&fit=crop&w=800&q=85",
+        image: "/USA-4.jfif",
         label: t.usaStep4,
       },
       {
-        image:
-          "https://images.unsplash.com/photo-1560179707-f14e90ef3623?auto=format&fit=crop&w=800&q=85",
+        image: "/USA-5.jpg",
         label: t.usaStep5,
+      },
+      {
+        image: "/USA-6.jfif",
+        label: t.usaStep6,
+      },
+      {
+        image: "/USA-7.jpeg",
+        label: t.usaStep7,
+      },
+      {
+        image: "/USA-8.jpg",
+        label: t.usaStep8,
       },
     ],
     [t]
@@ -326,11 +334,10 @@ export default function Home() {
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setUsaSlideIndex((prev) => (prev + 1) % 5);
+      setUsaSlideIndex((prev) => (prev + 1) % 8);
     }, 3500);
     return () => clearInterval(timer);
   }, []);
-
   const [selectedCar, setSelectedCar] = useState<Car | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
