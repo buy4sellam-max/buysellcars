@@ -2732,7 +2732,7 @@ export default function Home() {
           </div>
 
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-            <p>© {new Date().getFullYear()} BuySellCars. Բոլոր իրավունքները պաշտպանված են։</p>
+            <p>© 2026 BuySellCars. Բոլոր իրավունքները պաշտպանված են։</p>
             <p>Ավտոմեքենաների առքուվաճառք Հայաստանում</p>
           </div>
         </div>
