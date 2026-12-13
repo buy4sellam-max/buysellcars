@@ -3067,10 +3067,16 @@ export default function Home() {
                           >
                             {car.make} {car.model}
                           </h3>
-                          <p className="text-blue-600 font-extrabold text-xl mb-3">
-                            ${car.price.toLocaleString()}
-                          </p>
-
+                        <div className="flex items-center justify-between gap-2 mb-3">
+                        <p className="text-blue-600 font-extrabold text-xl">
+                          ${car.price.toLocaleString()}
+                        </p>
+                        {car.vin && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                            ✓ VIN առկա է
+                          </span>
+                        )}
+                      </div>
                           <div className="space-y-1 text-xs text-slate-500 border-t border-slate-100 pt-3">
                             <div className="flex justify-between">
                               <span>{t.mileageLabel}</span>
@@ -3868,13 +3874,41 @@ export default function Home() {
                   </span>
                 </div>
                 {selectedCar.vin && (
-                  <div className="col-span-2 border-t border-slate-200 pt-2 mt-1">
-                    <span className="text-slate-400 block text-xs">VIN</span>
-                    <span className="font-mono font-semibold text-slate-800 tracking-wider">
-                      {selectedCar.vin}
-                    </span>
-                  </div>
-                )}
+                        <div className="col-span-2 bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 mt-1.5">
+                          <div className="flex items-center justify-between gap-2 mb-1.5">
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">
+                              ✓ VIN առկա է
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(selectedCar.vin || "");
+                                alert("VIN կոդը պատճենվեց՝ " + selectedCar.vin);
+                              }}
+                              className="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 px-2 py-0.5 rounded-md cursor-pointer transition"
+                            >
+                              📋 Պատճենել
+                            </button>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono font-bold text-sm text-slate-900 tracking-wider select-all">
+                              {selectedCar.vin}
+                            </span>
+
+                            <a
+                              href={`https://bid.cars/en/search/results?search-type=typing&query=${encodeURIComponent(
+                                selectedCar.vin.trim()
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-xs transition"
+                            >
+                              🔍 Ստուգել BidCars-ում
+                            </a>
+                          </div>
+                        </div>
+                      )}
               </div>
 
               {selectedCar.description && (
