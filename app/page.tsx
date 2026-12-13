@@ -290,43 +290,41 @@ export default function Home() {
   const [onlyElectric, setOnlyElectric] = useState(false);
   const [sortBy, setSortBy] = useState("newest");
 
-  // 5-նկարանի սլայդերի հաշվիչ
   const [usaSlideIndex, setUsaSlideIndex] = useState(0);
 
   const usaPromoSlides = useMemo(
-    const usaPromoSlides = useMemo(
     () => [
       {
         image: "/USA-1.jpg",
-        label: t.usaStep1,
+        label: t.usaStep1 || "1. ԱՄՆ աճուրդում կայանված մեքենա",
       },
       {
         image: "/USA-2.png",
-        label: t.usaStep2,
+        label: t.usaStep2 || "2. Տեղափոխում պահեստ / նավահանգիստ",
       },
       {
         image: "/USA-3.jfif",
-        label: t.usaStep3,
+        label: t.usaStep3 || "3. Կոնտեյներում բարձում",
       },
       {
         image: "/USA-4.jfif",
-        label: t.usaStep4,
+        label: t.usaStep4 || "4. Նավով ծովային տեղափոխում",
       },
       {
         image: "/USA-5.jpg",
-        label: t.usaStep5,
+        label: t.usaStep5 || "5. Ժամանում և մաքսազերծում",
       },
       {
         image: "/USA-6.jfif",
-        label: t.usaStep6,
+        label: t.usaStep6 || "6. Նախապատրաստում և ստուգում",
       },
       {
         image: "/USA-7.jpeg",
-        label: t.usaStep7,
+        label: t.usaStep7 || "7. Արդեն պատրաստի մեքենան",
       },
       {
         image: "/USA-8.jpg",
-        label: t.usaStep8,
+        label: t.usaStep8 || "8. Բանալին հանձնում ենք հաճախորդին",
       },
     ],
     [t]
@@ -338,6 +336,7 @@ export default function Home() {
     }, 3500);
     return () => clearInterval(timer);
   }, []);
+
   const [selectedCar, setSelectedCar] = useState<Car | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
@@ -2323,7 +2322,7 @@ export default function Home() {
         </section>
       )}
 
-      {/* Վերևի Որոնման վահանակ + Արագ կատեգորիաներ (ձախից) և ԱՄՆ-ից պատվերի 5-նկարանի գովազդ (աջից) */}
+      {/* Վերևի Որոնման վահանակ + Արագ կատեգորիաներ (ձախից) և ԱՄՆ-ից պատվերի 8-նկարանի գովազդ (աջից) */}
       {viewMode === "all" && (
         <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-8 px-3 sm:px-6 w-full">
           <div className="max-w-[1600px] mx-auto">
@@ -2553,7 +2552,7 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* ԱՋ ՄԱՍ (4 սյունակ)՝ Պատվիրել մեքենա ԱՄՆ-ից 5-նկարանի սլայդերով */}
+              {/* ԱՋ ՄԱՍ (4 սյունակ)՝ Պատվիրել մեքենա ԱՄՆ-ից 8-նկարանի սլայդերով */}
               <div className="lg:col-span-4">
                 <div className="h-full rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-blue-800 p-5 sm:p-6 shadow-xl border border-blue-400/30 flex flex-col justify-between relative overflow-hidden">
                   <div className="relative z-10">
@@ -2589,7 +2588,7 @@ export default function Home() {
                     </ul>
                   </div>
 
-                  {/* 5 փուլերի թերթվող սլայդեր */}
+                  {/* 8 փուլերի թերթվող սլայդեր */}
                   <div className="my-4 relative rounded-xl overflow-hidden shadow-lg border border-white/20 h-40 sm:h-44 select-none group">
                     <img
                       src={usaPromoSlides[usaSlideIndex].image}
@@ -2633,7 +2632,7 @@ export default function Home() {
                             onClick={() => setUsaSlideIndex(idx)}
                             className={`h-1.5 rounded-full transition-all cursor-pointer ${
                               usaSlideIndex === idx
-                                ? "w-4 bg-amber-400"
+                                ? "w-3.5 bg-amber-400"
                                 : "w-1.5 bg-white/60 hover:bg-white"
                             }`}
                           />
