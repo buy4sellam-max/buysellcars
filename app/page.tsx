@@ -259,7 +259,7 @@ export default function Home() {
   const [viewMode, setViewMode] = useState<"all" | "my" | "favorites" | "seller">("all");
   const [selectedSeller, setSelectedSeller] = useState<SellerFilter | null>(null);
 
-  // Favorites (միայն մուտք գործած օգտատերերի համար)
+  // Favorites
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
   const [pendingFavoriteCarId, setPendingFavoriteCarId] = useState<number | null>(null);
 
@@ -428,7 +428,6 @@ export default function Home() {
     }
   };
 
-  // Բեռնում է հաշվի ընտրյալները Supabase-ից (և ավելացնում եթե մուտքից առաջ սրտիկ է սեղմել)
   const loadUserFavorites = async (
     currentUserId: string,
     carIdToAdd?: number | null
@@ -460,7 +459,6 @@ export default function Home() {
     fetchCars();
     fetchAds();
 
-    // Մաքրում ենք հին localStorage ընտրյալները, որպեսզի չգրանցվածները չունենան պահված սրտիկներ
     try {
       localStorage.removeItem("buysellcars_favorites");
     } catch {
@@ -815,7 +813,6 @@ export default function Home() {
     });
   };
 
-  // Սրտիկի սեղմում — առանց մուտքի բացում է մուտքի պատուհանը
   const toggleFavorite = async (e: React.MouseEvent, carId: number) => {
     e.stopPropagation();
 
@@ -857,7 +854,6 @@ export default function Home() {
     }
   };
 
-  // Վերևի «♥ Ընտրյալներ» կոճակի սեղմում
   const handleOpenFavoritesTab = () => {
     if (!user) {
       setSelectedCar(null);
@@ -1621,31 +1617,37 @@ export default function Home() {
 
       return (
         <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition">
-          <span className="absolute top-2 right-2 bg-black/70 text-white text-[10px] font-semibold px-2 py-0.5 rounded z-10">
+          <span className="absolute top-2.5 right-2.5 bg-black/70 text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-md z-10">
             Գովազդ
           </span>
 
           {ad.image_url ? (
             <div>
-              <div className="bg-slate-950 flex justify-center">
+              <div className="relative bg-slate-900 overflow-hidden flex justify-center items-center h-44 sm:h-56">
+                <img
+                  src={ad.image_url}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-55 scale-125 pointer-events-none"
+                />
                 {externalUrl ? (
                   <a
                     href={externalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block w-full"
+                    className="relative z-10 h-full flex items-center justify-center"
                   >
                     <img
                       src={ad.image_url}
                       alt={ad.title}
-                      className="w-full max-h-52 sm:max-h-64 object-contain mx-auto hover:opacity-95 transition"
+                      className="h-full w-auto max-w-full object-contain hover:scale-[1.02] transition"
                     />
                   </a>
                 ) : (
                   <img
                     src={ad.image_url}
                     alt={ad.title}
-                    className="w-full max-h-52 sm:max-h-64 object-contain mx-auto"
+                    className="relative z-10 h-full w-auto max-w-full object-contain"
                   />
                 )}
               </div>
@@ -2336,18 +2338,18 @@ export default function Home() {
         </section>
       )}
 
-      {/* Վերևի հորիզոնական գովազդային բաններ */}
-      <div className="max-w-4xl mx-auto px-3 sm:px-6 pt-6 w-full">
-        {renderHorizontalAdSlot(activeTopAd, "top", "Վերևի բաններ")}
-      </div>
-
-      {/* Հիմնական բովանդակություն՝ Ձախ գովազդ + Կենտրոնական հայտարարություններ + Աջ գովազդ */}
+      {/* Հիմնական բովանդակություն՝ Ձախ գովազդ + Կենտրոնական բլոկ + Աջ գովազդ */}
       <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-6 flex-1 w-full flex items-start gap-5">
-        <aside className="hidden xl:block w-56 2xl:w-64 shrink-0 sticky top-20">
+        <aside className="hidden xl:block w-60 2xl:w-72 shrink-0 sticky top-20">
           {renderSideAdSlot(activeLeftAd, "left", "Ձախ կողմի բաններ")}
         </aside>
 
         <main className="flex-1 min-w-0">
+          {/* Վերևի հորիզոնական գովազդային բաններ՝ ճիշտ հայտարարությունների լայնությամբ */}
+          <div className="mb-6">
+            {renderHorizontalAdSlot(activeTopAd, "top", "Վերևի բաններ")}
+          </div>
+
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div className="flex items-center gap-3">
               <h2 className="text-lg sm:text-xl font-bold text-slate-800">
@@ -2615,7 +2617,7 @@ export default function Home() {
           )}
         </main>
 
-        <aside className="hidden xl:block w-56 2xl:w-64 shrink-0 sticky top-20">
+        <aside className="hidden xl:block w-60 2xl:w-72 shrink-0 sticky top-20">
           {renderSideAdSlot(activeRightAd, "right", "Աջ կողմի բաններ")}
         </aside>
       </div>
