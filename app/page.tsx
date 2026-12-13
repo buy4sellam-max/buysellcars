@@ -76,7 +76,7 @@ const getCarImages = (car: Car): string[] => {
 };
 
 const normalizePhone = (phoneStr: string) =>
-  phoneStr.replace(/[\s\-()]/g, "").trim();
+  phoneStr.replace(/[^0-9+]/g, "").trim();
 
 const isSameSeller = (car: Car, seller: SellerFilter) => {
   if (seller.userId && car.user_id) {
@@ -147,6 +147,8 @@ export default function Home() {
   const [authAvatarFile, setAuthAvatarFile] = useState<File | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [verificationSentTo, setVerificationSentTo] = useState("");
+  const [resendingEmail, setResendingEmail] = useState(false);
 
   // Edit Profile Modal states
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -155,6 +157,7 @@ export default function Home() {
   const [profileAvatarUrl, setProfileAvatarUrl] = useState("");
   const [profileAvatarFile, setProfileAvatarFile] = useState<File | null>(null);
   const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState("");
 
   // Car Form states
   const [make, setMake] = useState("");
@@ -194,6 +197,30 @@ export default function Home() {
       .getPublicUrl(fileName);
 
     return publicUrlData.publicUrl;
+  };
+
+  const checkPhoneAvailable = async (
+    rawPhone: string,
+    excludeUserId?: string
+  ): Promise<boolean> => {
+    const clean = normalizePhone(rawPhone);
+    if (!clean) return false;
+
+    let query = supabase
+      .from("profiles")
+      .select("id")
+      .eq("phone_normalized", clean);
+
+    if (excludeUserId) {
+      query = query.neq("id", excludeUserId);
+    }
+
+    const { data, error } = await query.maybeSingle();
+    if (error) {
+      console.error("Phone check error:", error.message);
+      return true; // DB trigger will still enforce uniqueness
+    }
+    return !data;
   };
 
   const fetchCars = async () => {
@@ -331,19 +358,33 @@ export default function Home() {
     setProfilePhone(user.user_metadata?.phone || "");
     setProfileAvatarUrl(user.user_metadata?.avatar_url || "");
     setProfileAvatarFile(null);
+    setProfileError("");
     setIsProfileModalOpen(true);
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    setProfileError("");
+
     if (!profileName.trim()) {
-      alert("Խնդրում ենք մուտքագրել ձեր անունը");
+      setProfileError("Խնդրում ենք մուտքագրել ձեր անունը");
+      return;
+    }
+
+    const cleanPhone = normalizePhone(profilePhone);
+    if (cleanPhone.length < 8) {
+      setProfileError("Խնդրում ենք մուտքագրել ճիշտ հեռախոսահամար (օր.՝ +37499123456)");
       return;
     }
 
     setProfileSaving(true);
     try {
+      const isAvailable = await checkPhoneAvailable(profilePhone, user.id);
+      if (!isAvailable) {
+        throw new Error("Այս հեռախոսահամարով արդեն գրանցված այլ հաշիվ կա։");
+      }
+
       let finalAvatar = profileAvatarUrl;
       if (profileAvatarFile) {
         finalAvatar = await uploadSingleImage(profileAvatarFile, "avatar");
@@ -358,19 +399,26 @@ export default function Home() {
           },
         });
 
-      if (authUpdateErr) throw authUpdateErr;
+      if (authUpdateErr) {
+        if (
+          authUpdateErr.message.includes("հեռախոսահամար") ||
+          authUpdateErr.message.includes("unique")
+        ) {
+          throw new Error("Այս հեռախոսահամարով արդեն գրանցված այլ հաշիվ կա։");
+        }
+        throw authUpdateErr;
+      }
 
       if (updatedAuth.user) {
         setUser(updatedAuth.user);
       }
 
-      // Թարմացնել նաև օգտատիրոջ բոլոր հայտարարությունների անունն ու նկարը
       await supabase
         .from("cars")
         .update({
           seller_name: profileName.trim(),
           seller_avatar: finalAvatar,
-          ...(profilePhone.trim() ? { phone: profilePhone.trim() } : {}),
+          phone: profilePhone.trim(),
         })
         .eq("user_id", user.id);
 
@@ -379,7 +427,7 @@ export default function Home() {
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : "Սխալ պրոֆիլը պահպանելիս";
-      alert(msg);
+      setProfileError(msg);
     } finally {
       setProfileSaving(false);
     }
@@ -410,6 +458,11 @@ export default function Home() {
   const handleOpenAddModal = () => {
     if (!user) {
       setAuthError("");
+      setVerificationSentTo("");
+      setIsAuthModalOpen(true);
+    } else if (!user.email_confirmed_at) {
+      setVerificationSentTo(user.email || "");
+      setAuthError("");
       setIsAuthModalOpen(true);
     } else {
       resetFormFields();
@@ -432,7 +485,7 @@ export default function Home() {
     setLocation(car.location || "Երևան");
     setVin(car.vin || "");
     setDescription(car.description || "");
-    setPhone(car.phone || "");
+    setPhone(user?.user_metadata?.phone || car.phone || "");
     setExistingImages(getCarImages(car));
     setImageFiles([]);
     setIsFormModalOpen(true);
@@ -453,8 +506,17 @@ export default function Home() {
         if (!authName.trim()) {
           throw new Error("Խնդրում ենք մուտքագրել ձեր անունը");
         }
-        if (!authPhone.trim()) {
-          throw new Error("Խնդրում ենք մուտքագրել հեռախոսահամարը");
+        const cleanPhone = normalizePhone(authPhone);
+        if (cleanPhone.length < 8) {
+          throw new Error("Խնդրում ենք մուտքագրել ճիշտ հեռախոսահամար (օր.՝ +37499123456)");
+        }
+
+        // Ստուգում ենք՝ արդյոք այս հեռախոսահամարը արդեն զբաղված է
+        const isAvailable = await checkPhoneAvailable(authPhone);
+        if (!isAvailable) {
+          throw new Error(
+            "Այս հեռախոսահամարով արդեն գրանցված հաշիվ կա։ Խնդրում ենք մուտք գործել ձեր հաշիվ։"
+          );
         }
 
         let uploadedAvatarUrl = "";
@@ -466,6 +528,8 @@ export default function Home() {
           email: authEmail.trim(),
           password: authPassword,
           options: {
+            emailRedirectTo:
+              typeof window !== "undefined" ? window.location.origin : undefined,
             data: {
               full_name: authName.trim(),
               phone: authPhone.trim(),
@@ -473,9 +537,31 @@ export default function Home() {
             },
           },
         });
-        if (error) throw error;
 
-        if (data.user) {
+        if (error) {
+          if (error.message.toLowerCase().includes("already registered")) {
+            throw new Error(
+              "Այս էլ. փոստով արդեն գրանցված հաշիվ կա։ Սեղմեք «Մուտք գործել»։"
+            );
+          }
+          if (
+            error.message.includes("հեռախոսահամար") ||
+            error.message.includes("Database error")
+          ) {
+            throw new Error(
+              "Այս հեռախոսահամարով արդեն գրանցված հաշիվ կա։"
+            );
+          }
+          throw error;
+        }
+
+        // Եթե email վերիֆիկացիան միացված է (session === null), ցույց ենք տալիս հաստատման էկրանը
+        if (data.user && !data.session) {
+          setVerificationSentTo(authEmail.trim());
+          return;
+        }
+
+        if (data.user && data.session) {
           setPhone(authPhone.trim());
           setIsAuthModalOpen(false);
           resetFormFields();
@@ -487,7 +573,16 @@ export default function Home() {
           email: authEmail.trim(),
           password: authPassword,
         });
-        if (error) throw error;
+        if (error) {
+          if (error.message.toLowerCase().includes("email not confirmed")) {
+            setVerificationSentTo(authEmail.trim());
+            return;
+          }
+          if (error.message.toLowerCase().includes("invalid login")) {
+            throw new Error("Սխալ էլ. փոստ կամ գաղտնաբառ");
+          }
+          throw error;
+        }
 
         if (data.user?.user_metadata?.phone) {
           setPhone(data.user.user_metadata.phone);
@@ -500,6 +595,26 @@ export default function Home() {
       setAuthError(message);
     } finally {
       setAuthLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!verificationSentTo) return;
+    setResendingEmail(true);
+    setAuthError("");
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: verificationSentTo,
+      });
+      if (error) throw error;
+      alert("Հաստատման նամակը կրկին ուղարկվեց ձեր էլ. փոստին։");
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Չհաջողվեց կրկին ուղարկել նամակը";
+      setAuthError(msg);
+    } finally {
+      setResendingEmail(false);
     }
   };
 
@@ -738,6 +853,8 @@ export default function Home() {
         user.email?.split("@")[0] ||
         "Վաճառող";
       const currentUserAvatar = user.user_metadata?.avatar_url || "";
+      const verifiedPhone =
+        user.user_metadata?.phone || phone.trim() || "+374 99 000000";
 
       const carPayload = {
         make: exactMake,
@@ -755,7 +872,7 @@ export default function Home() {
         image_url: mainImageUrl,
         images: finalImages,
         description: description.trim(),
-        phone: phone.trim() || user.user_metadata?.phone || "+374 99 000000",
+        phone: verifiedPhone,
         seller_name: currentUserName,
         seller_avatar: currentUserAvatar,
       };
@@ -811,6 +928,7 @@ export default function Home() {
   const currentUserDisplayName =
     user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Իմ էջը";
   const currentUserAvatar = user?.user_metadata?.avatar_url || "";
+  const isUserVerified = Boolean(user?.email_confirmed_at);
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 flex flex-col">
@@ -832,7 +950,6 @@ export default function Home() {
           </button>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5">
-            {/* Ընտրյալներ կոճակ */}
             <button
               onClick={() => {
                 setSelectedSeller(null);
@@ -891,6 +1008,7 @@ export default function Home() {
                 onClick={() => {
                   setAuthMode("login");
                   setAuthError("");
+                  setVerificationSentTo("");
                   setIsAuthModalOpen(true);
                 }}
                 className="text-slate-700 hover:text-blue-600 bg-slate-100 hover:bg-slate-200 font-medium px-3 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer"
@@ -909,7 +1027,7 @@ export default function Home() {
         </div>
       </header>
 
-      {/* «Իմ էջը» բաժնի պրոֆիլի վահանակ (List.am ոճով) */}
+      {/* «Իմ էջը» բաժնի պրոֆիլի վահանակ */}
       {viewMode === "my" && user && (
         <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-8 px-3 sm:px-6 w-full">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -930,6 +1048,11 @@ export default function Home() {
                   <h1 className="text-xl sm:text-2xl font-bold">
                     {currentUserDisplayName}
                   </h1>
+                  {isUserVerified && (
+                    <span className="bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                      ✓ Հաստատված էջ
+                    </span>
+                  )}
                   <span className="bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs px-2.5 py-0.5 rounded-full">
                     {myCarsCount} հայտարարություն
                   </span>
@@ -976,6 +1099,11 @@ export default function Home() {
                   <h1 className="text-xl sm:text-2xl font-bold">
                     {selectedSeller.name || "Վաճառող"}
                   </h1>
+                  {selectedSeller.userId && (
+                    <span className="bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs px-2.5 py-0.5 rounded-full">
+                      ✓ Հաստատված վաճառող
+                    </span>
+                  )}
                   <span className="bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs px-2.5 py-0.5 rounded-full">
                     {filteredCars.length} հայտարարություն
                   </span>
@@ -1294,7 +1422,6 @@ export default function Home() {
                       className="w-full h-full object-cover"
                     />
 
-                    {/* Սրտիկ կոճակ */}
                     <button
                       type="button"
                       onClick={(e) => toggleFavorite(e, car.id)}
@@ -1314,7 +1441,6 @@ export default function Home() {
                       {car.year} թ.
                     </span>
 
-                    {/* Քարտի վրայի սլաքներ */}
                     {carImgs.length > 1 && (
                       <>
                         <button
@@ -1392,7 +1518,6 @@ export default function Home() {
                         Դիտել մանրամասները
                       </button>
 
-                      {/* Վաճառողի ավատարով և անունով կոճակ */}
                       <button
                         type="button"
                         onClick={(e) => handleOpenSellerPage(e, car)}
@@ -1550,7 +1675,6 @@ export default function Home() {
                 </span>
               </div>
 
-              {/* Վաճառողի բլոկ՝ իրական անունով և նկարով */}
               <div className="flex items-center justify-between bg-blue-50 border border-blue-200 rounded-xl p-3 mb-4 gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {selectedCar.seller_avatar ? (
@@ -1688,6 +1812,12 @@ export default function Home() {
               </button>
             </div>
 
+            {profileError && (
+              <div className="bg-red-50 border border-red-200 text-red-600 text-xs p-3 rounded-lg mb-4">
+                {profileError}
+              </div>
+            )}
+
             <form onSubmit={handleSaveProfile} className="space-y-4 text-sm">
               <div className="flex items-center gap-4">
                 {profileAvatarFile ? (
@@ -1725,7 +1855,7 @@ export default function Home() {
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Ձեր անունը (երևալու է հայտարարություններում) *
+                  Ձեր անունը *
                 </label>
                 <input
                   type="text"
@@ -1739,7 +1869,7 @@ export default function Home() {
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Հեռախոսահամար *
+                  Հեռախոսահամար (1 համար = 1 հաշիվ) *
                 </label>
                 <input
                   type="tel"
@@ -1763,7 +1893,7 @@ export default function Home() {
         </div>
       )}
 
-      {/* Գրանցման / Մուտքի պատուհան */}
+      {/* Գրանցման / Մուտքի / Վերիֆիկացիայի պատուհան */}
       {isAuthModalOpen && (
         <div
           className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto"
@@ -1775,7 +1905,9 @@ export default function Home() {
           >
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold text-slate-900">
-                {authMode === "register"
+                {verificationSentTo
+                  ? "Հաստատեք ձեր էլ. փոստը"
+                  : authMode === "register"
                   ? "Գրանցում հայտարարության համար"
                   : "Մուտք համակարգ"}
               </h3>
@@ -1787,140 +1919,190 @@ export default function Home() {
               </button>
             </div>
 
-            <p className="text-xs text-slate-500 mb-4">
-              {authMode === "register"
-                ? "Լրացրեք ձեր անունը, էլ. փոստը, հեռախոսահամարը և ըստ ցանկության տեղադրեք պրոֆիլի նկար։"
-                : "Մուտք գործեք ձեր էլ. փոստով և գաղտնաբառով։"}
-            </p>
+            {verificationSentTo ? (
+              <div className="text-center py-4 space-y-4">
+                <div className="w-16 h-16 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-3xl mx-auto">
+                  ✉️
+                </div>
+                <p className="text-sm text-slate-700 leading-relaxed">
+                  Մենք հաստատման հղում ենք ուղարկել{" "}
+                  <strong className="text-slate-900">
+                    {verificationSentTo}
+                  </strong>{" "}
+                  հասցեին։
+                </p>
+                <p className="text-xs text-slate-500">
+                  Բացեք նամակը (ստուգեք նաև Spam բաժինը), սեղմեք հաստատման
+                  հղման վրա, որից հետո կարող եք տեղադրել հայտարարություն։
+                </p>
 
-            {authError && (
-              <div className="bg-red-50 border border-red-200 text-red-600 text-xs p-3 rounded-lg mb-4">
-                {authError}
+                {authError && (
+                  <div className="bg-red-50 border border-red-200 text-red-600 text-xs p-3 rounded-lg">
+                    {authError}
+                  </div>
+                )}
+
+                <div className="flex flex-col gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={resendingEmail}
+                    className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer"
+                  >
+                    {resendingEmail
+                      ? "Ուղարկվում է..."
+                      : "Կրկին ուղարկել հաստատման նամակը"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVerificationSentTo("");
+                      setAuthMode("login");
+                    }}
+                    className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2 rounded-xl text-xs transition cursor-pointer"
+                  >
+                    Արդեն հաստատել եմ՝ Մուտք գործել
+                  </button>
+                </div>
               </div>
-            )}
+            ) : (
+              <>
+                <p className="text-xs text-slate-500 mb-4">
+                  {authMode === "register"
+                    ? "Յուրաքանչյուր էլ. փոստով և հեռախոսահամարով կարելի է բացել միայն մեկ հաշիվ։"
+                    : "Մուտք գործեք ձեր էլ. փոստով և գաղտնաբառով։"}
+                </p>
 
-            <form onSubmit={handleAuthSubmit} className="space-y-3.5 text-sm">
-              {authMode === "register" && (
-                <>
+                {authError && (
+                  <div className="bg-red-50 border border-red-200 text-red-600 text-xs p-3 rounded-lg mb-4">
+                    {authError}
+                  </div>
+                )}
+
+                <form onSubmit={handleAuthSubmit} className="space-y-3.5 text-sm">
+                  {authMode === "register" && (
+                    <>
+                      <div>
+                        <label className="block font-medium text-slate-700 mb-1">
+                          Ձեր անունը *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="օր.՝ Արամ Սարգսյան"
+                          value={authName}
+                          onChange={(e) => setAuthName(e.target.value)}
+                          className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-medium text-slate-700 mb-1">
+                          Պրոֆիլի նկար (ըստ ցանկության)
+                        </label>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) =>
+                            setAuthAvatarFile(e.target.files?.[0] || null)
+                          }
+                          className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs file:mr-2 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-blue-50 file:text-blue-700 file:font-medium hover:file:bg-blue-100"
+                        />
+                      </div>
+                    </>
+                  )}
+
                   <div>
                     <label className="block font-medium text-slate-700 mb-1">
-                      Ձեր անունը *
+                      Էլ. փոստ (Email) *
                     </label>
                     <input
-                      type="text"
+                      type="email"
                       required
-                      placeholder="օր.՝ Արամ Սարգսյան"
-                      value={authName}
-                      onChange={(e) => setAuthName(e.target.value)}
+                      placeholder="example@mail.com"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
                       className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
                     />
                   </div>
 
+                  {authMode === "register" && (
+                    <div>
+                      <label className="block font-medium text-slate-700 mb-1">
+                        Հեռախոսահամար (1 համար = 1 հաշիվ) *
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        placeholder="+374 99 123456"
+                        value={authPhone}
+                        onChange={(e) => setAuthPhone(e.target.value)}
+                        className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                      />
+                    </div>
+                  )}
+
                   <div>
                     <label className="block font-medium text-slate-700 mb-1">
-                      Պրոֆիլի նկար (ըստ ցանկության)
+                      Գաղտնաբառ (առնվազն 6 նիշ) *
                     </label>
                     <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) =>
-                        setAuthAvatarFile(e.target.files?.[0] || null)
-                      }
-                      className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs file:mr-2 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-blue-50 file:text-blue-700 file:font-medium hover:file:bg-blue-100"
+                      type="password"
+                      required
+                      minLength={6}
+                      placeholder="••••••••"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
                     />
                   </div>
-                </>
-              )}
 
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">
-                  Էլ. փոստ (Email) *
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="example@mail.com"
-                  value={authEmail}
-                  onChange={(e) => setAuthEmail(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
-                />
-              </div>
+                  <button
+                    type="submit"
+                    disabled={authLoading}
+                    className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer mt-2"
+                  >
+                    {authLoading
+                      ? "Ստուգվում է..."
+                      : authMode === "register"
+                      ? "Գրանցվել և ստանալ հաստատում"
+                      : "Մուտք գործել"}
+                  </button>
+                </form>
 
-              {authMode === "register" && (
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">
-                    Հեռախոսահամար *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="+374 99 123456"
-                    value={authPhone}
-                    onChange={(e) => setAuthPhone(e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
-                  />
+                <div className="mt-4 text-center text-xs text-slate-600">
+                  {authMode === "register" ? (
+                    <>
+                      Արդեն ունե՞ք հաշիվ։{" "}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthMode("login");
+                          setAuthError("");
+                        }}
+                        className="text-blue-600 font-semibold hover:underline cursor-pointer"
+                      >
+                        Մուտք գործել
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      Դեռ գրանցվա՞ծ չեք։{" "}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthMode("register");
+                          setAuthError("");
+                        }}
+                        className="text-blue-600 font-semibold hover:underline cursor-pointer"
+                      >
+                        Գրանցվել
+                      </button>
+                    </>
+                  )}
                 </div>
-              )}
-
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">
-                  Գաղտնաբառ (առնվազն 6 նիշ) *
-                </label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  placeholder="••••••••"
-                  value={authPassword}
-                  onChange={(e) => setAuthPassword(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={authLoading}
-                className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer mt-2"
-              >
-                {authLoading
-                  ? "Խնդրում ենք սպասել..."
-                  : authMode === "register"
-                  ? "Գրանցվել և շարունակել"
-                  : "Մուտք գործել"}
-              </button>
-            </form>
-
-            <div className="mt-4 text-center text-xs text-slate-600">
-              {authMode === "register" ? (
-                <>
-                  Արդեն ունե՞ք հաշիվ։{" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode("login");
-                      setAuthError("");
-                    }}
-                    className="text-blue-600 font-semibold hover:underline cursor-pointer"
-                  >
-                    Մուտք գործել
-                  </button>
-                </>
-              ) : (
-                <>
-                  Դեռ գրանցվա՞ծ չեք։{" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode("register");
-                      setAuthError("");
-                    }}
-                    className="text-blue-600 font-semibold hover:underline cursor-pointer"
-                  >
-                    Գրանցվել
-                  </button>
-                </>
-              )}
-            </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -2224,20 +2406,20 @@ export default function Home() {
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Հեռախոսահամար *
+                    Հաստատված համար *
                   </label>
                   <input
                     type="tel"
                     required
-                    placeholder="+374 99 123456"
-                    value={phone}
+                    readOnly={Boolean(user?.user_metadata?.phone)}
+                    value={user?.user_metadata?.phone || phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                    className="w-full border border-slate-300 bg-slate-100 text-slate-700 rounded-lg px-3 py-2 focus:outline-none"
+                    title="Համարը կարող եք փոխել միայն Պրոֆիլի կարգավորումներից"
                   />
                 </div>
               </div>
 
-              {/* Բազմակի լուսանկարների վերբեռնում */}
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
                   Լուսանկարներ (կարող եք ընտրել մի քանիսը միասին)
