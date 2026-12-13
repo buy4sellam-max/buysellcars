@@ -127,9 +127,12 @@ export default function Home() {
   const [selectedCustoms, setSelectedCustoms] = useState("Բոլորը");
   const [sortBy, setSortBy] = useState("newest");
 
-  // Car Details Modal & Active Gallery Slide
+  // Car Details Modal, Active Gallery Slide & Fullscreen Zoom Lightbox
   const [selectedCar, setSelectedCar] = useState<Car | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
 
   // Add / Edit Car Modal states
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
@@ -218,7 +221,7 @@ export default function Home() {
     const { data, error } = await query.maybeSingle();
     if (error) {
       console.error("Phone check error:", error.message);
-      return true; // DB trigger will still enforce uniqueness
+      return true;
     }
     return !data;
   };
@@ -271,21 +274,28 @@ export default function Home() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Keyboard ArrowLeft / ArrowRight / Escape support
+  // Keyboard ArrowLeft / ArrowRight / Escape support (works for both Modal and Fullscreen Lightbox)
   useEffect(() => {
     if (!selectedCar) return;
     const imagesList = getCarImages(selectedCar);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setSelectedCar(null);
+        if (isLightboxOpen) {
+          setIsLightboxOpen(false);
+          setIsZoomed(false);
+        } else {
+          setSelectedCar(null);
+        }
       } else if (e.key === "ArrowLeft" && imagesList.length > 1) {
         e.preventDefault();
+        setIsZoomed(false);
         setActiveImageIndex((prev) =>
           prev === 0 ? imagesList.length - 1 : prev - 1
         );
       } else if (e.key === "ArrowRight" && imagesList.length > 1) {
         e.preventDefault();
+        setIsZoomed(false);
         setActiveImageIndex((prev) =>
           prev === imagesList.length - 1 ? 0 : prev + 1
         );
@@ -294,7 +304,7 @@ export default function Home() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectedCar]);
+  }, [selectedCar, isLightboxOpen]);
 
   const handleCardSlide = (
     e: React.MouseEvent,
@@ -348,6 +358,7 @@ export default function Home() {
       avatar: car.seller_avatar || "",
     });
     setSelectedCar(null);
+    setIsLightboxOpen(false);
     setViewMode("seller");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -494,6 +505,29 @@ export default function Home() {
   const handleOpenCarDetails = (car: Car) => {
     setSelectedCar(car);
     setActiveImageIndex(cardImageIndexes[car.id] || 0);
+    setIsLightboxOpen(false);
+    setIsZoomed(false);
+  };
+
+  const handleLightboxImageClick = (e: React.MouseEvent<HTMLImageElement>) => {
+    e.stopPropagation();
+    if (isZoomed) {
+      setIsZoomed(false);
+    } else {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      setZoomOrigin({ x, y });
+      setIsZoomed(true);
+    }
+  };
+
+  const handleLightboxMouseMove = (e: React.MouseEvent<HTMLImageElement>) => {
+    if (!isZoomed) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    setZoomOrigin({ x, y });
   };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -511,7 +545,6 @@ export default function Home() {
           throw new Error("Խնդրում ենք մուտքագրել ճիշտ հեռախոսահամար (օր.՝ +37499123456)");
         }
 
-        // Ստուգում ենք՝ արդյոք այս հեռախոսահամարը արդեն զբաղված է
         const isAvailable = await checkPhoneAvailable(authPhone);
         if (!isAvailable) {
           throw new Error(
@@ -555,7 +588,6 @@ export default function Home() {
           throw error;
         }
 
-        // Եթե email վերիֆիկացիան միացված է (session === null), ցույց ենք տալիս հաստատման էկրանը
         if (data.user && !data.session) {
           setVerificationSentTo(authEmail.trim());
           return;
@@ -1152,7 +1184,6 @@ export default function Home() {
               Գտիր քո մեքենան ըստ մակնիշի, մոդելի, գնի և տեխնիկական տվյալների
             </p>
 
-            {/* List.am ոճի ֆիլտրերի վահանակ */}
             <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xl text-left">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
                 <div>
@@ -1577,11 +1608,16 @@ export default function Home() {
             className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-8"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative h-64 sm:h-72 bg-slate-900 select-none">
+            <div className="relative h-64 sm:h-72 bg-slate-900 select-none group">
               <img
                 src={selectedCarImages[activeImageIndex] || selectedCarImages[0]}
                 alt={`${selectedCar.make} ${selectedCar.model}`}
-                className="w-full h-full object-cover"
+                onClick={() => {
+                  setIsZoomed(false);
+                  setIsLightboxOpen(true);
+                }}
+                className="w-full h-full object-cover cursor-zoom-in"
+                title="Սեղմեք՝ նկարը մեծացնելու համար"
               />
 
               <button
@@ -1594,6 +1630,19 @@ export default function Home() {
                 }`}
               >
                 ♥
+              </button>
+
+              {/* Մեծացնելու (Zoom) կոճակ */}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsZoomed(false);
+                  setIsLightboxOpen(true);
+                }}
+                className="absolute bottom-3 left-3 bg-black/70 hover:bg-black/90 text-white text-xs font-medium px-3 py-1.5 rounded-full flex items-center gap-1.5 cursor-pointer shadow z-10 transition"
+                title="Բացել ամբողջ էկրանով"
+              >
+                <span>🔍 Մեծացնել</span>
               </button>
 
               <button
@@ -1786,6 +1835,110 @@ export default function Home() {
                 )}
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Ամբողջ էկրանով Zoom Lightbox */}
+      {selectedCar && isLightboxOpen && (
+        <div
+          className="fixed inset-0 bg-black/95 z-[60] flex flex-col justify-between select-none"
+          onClick={() => {
+            setIsLightboxOpen(false);
+            setIsZoomed(false);
+          }}
+        >
+          {/* Վերևի կառավարման վահանակ */}
+          <div
+            className="flex items-center justify-between px-4 py-3 text-white bg-black/50 z-10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-xs sm:text-sm font-medium">
+              {selectedCar.make} {selectedCar.model} •{" "}
+              <span className="text-slate-300">
+                {activeImageIndex + 1} / {selectedCarImages.length}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setZoomOrigin({ x: 50, y: 50 });
+                  setIsZoomed((prev) => !prev);
+                }}
+                className="bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg transition cursor-pointer"
+              >
+                {isZoomed ? "🔍− Փոքրացնել" : "🔍+ Մոտեցնել (2.2x)"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsLightboxOpen(false);
+                  setIsZoomed(false);
+                }}
+                className="bg-white/15 hover:bg-red-600 text-white w-9 h-9 rounded-lg font-bold flex items-center justify-center transition cursor-pointer"
+                title="Փակել (Esc)"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          {/* Կենտրոնական նկար */}
+          <div className="relative flex-1 flex items-center justify-center overflow-hidden p-2 sm:p-6">
+            <img
+              src={selectedCarImages[activeImageIndex] || selectedCarImages[0]}
+              alt={`${selectedCar.make} ${selectedCar.model}`}
+              onClick={handleLightboxImageClick}
+              onMouseMove={handleLightboxMouseMove}
+              style={{
+                transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                transform: isZoomed ? "scale(2.2)" : "scale(1)",
+              }}
+              className={`max-h-[82vh] max-w-[94vw] object-contain transition-transform duration-150 ${
+                isZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
+              }`}
+            />
+
+            {selectedCarImages.length > 1 && !isZoomed && (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveImageIndex((prev) =>
+                      prev === 0 ? selectedCarImages.length - 1 : prev - 1
+                    );
+                  }}
+                  className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 bg-white/15 hover:bg-white/30 text-white w-11 h-11 rounded-full flex items-center justify-center font-bold text-2xl cursor-pointer transition"
+                  title="Նախորդ նկարը (←)"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveImageIndex((prev) =>
+                      prev === selectedCarImages.length - 1 ? 0 : prev + 1
+                    );
+                  }}
+                  className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 bg-white/15 hover:bg-white/30 text-white w-11 h-11 rounded-full flex items-center justify-center font-bold text-2xl cursor-pointer transition"
+                  title="Հաջորդ նկարը (→)"
+                >
+                  ›
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Ներքևի հուշում */}
+          <div
+            className="text-center text-[11px] text-slate-400 pb-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            Սեղմեք նկարի վրա՝ մոտեցնելու կամ հեռացնելու համար
           </div>
         </div>
       )}
@@ -2141,7 +2294,6 @@ export default function Home() {
 
             <form onSubmit={handleSaveCar} className="space-y-3.5 text-sm">
               <div className="grid grid-cols-2 gap-3">
-                {/* Մակնիշ */}
                 <div
                   className="relative"
                   onClick={(e) => e.stopPropagation()}
@@ -2197,7 +2349,6 @@ export default function Home() {
                   )}
                 </div>
 
-                {/* Մոդել */}
                 <div
                   className="relative"
                   onClick={(e) => e.stopPropagation()}
