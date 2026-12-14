@@ -3223,17 +3223,6 @@ setSubmitting(true);
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div className="flex items-center gap-3">
-              <h2 className="text-lg sm:text-xl font-bold text-slate-800">
-                {viewMode === "my"
-                  ? `${t.myListingsTitle} (${filteredCars.length})`
-                  : viewMode === "favorites"
-                  ? `${t.favListingsTitle} (${filteredCars.length})`
-                  : viewMode === "seller"
-                  ? `${t.sellerListingsTitle} (${filteredCars.length})`
-                  : onlyMoto
-                  ? `${t.catMotoTitle} (${filteredCars.length})`
-                  : `${t.listingsTitle} (${filteredCars.length})`}
-              </h2>
               {viewMode !== "all" && (
                 <button
                   onClick={() => {
