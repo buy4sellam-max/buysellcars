@@ -2814,10 +2814,11 @@ const handleOpenAddModal = () => {
 
       {/* Վերևի Որոնման վահանակ + 3 Կատեգորիաներ (ձախից) և ԱՄՆ-ից պատվերի 8-նկարանի սլայդեր (աջից) */}
       {viewMode === "all" && (
-        <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-8 px-3 sm:px-6 w-full">
-          <div className="max-w-[1600px] mx-auto">
-            <div className="text-center lg:text-left mb-6">
-                    <div>
+       <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-6 px-3 sm:px-6">
+      <div className="max-w-[1600px] mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <div className="lg:col-span-8 flex flex-col gap-4">
+            <div className="bg-white rounded-2xl p-4 shadow-lg text-slate-900">
                       <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
                         {t.yearToLabel}
                       </label>
@@ -3007,8 +3008,8 @@ const handleOpenAddModal = () => {
                       </p>
                     </div>
                   </button>
+                 </div>
                 </div>
-
               {/* ԱՋ ՄԱՍ (4 սյունակ)՝ Պատվիրել մեքենա ԱՄՆ-ից սլայդերով */}
               <div className="lg:col-span-4">
                 <div className="h-full rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-blue-800 p-5 sm:p-6 shadow-xl border border-blue-400/30 flex flex-col justify-between relative overflow-hidden">
