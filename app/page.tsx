@@ -4843,32 +4843,30 @@ setSubmitting(true);
       {/* Նոր հայտարարության կամ Խմբագրման պատուհան (Ավտո + Մոտոցիկլ + Ազատ մուտքագրում) */}
       {isFormModalOpen && (
         <div
-          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto"
-          onClick={() => {
-            setShowMakeDropdown(false);
-            setShowModelDropdown(false);
-            setIsFormModalOpen(false);
-          }}
-        >
-          <div
-            className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl my-8"
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowMakeDropdown(false);
-              setShowModelDropdown(false);
-            }}
+      className="fixed inset-0 z-50 bg-black/60 overflow-y-auto p-4 sm:p-6 flex justify-center items-start"
+      onClick={() => setIsFormModalOpen(false)}
+    >
+      <div
+        className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl my-auto relative"
+        onClick={(e) => {
+          e.stopPropagation();
+          setShowMakeDropdown(false);
+          setShowModelDropdown(false);
+        }}
+      >
+           <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+          <h3 className="text-xl font-bold text-slate-900">
+            {editingCar ? t.editBtn : t.addBtn}
+          </h3>
+          <button
+            type="button"
+            onClick={() => setIsFormModalOpen(false)}
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 font-bold text-lg cursor-pointer transition"
+            aria-label="Close"
           >
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xl font-bold text-slate-900">
-                {editingCar ? t.editBtn : t.addBtn}
-              </h3>
-              <button
-                onClick={() => setIsFormModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
+            ✕
+          </button>
+        </div>
 
             <form onSubmit={handleSaveCar} className="space-y-3.5 text-sm">
               {/* Տրանսպորտի տեսակի ընտրություն՝ Ավտոմեքենա թե Մոտոցիկլ */}
