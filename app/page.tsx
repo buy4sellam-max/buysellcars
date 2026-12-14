@@ -338,7 +338,7 @@ export default function Home() {
   const [topupSubmitting, setTopupSubmitting] = useState(false);
   const [topModalCar, setTopModalCar] = useState<Car | null>(null);
   const [buyingTop, setBuyingTop] = useState(false);
-
+const fileInputRef = useRef<HTMLInputElement | null>(null);
   // Բեռնում ենք օգտատիրոջ բալանսը, free_tops_left-ը և TOP սակագները
   const fetchWalletAndPackages = async (uid: string) => {
     const { data: wData } = await supabase
@@ -1996,7 +1996,14 @@ const handleOpenAddModal = () => {
     }
 
     if (!price) return;
+if (!price) return;
 
+if (!description.trim()) {
+  alert("Խնդրում ենք լրացնել նկարագրությունը։");
+  return;
+}
+
+setSubmitting(true);
     setSubmitting(true);
 
     try {
@@ -5535,41 +5542,48 @@ const handleOpenAddModal = () => {
                   </div>
                 )}
 
-                <label className="flex flex-col items-center justify-center w-full py-3 px-4 border-2 border-dashed border-blue-300 hover:border-blue-500 bg-blue-50/50 hover:bg-blue-50 rounded-xl cursor-pointer transition">
-                  <span className="text-xs sm:text-sm font-semibold text-blue-700">
-                    + Ավելացնել նկարներ
-                  </span>
-                  <span className="text-[11px] text-slate-500 mt-0.5">
-                    Կարող եք ընտրել մի քանի նկար միասին կամ ավելացնել մաս-մաս
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={(e) => {
-                      const picked = Array.from(e.target.files || []);
-                      if (picked.length > 0) {
-                        setImageFiles((prev) => [...prev, ...picked]);
-                      }
-                      e.target.value = "";
-                    }}
-                    className="hidden"
-                  />
-                </label>
-              </div>
+ <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={(e) => {
+                const picked = Array.from(e.target.files || []);
+                if (picked.length > 0) {
+                  setImageFiles((prev) => [...prev, ...picked]);
+                }
+                e.target.value = "";
+              }}
+              className="hidden"
+            />
 
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">
-                  Նկարագրություն
-                </label>
-                <textarea
-                  rows={3}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
-                />
-              </div>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex flex-col items-center justify-center w-full py-3.5 px-4 border-2 border-dashed border-blue-400 hover:border-blue-600 bg-blue-50/60 hover:bg-blue-100/70 active:scale-[0.99] rounded-xl cursor-pointer transition"
+            >
+              <span className="text-xs sm:text-sm font-semibold text-blue-700">
+                + Ավելացնել նկարներ
+              </span>
+              <span className="text-[11px] text-slate-500 mt-0.5">
+                Կարող եք ընտրել մի քանի նկար միասին կամ ավելացնել մաս-մաս
+              </span>
+            </button>
+          </div>
 
+          <div>
+            <label className="block font-medium text-slate-700 mb-1">
+              Նկարագրություն *
+            </label>
+            <textarea
+              rows={3}
+              required
+              placeholder="Նկարագրեք մեքենայի վիճակը, առանձնահատկությունները..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+            />
+          </div>
  <button
             type="submit"
             disabled={submitting}
