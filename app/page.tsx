@@ -14,9 +14,13 @@ interface Car {
   year: number;
   price: number;
   mileage: number;
+  mileage_unit?: "կմ" | "մղոն";
   fuel: string;
   engine_volume?: string;
   color?: string;
+  interior_color?: string;
+  headlights?: string;
+  wheels?: string;
   exchange?: boolean;
   transmission: string;
   location: string;
@@ -33,7 +37,9 @@ interface Car {
   customs_cleared?: boolean;
   seller_name?: string;
   seller_avatar?: string;
-top_until?: string | null;}
+  is_top?: boolean;
+  top_until?: string | null;
+}
 
 type AdPlacement = "top" | "feed" | "left" | "right";
 
@@ -84,6 +90,42 @@ interface SellerFilter {
 const ADMIN_EMAIL = "buy4sell.am@gmail.com";
 const ADMIN_PHONE = "+37433412444";
 const ADMIN_PHONE_DISPLAY = "+37433412444";
+
+const ENGINE_VOLUMES = [
+  "0.8", "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9",
+  "2.0", "2.2", "2.3", "2.4", "2.5", "2.7", "2.8", "3.0", "3.2", "3.3", "3.5",
+  "3.6", "3.7", "3.8", "4.0", "4.2", "4.4", "4.5", "4.6", "4.7", "4.8", "5.0",
+  "5.2", "5.4", "5.5", "5.7", "6.0", "6.2", "6.3", "6.5", "Էլեկտրական"
+];
+
+const EXTERIOR_COLORS = [
+  "Սև",
+  "Սպիտակ",
+  "Արծաթագույն",
+  "Մոխրագույն",
+  "Կարմիր",
+  "Կապույտ",
+  "Երկնագույն",
+  "Կանաչ",
+  "Դեղին",
+  "Շագանակագույն",
+  "Ոսկեգույն",
+  "Նարնջագույն",
+  "Մանուշակագույն",
+];
+
+const INTERIOR_COLORS = [
+  "Սև",
+  "Բեժ",
+  "Սպիտակ",
+  "Մոխրագույն",
+  "Շագանակագույն",
+  "Կարմիր",
+];
+
+const HEADLIGHT_TYPES = ["LED", "Քսենոն", "Հալոգեն", "Լազերային"];
+
+const WHEEL_SIZES = ["R14", "R15", "R16", "R17", "R18", "R19", "R20", "R21", "R22"];
 
 const CAR_MODELS_BY_MAKE: Record<string, string[]> = {
   Toyota: ["Camry", "Corolla", "RAV4", "Prius", "Land Cruiser", "Prado", "Highlander", "C-HR", "Avalon", "Yaris", "Sienna", "Tacoma", "Tundra", "4Runner", "Venza", "Sequoia", "bZ4X"],
@@ -285,123 +327,175 @@ export default function Home() {
   const [lang, setLang] = useState<Language>("hy");
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
   const t = TRANSLATIONS[lang];
+
   // === ԴՐԱՄԱՊԱՆԱԿ (WALLET) ԵՎ TOP ՓԱԹԵԹՆԵՐ ===
-const [walletUser, setWalletUser] = useState<{ id: string; email?: string } | null>(null);
-const [walletBalance, setWalletBalance] = useState<number>(0);
-const [topPackages, setTopPackages] = useState<{ id: number; days: number; price: number }[]>([]);
-const [isTopupModalOpen, setIsTopupModalOpen] = useState(false);
-const [topupAmount, setTopupAmount] = useState<number>(1500);
-const [topupSubmitting, setTopupSubmitting] = useState(false);
-const [topModalCar, setTopModalCar] = useState<Car | null>(null);
-const [buyingTop, setBuyingTop] = useState(false);
+  const [walletUser, setWalletUser] = useState<{ id: string; email?: string } | null>(null);
+  const [walletBalance, setWalletBalance] = useState<number>(0);
+  const [freeTopsLeft, setFreeTopsLeft] = useState<number>(0);
+  const [topPackages, setTopPackages] = useState<{ id: number; days: number; price: number }[]>([]);
+  const [isTopupModalOpen, setIsTopupModalOpen] = useState(false);
+  const [topupAmount, setTopupAmount] = useState<number>(1500);
+  const [topupSubmitting, setTopupSubmitting] = useState(false);
+  const [topModalCar, setTopModalCar] = useState<Car | null>(null);
+  const [buyingTop, setBuyingTop] = useState(false);
 
-// Բեռնում ենք օգտատիրոջ բալանսը և TOP սակագները
-const fetchWalletAndPackages = async (uid: string) => {
-const { data: wData } = await supabase
-.from("wallets")
-.select("balance")
-.eq("user_id", uid)
-.maybeSingle();
+  // Բեռնում ենք օգտատիրոջ բալանսը, free_tops_left-ը և TOP սակագները
+  const fetchWalletAndPackages = async (uid: string) => {
+    const { data: wData } = await supabase
+      .from("wallets")
+      .select("balance")
+      .eq("user_id", uid)
+      .maybeSingle();
 
-if (wData) {
-  setWalletBalance(wData.balance);
-} else {
-  await supabase.from("wallets").insert([{ user_id: uid, balance: 0 }]);
-  setWalletBalance(0);
-}
+    if (wData) {
+      setWalletBalance(wData.balance);
+    } else {
+      await supabase.from("wallets").insert([{ user_id: uid, balance: 0 }]);
+      setWalletBalance(0);
+    }
 
-const { data: pkgData } = await supabase
-  .from("top_packages")
-  .select("id, days, price")
-  .eq("is_active", true)
-  .order("sort_order", { ascending: true });
+    const { data: profileData } = await supabase
+      .from("profiles")
+      .select("free_tops_left")
+      .eq("id", uid)
+      .maybeSingle();
 
-if (pkgData) setTopPackages(pkgData);
-};
+    setFreeTopsLeft(profileData?.free_tops_left ?? 0);
 
-useEffect(() => {
-supabase.auth.getUser().then(({ data }) => {
-if (data?.user) {
-setWalletUser({ id: data.user.id, email: data.user.email });
-fetchWalletAndPackages(data.user.id);
-}
-});
-const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-if (session?.user) {
-setWalletUser({ id: session.user.id, email: session.user.email });
-fetchWalletAndPackages(session.user.id);
-} else {
-setWalletUser(null);
-setWalletBalance(0);
-}
-});
-return () => authListener.subscription.unsubscribe();
-}, []);
+    const { data: pkgData } = await supabase
+      .from("top_packages")
+      .select("id, days, price")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true });
 
-// Telcell-ով լիցքավորման հայտի ուղարկում
-const handleSubmitTopup = async () => {
-if (!walletUser || topupAmount < 500) return;
-setTopupSubmitting(true);
-const { error } = await supabase.from("topup_requests").insert([
-{
-user_id: walletUser.id,
-user_email: walletUser.email || "",
-amount: topupAmount,
-method: "Telcell Wallet",
-status: "pending",
-},
-]);
-setTopupSubmitting(false);
-if (error) {
-alert("Սխալ՝ " + error.message);
-} else {
-alert("Հայտն ուղարկված է։ Telcell փոխանցումը ստուգելուց հետո ձեր բալանսը կլիցքավորվի։");
-setIsTopupModalOpen(false);
-}
-};
+    if (pkgData) setTopPackages(pkgData);
+  };
 
-// TOP փաթեթի գնում բալանսից
-const handleBuyTopPackage = async (pkg: { id: number; days: number; price: number }) => {
-if (!walletUser || !topModalCar) return;
-if (walletBalance < pkg.price) {
-setTopModalCar(null);
-setTopupAmount(pkg.price);
-setIsTopupModalOpen(true);
-return;
-}
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data?.user) {
+        setWalletUser({ id: data.user.id, email: data.user.email });
+        fetchWalletAndPackages(data.user.id);
+      }
+    });
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        setWalletUser({ id: session.user.id, email: session.user.email });
+        fetchWalletAndPackages(session.user.id);
+      } else {
+        setWalletUser(null);
+        setWalletBalance(0);
+        setFreeTopsLeft(0);
+      }
+    });
+    return () => authListener.subscription.unsubscribe();
+  }, []);
 
-setBuyingTop(true);
-const newBalance = walletBalance - pkg.price;
-const topUntilDate = new Date(Date.now() + pkg.days * 24 * 60 * 60 * 1000).toISOString();
+  // Telcell-ով լիցքավորման հայտի ուղարկում
+  const handleSubmitTopup = async () => {
+    if (!walletUser || topupAmount < 500) return;
+    setTopupSubmitting(true);
+    const { error } = await supabase.from("topup_requests").insert([
+      {
+        user_id: walletUser.id,
+        user_email: walletUser.email || "",
+        amount: topupAmount,
+        method: "Telcell Wallet",
+        status: "pending",
+      },
+    ]);
+    setTopupSubmitting(false);
+    if (error) {
+      alert("Սխալ՝ " + error.message);
+    } else {
+      alert("Հայտն ուղարկված է։ Telcell փոխանցումը ստուգելուց հետո ձեր բալանսը կլիցքավորվի։");
+      setIsTopupModalOpen(false);
+    }
+  };
 
-const { error: walletErr } = await supabase
-  .from("wallets")
-  .update({ balance: newBalance, updated_at: new Date().toISOString() })
-  .eq("user_id", walletUser.id);
+  // TOP կոճակի սեղմում (նախ ստուգում է freeTopsLeft-ը, եթե 0 է՝ բացում է վճարման պատուհանը)
+  const handleTopButtonClick = async (car: Car) => {
+    if (!walletUser) return;
 
-if (walletErr) {
-  setBuyingTop(false);
-  alert("Բալանսի սխալ՝ " + walletErr.message);
-  return;
-}
+    if (freeTopsLeft > 0) {
+      setBuyingTop(true);
+      const newFreeTops = freeTopsLeft - 1;
+      const topUntilDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
-const { error: carErr } = await supabase
-  .from("cars")
-  .update({ is_top: true, top_until: topUntilDate })
-  .eq("id", topModalCar.id);
+      const { error: profileErr } = await supabase
+        .from("profiles")
+        .update({ free_tops_left: newFreeTops })
+        .eq("id", walletUser.id);
 
-setBuyingTop(false);
-if (carErr) {
-  alert("Սխալ՝ " + carErr.message);
-} else {
-  setWalletBalance(newBalance);
-  setCars((prev) =>
-    prev.map((c) => (c.id === topModalCar.id ? ({ ...c, is_top: true, top_until: topUntilDate } as Car) : c))
-  );
-  setTopModalCar(null);
-  alert(`Շնորհավորում ենք։ Հայտարարությունը դարձավ 🔥 TOP ${pkg.days} օրով։`);
-}
-};
+      if (profileErr) {
+        setBuyingTop(false);
+        alert("Սխալ՝ " + profileErr.message);
+        return;
+      }
+
+      const { error: carErr } = await supabase
+        .from("cars")
+        .update({ is_top: true, top_until: topUntilDate })
+        .eq("id", car.id);
+
+      setBuyingTop(false);
+      if (carErr) {
+        alert("Սխալ՝ " + carErr.message);
+      } else {
+        setFreeTopsLeft(newFreeTops);
+        setCars((prev) =>
+          prev.map((c) => (c.id === car.id ? { ...c, is_top: true, top_until: topUntilDate } : c))
+        );
+        alert(`🔥 Հայտարարությունը դարձավ TOP (7 օրով)։ Մնացել է ${newFreeTops} TOP։`);
+      }
+      return;
+    }
+
+    setTopModalCar(car);
+  };
+
+  // TOP փաթեթի գնում բալանսից
+  const handleBuyTopPackage = async (pkg: { id: number; days: number; price: number }) => {
+    if (!walletUser || !topModalCar) return;
+    if (walletBalance < pkg.price) {
+      setTopModalCar(null);
+      setTopupAmount(pkg.price);
+      setIsTopupModalOpen(true);
+      return;
+    }
+
+    setBuyingTop(true);
+    const newBalance = walletBalance - pkg.price;
+    const topUntilDate = new Date(Date.now() + pkg.days * 24 * 60 * 60 * 1000).toISOString();
+
+    const { error: walletErr } = await supabase
+      .from("wallets")
+      .update({ balance: newBalance, updated_at: new Date().toISOString() })
+      .eq("user_id", walletUser.id);
+
+    if (walletErr) {
+      setBuyingTop(false);
+      alert("Բալանսի սխալ՝ " + walletErr.message);
+      return;
+    }
+
+    const { error: carErr } = await supabase
+      .from("cars")
+      .update({ is_top: true, top_until: topUntilDate })
+      .eq("id", topModalCar.id);
+
+    setBuyingTop(false);
+    if (carErr) {
+      alert("Սխալ՝ " + carErr.message);
+    } else {
+      setWalletBalance(newBalance);
+      setCars((prev) =>
+        prev.map((c) => (c.id === topModalCar.id ? { ...c, is_top: true, top_until: topUntilDate } : c))
+      );
+      setTopModalCar(null);
+      alert(`Շնորհավորում ենք։ Հայտարարությունը դարձավ 🔥 TOP ${pkg.days} օրով։`);
+    }
+  };
 
   const [cars, setCars] = useState<Car[]>([]);
   const [loading, setLoading] = useState(true);
@@ -557,9 +651,13 @@ if (carErr) {
   const [year, setYear] = useState(2020);
   const [price, setPrice] = useState("");
   const [mileage, setMileage] = useState("");
+  const [mileageUnit, setMileageUnit] = useState<"կմ" | "մղոն">("կմ");
   const [fuel, setFuel] = useState("Բենզին");
-  const [engineVolume, setEngineVolume] = useState("");
-  const [color, setColor] = useState("");
+  const [engineVolume, setEngineVolume] = useState("2.0");
+  const [color, setColor] = useState("Սև");
+  const [interiorColor, setInteriorColor] = useState("Սև");
+  const [headlights, setHeadlights] = useState("LED");
+  const [wheels, setWheels] = useState("R17");
   const [exchange, setExchange] = useState(false);
   const [transmission, setTransmission] = useState("Ավտոմատ");
   const [bodyType, setBodyType] = useState("Սեդան");
@@ -641,42 +739,54 @@ if (carErr) {
     }
     return !data;
   };
-const [userProfiles, setUserProfiles] = useState<Record<string, { account_type: "regular" | "vip" | "dealer"; max_ads: number }>>({});
 
-const getSellerTier = (userId?: string | null): "regular" | "vip" | "dealer" => {
-if (!userId) return "regular";
-return userProfiles[userId]?.account_type || "regular";
-};
+  const [userProfiles, setUserProfiles] = useState<
+    Record<string, { account_type: "regular" | "vip" | "dealer"; max_ads: number; free_tops_left?: number }>
+  >({});
 
-const getSellerMaxAds = (userId?: string | null): number => {
-if (!userId) return 3;
-return userProfiles[userId]?.max_ads ?? 3;
-};
-const fetchCars = async () => {
-setLoading(true);
-const [carsRes, profilesRes] = await Promise.all([
-supabase.from("cars").select("*").order("id", { ascending: false }),
-supabase.from("profiles").select("id, account_type, max_ads"),
-]);
+  const getSellerTier = (userId?: string | null): "regular" | "vip" | "dealer" => {
+    if (!userId) return "regular";
+    return userProfiles[userId]?.account_type || "regular";
+  };
 
-if (profilesRes.data) {
-  const map: Record<string, { account_type: "regular" | "vip" | "dealer"; max_ads: number }> = {};
-  profilesRes.data.forEach((p: any) => {
-    map[p.id] = {
-      account_type: p.account_type || "regular",
-      max_ads: p.max_ads ?? 3,
-    };
-  });
-  setUserProfiles(map);
-}
+  const getSellerMaxAds = (userId?: string | null): number => {
+    if (!userId) return 3;
+    return userProfiles[userId]?.max_ads ?? 3;
+  };
 
-if (carsRes.error) {
-  console.error("Սխալ բեռնելիս:", carsRes.error.message);
-} else if (carsRes.data) {
-  setCars(carsRes.data);
-}
-setLoading(false);
-};
+  const fetchCars = async () => {
+    setLoading(true);
+    const [carsRes, profilesRes] = await Promise.all([
+      supabase.from("cars").select("*").order("id", { ascending: false }),
+      supabase.from("profiles").select("id, account_type, max_ads, free_tops_left"),
+    ]);
+
+    if (profilesRes.data) {
+      const map: Record<
+        string,
+        { account_type: "regular" | "vip" | "dealer"; max_ads: number; free_tops_left?: number }
+      > = {};
+      profilesRes.data.forEach((p: any) => {
+        map[p.id] = {
+          account_type: p.account_type || "regular",
+          max_ads: p.max_ads ?? 3,
+          free_tops_left: p.free_tops_left ?? 0,
+        };
+      });
+      setUserProfiles(map);
+
+      if (walletUser && map[walletUser.id]) {
+        setFreeTopsLeft(map[walletUser.id].free_tops_left ?? 0);
+      }
+    }
+
+    if (carsRes.error) {
+      console.error("Սխալ բեռնելիս:", carsRes.error.message);
+    } else if (carsRes.data) {
+      setCars(carsRes.data);
+    }
+    setLoading(false);
+  };
 
   const fetchAds = async () => {
     const { data, error } = await supabase
@@ -731,7 +841,6 @@ setLoading(false);
   useEffect(() => {
     fetchCars();
     fetchAds();
-
     try {
       localStorage.removeItem("buysellcars_favorites");
     } catch {
@@ -922,8 +1031,7 @@ setLoading(false);
       setIsChatModalOpen(true);
       return;
     }
-
-    const threadKey = `${car.id}_${car.user_id}`;
+const threadKey = `${car.id}_${car.user_id}`;
     setSelectedCar(null);
     setActiveThreadKey(threadKey);
     setDraftThread({
@@ -1045,7 +1153,7 @@ setLoading(false);
     }
   };
 
- const topAdsList = useMemo(
+  const topAdsList = useMemo(
     () => ads.filter((a) => a.is_active && a.placement === "top"),
     [ads]
   );
@@ -1273,9 +1381,13 @@ setLoading(false);
     setYear(2020);
     setPrice("");
     setMileage("");
+    setMileageUnit("կմ");
     setFuel("Բենզին");
-    setEngineVolume("");
-    setColor("");
+    setEngineVolume("2.0");
+    setColor("Սև");
+    setInteriorColor("Սև");
+    setHeadlights("LED");
+    setWheels("R17");
     setExchange(false);
     setTransmission("Ավտոմատ");
     setBodyType("Սեդան");
@@ -1294,8 +1406,7 @@ setLoading(false);
     setHasWhatsapp(Boolean(user?.user_metadata?.has_whatsapp));
     setHasViber(Boolean(user?.user_metadata?.has_viber));
   };
-
-  const handleOpenAddModal = () => {
+const handleOpenAddModal = () => {
     if (!user) {
       setAuthMode("register");
       setAuthReasonMessage(
@@ -1325,9 +1436,13 @@ setLoading(false);
     setYear(car.year);
     setPrice(String(car.price));
     setMileage(car.mileage ? String(car.mileage) : "");
+    setMileageUnit(car.mileage_unit === "մղոն" ? "մղոն" : "կմ");
     setFuel(car.fuel || "Բենզին");
-    setEngineVolume(car.engine_volume || "");
-    setColor(car.color || "");
+    setEngineVolume(car.engine_volume || "2.0");
+    setColor(car.color || "Սև");
+    setInteriorColor(car.interior_color || "Սև");
+    setHeadlights(car.headlights || "LED");
+    setWheels(car.wheels || "R17");
     setExchange(Boolean(car.exchange));
     setTransmission(car.transmission || "Ավտոմատ");
     setBodyType(
@@ -1357,6 +1472,24 @@ setLoading(false);
       copy.unshift(chosen);
       return copy;
     });
+  };
+
+  const handleRemoveExistingImage = (idx: number) => {
+    setExistingImages((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleMakeNewImageMain = (idx: number) => {
+    if (idx === 0 && existingImages.length === 0) return;
+    setImageFiles((prev) => {
+      const copy = [...prev];
+      const [chosen] = copy.splice(idx, 1);
+      copy.unshift(chosen);
+      return copy;
+    });
+  };
+
+  const handleRemoveNewImage = (idx: number) => {
+    setImageFiles((prev) => prev.filter((_, i) => i !== idx));
   };
 
   const handleOpenCarDetails = (car: Car) => {
@@ -1491,7 +1624,6 @@ setLoading(false);
               "Մուտքագրեք ճիշտ էլ. փոստ կամ հեռախոսահամար (+374XXXXXXXX ձևաչափով)"
             );
           }
-
           const { data: foundEmail, error: rpcError } = await supabase.rpc(
             "get_email_by_phone",
             { p_phone: formattedLoginPhone }
@@ -1596,11 +1728,12 @@ setLoading(false);
       if (selectedCar?.id === carId) setSelectedCar(null);
     }
   };
-const handlePromoteTop = (carId: number, _currentTop?: boolean) => {
+
+  const handlePromoteTop = (carId: number, _currentTop?: boolean) => {
     const foundCar = cars.find((c) => c.id === carId) || null;
-    setTopModalCar(foundCar);
+    if (!foundCar) return;
+    handleTopButtonClick(foundCar);
   };
-  
 
   // Մակնիշների ցանկ՝ կախված Ավտոմեքենա թե Մոտոցիկլ է ընտրված
   const activeDictionary =
@@ -1779,16 +1912,16 @@ const handlePromoteTop = (carId: number, _currentTop?: boolean) => {
       );
     });
 
-return [...result].sort((a, b) => {
-    const aTop = Boolean((a as any).is_top);
-    const bTop = Boolean((b as any).is_top);
-    if (aTop !== bTop) return aTop ? -1 : 1;
+    return [...result].sort((a, b) => {
+      const aTop = Boolean((a as any).is_top);
+      const bTop = Boolean((b as any).is_top);
+      if (aTop !== bTop) return aTop ? -1 : 1;
 
-  if (sortBy === "price_asc") return a.price - b.price;
-  if (sortBy === "price_desc") return b.price - a.price;
-  if (sortBy === "year_desc") return b.year - a.year;
-  return b.id - a.id;
-});
+      if (sortBy === "price_asc") return a.price - b.price;
+      if (sortBy === "price_desc") return b.price - a.price;
+      if (sortBy === "year_desc") return b.year - a.year;
+      return b.id - a.id;
+    });
   }, [
     cars,
     viewMode,
@@ -1840,7 +1973,6 @@ return [...result].sort((a, b) => {
       return;
     }
 
-    // Եթե ցանկում կա, պահպանում ենք գեղեցիկ գրելաձևով, եթե ոչ՝ թողնում ենք օգտատիրոջ գրածը
     const matchedMake = formMakesList.find(
       (m) => m.toLowerCase() === cleanMakeInput.toLowerCase()
     );
@@ -1898,9 +2030,13 @@ return [...result].sort((a, b) => {
         year: Number(year),
         price: Number(price),
         mileage: Number(mileage) || 0,
+        mileage_unit: mileageUnit,
         fuel,
         engine_volume: engineVolume.trim(),
         color: color.trim(),
+        interior_color: interiorColor,
+        headlights,
+        wheels,
         exchange,
         transmission,
         body_type: bodyType,
@@ -1933,11 +2069,11 @@ return [...result].sort((a, b) => {
     const tier = getSellerTier(user.id);
 
     if (userCarsCount >= maxAllowed) {
-   const msg =
-    tier === "regular"
-      ? `Սովորական օգտատերը կարող է տեղադրել առավելագույնը ${maxAllowed} անվճար հայտարարություն։ Ավելի շատ տեղադրելու համար անցեք VIP կամ Դիլեր սակագնային պլանի։`
-: 'Ձեր սակագնային պլանով (${tier.toUpperCase()}) թույլատրվում է տեղադրել առավելագույնը ${maxAllowed} հայտարարություն։';
-  throw new Error(msg);
+      const msg =
+        tier === "regular"
+          ? `Սովորական օգտատերը կարող է տեղադրել առավելագույնը ${maxAllowed} անվճար հայտարարություն։ Ավելի շատ տեղադրելու համար անցեք VIP կամ Դիլեր սակագնային պլանի։`
+          : `Ձեր սակագնային պլանով (${tier.toUpperCase()}) թույլատրվում է տեղադրել առավելագույնը ${maxAllowed} հայտարարություն։`;
+      throw new Error(msg);
     }
 
     const { error: insertError } = await supabase
@@ -2520,13 +2656,13 @@ return [...result].sort((a, b) => {
                   <span>({myCarsCount})</span>
                 </button>
                 <button
-      onClick={() => setIsTopupModalOpen(true)}
-      className="flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold transition"
-      title="Լիցքավորել բալանսը"
-    >
-      <span>💳 {walletBalance.toLocaleString()} ֏</span>
-      <span className="bg-emerald-600 text-white rounded-md px-1.5 py-0.5 text-[10px]">+</span>
-    </button>
+                  onClick={() => setIsTopupModalOpen(true)}
+                  className="flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold transition"
+                  title="Լիցքավորել բալանսը"
+                >
+                  <span>💳 {walletBalance.toLocaleString()} ֏</span>
+                  <span className="bg-emerald-600 text-white rounded-md px-1.5 py-0.5 text-[10px]">+</span>
+                </button>
                 <button
                   onClick={handleLogout}
                   className="text-slate-500 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-medium px-2.5 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer whitespace-nowrap"
@@ -2583,9 +2719,12 @@ return [...result].sort((a, b) => {
                   <h1 className="text-xl sm:text-2xl font-bold">
                     {currentUserDisplayName}
                   </h1>
+                  <span className="bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold px-2.5 py-0.5 rounded-full">
+                    🔥 TOP՝ {freeTopsLeft}
+                  </span>
                   {isUserVerified && (
                     <span className="bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                      ✓ Verified
+                      ✓ Հաստատված է
                     </span>
                   )}
                   <span className="bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs px-2.5 py-0.5 rounded-full">
@@ -2608,7 +2747,7 @@ return [...result].sort((a, b) => {
                 onClick={handleOpenProfileSettings}
                 className="bg-white text-slate-900 hover:bg-slate-100 font-semibold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition cursor-pointer shadow"
               >
-                ⚙️ Profile Settings
+                ⚙️ Պրոֆիլի կարգավորումներ
               </button>
             </div>
           </div>
@@ -2623,18 +2762,18 @@ return [...result].sort((a, b) => {
               {selectedSeller.avatar ? (
                 <img
                   src={selectedSeller.avatar}
-                  alt={selectedSeller.name || "Seller"}
+                  alt={selectedSeller.name || "Վաճառող"}
                   className="w-16 h-16 rounded-full object-cover border-2 border-blue-400 shrink-0 shadow-lg"
                 />
               ) : (
                 <div className="w-16 h-16 rounded-full bg-blue-600 flex items-center justify-center text-white text-xl font-bold shrink-0 shadow-lg border-2 border-blue-400">
-                  {getInitials(selectedSeller.name || "Seller")}
+                  {getInitials(selectedSeller.name || "Վաճառող")}
                 </div>
               )}
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h1 className="text-xl sm:text-2xl font-bold">
-                    {selectedSeller.name || "Seller"}
+                    {selectedSeller.name || "Վաճառող"}
                   </h1>
                   <span className="bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs px-2.5 py-0.5 rounded-full">
                     {filteredCars.length}
@@ -2678,74 +2817,6 @@ return [...result].sort((a, b) => {
         <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-8 px-3 sm:px-6 w-full">
           <div className="max-w-[1600px] mx-auto">
             <div className="text-center lg:text-left mb-6">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold mb-1.5">
-                {t.heroTitle}
-              </h1>
-              <p className="text-slate-300 text-xs sm:text-sm lg:text-base">
-                {t.heroSubtitle}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-              {/* ՁԱԽ ՄԱՍ (8 սյունակ)՝ Որոնման ֆիլտրեր + 3 Կատեգորիայի քարտեր */}
-              <div className="lg:col-span-8 flex flex-col justify-between gap-4">
-                <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xl text-left">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                        {t.makeLabel}
-                      </label>
-                      <select
-                        value={selectedMake}
-                        onChange={(e) => handleMakeChange(e.target.value)}
-                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                      >
-                        <option value="ALL_MAKES">{t.allMakes}</option>
-                        {searchFilterMakes.map((m) => (
-                          <option key={m} value={m}>
-                            {m}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                        {t.modelLabel}
-                      </label>
-                      <select
-                        value={selectedModel}
-                        onChange={(e) => setSelectedModel(e.target.value)}
-                        disabled={selectedMake === "ALL_MAKES"}
-                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 disabled:opacity-50 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                      >
-                        <option value="ALL_MODELS">{t.allModels}</option>
-                        {availableModels.map((mod) => (
-                          <option key={mod} value={mod}>
-                            {mod}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                        {t.yearFromLabel}
-                      </label>
-                      <select
-                        value={yearFrom}
-                        onChange={(e) => setYearFrom(e.target.value)}
-                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                      >
-                        <option value="">{t.anyOption}</option>
-                        {yearsList.map((y) => (
-                          <option key={y} value={y}>
-                            {y}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
                     <div>
                       <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
                         {t.yearToLabel}
@@ -2841,9 +2912,8 @@ return [...result].sort((a, b) => {
                       </button>
                     )}
                   </div>
-                </div>
-
-{/* Որոնման պատուհանի տակի 3 արագ կատեգորիաների քարտերը (բարձր/քառակուսի տեսքով) */}
+                </div>  
+                {/* Որոնման պատուհանի տակի 3 արագ կատեգորիաների քարտերը */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 flex-1">
                   <button
                     type="button"
@@ -2938,9 +3008,8 @@ return [...result].sort((a, b) => {
                     </div>
                   </button>
                 </div>
-              </div>
 
-              {/* ԱՋ ՄԱՍ (4 սյունակ)՝ Պատվիրել մեքենա ԱՄՆ-ից 8-նկարանի ամբողջական սլայդերով */}
+              {/* ԱՋ ՄԱՍ (4 սյունակ)՝ Պատվիրել մեքենա ԱՄՆ-ից սլայդերով */}
               <div className="lg:col-span-4">
                 <div className="h-full rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-blue-800 p-5 sm:p-6 shadow-xl border border-blue-400/30 flex flex-col justify-between relative overflow-hidden">
                   <div className="relative z-10">
@@ -2976,7 +3045,7 @@ return [...result].sort((a, b) => {
                     </ul>
                   </div>
 
-                  {/* 8 փուլերի ամբողջական նկարներով սլայդեր */}
+                  {/* Փուլերի սլայդեր */}
                   <div className="my-4 relative rounded-xl overflow-hidden shadow-lg border border-white/20 h-52 sm:h-60 bg-slate-950 select-none group">
                     <img
                       src={usaPromoSlides[usaSlideIndex].image}
@@ -3009,7 +3078,7 @@ return [...result].sort((a, b) => {
                           (prev) => (prev + 1) % usaPromoSlides.length
                         )
                       }
-                      className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/55 hover:bg-black/85 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-base cursor-pointer z-10 transition"
+                     className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/55 hover:bg-black/85 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-base cursor-pointer z-10 transition"
                     >
                       ›
                     </button>
@@ -3056,8 +3125,6 @@ return [...result].sort((a, b) => {
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
         </section>
       )}
 
@@ -3148,8 +3215,14 @@ return [...result].sort((a, b) => {
                 const currentSlide = cardImageIndexes[car.id] || 0;
                 const sellerCount = getSellerCarsCount(car);
                 const sellerName = getSellerDisplayName(car);
-                const isMoto = car.vehicle_type === "motorcycle";const sellerType = car.user_id ? userProfiles[car.user_id]?.account_type : undefined;
-const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : false;
+                const isMoto = car.vehicle_type === "motorcycle";
+                const sellerType = car.user_id
+                  ? userProfiles[car.user_id]?.account_type
+                  : undefined;
+                const isTop = car.top_until
+                  ? new Date(car.top_until).getTime() > Date.now()
+                  : false;
+
                 return (
                   <React.Fragment key={car.id}>
                     <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
@@ -3161,11 +3234,12 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                           src={carImgs[currentSlide] || carImgs[0]}
                           alt={`${car.make} ${car.model}`}
                           className="w-full h-full object-cover"
-                        />{isTop && (
-  <span className="absolute top-3 right-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-md flex items-center gap-1">
-    🔥 TOP
-  </span>
-)}
+                        />
+                        {isTop && (
+                          <span className="absolute top-3 right-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-md flex items-center gap-1">
+                            🔥 TOP
+                          </span>
+                        )}
 
                         <button
                           type="button"
@@ -3238,21 +3312,21 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                           >
                             {car.make} {car.model}
                           </h3>
-                        <div className="flex items-center justify-between gap-2 mb-3">
-                        <p className="text-blue-600 font-extrabold text-xl">
-                          ${car.price.toLocaleString()}
-                        </p>
-                        {car.vin && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                            ✓ VIN առկա է
-                          </span>
-                        )}
-                      </div>
+                          <div className="flex items-center justify-between gap-2 mb-3">
+                            <p className="text-blue-600 font-extrabold text-xl">
+                              ${car.price.toLocaleString()}
+                            </p>
+                            {car.vin && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                                ✓ VIN առկա է
+                              </span>
+                            )}
+                          </div>
                           <div className="space-y-1 text-xs text-slate-500 border-t border-slate-100 pt-3">
                             <div className="flex justify-between">
                               <span>{t.mileageLabel}</span>
                               <span className="font-medium text-slate-700">
-                                {car.mileage.toLocaleString()} km
+                                {car.mileage.toLocaleString()} {car.mileage_unit || "կմ"}
                               </span>
                             </div>
                             <div className="flex justify-between">
@@ -3300,14 +3374,16 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                                   {getInitials(sellerName)}
                                 </span>
                               )}
-                              <span className="truncate">{sellerName}</span>{sellerType === "dealer" && (
-<span
-  title="Պաշտոնական դիլեր"
-  className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px]"
->
-  ✓
-</span>
-     )}</span>
+                              <span className="truncate">{sellerName}</span>
+                              {sellerType === "dealer" && (
+                                <span
+                                  title="Պաշտոնական դիլեր"
+                                  className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px]"
+                                >
+                                  ✓
+                                </span>
+                              )}
+                            </span>
                             <span className="shrink-0 font-semibold">
                               ({sellerCount}) →
                             </span>
@@ -3316,15 +3392,16 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                           {isOwner && (
                             <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100">
                               <button
-    onClick={() => handlePromoteTop(car.id, (car as any).is_top)}
-    className={`font-medium py-1.5 rounded-lg text-xs transition ${
-      (car as any).is_top
-        ? "bg-orange-500 text-white hover:bg-orange-600"
-        : "bg-orange-50 hover:bg-orange-100 text-orange-700"
-    }`}
-  >
-    {(car as any).is_top ? "🔥 TOP ✓" : "🔥 TOP"}
-  </button>
+                                type="button"
+                                onClick={() => handleTopButtonClick(car)}
+                                className={`font-medium py-1.5 rounded-lg text-xs transition cursor-pointer ${
+                                  isTop
+                                    ? "bg-orange-500 text-white hover:bg-orange-600"
+                                    : "bg-orange-50 hover:bg-orange-100 text-orange-700"
+                                }`}
+                              >
+                                {isTop ? "🔥 TOP ✓" : "🔥 TOP"}
+                              </button>
                               <button
                                 onClick={() => handleOpenEditModal(car)}
                                 className="bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium py-1.5 rounded-lg text-xs transition cursor-pointer"
@@ -3350,14 +3427,15 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                     )}
 
                     {/* Հեռախոսների և պլանշետների վրա ցուցադրվող գովազդային բլոկ */}
-                    {index === 5 && ([activeLeftAd || activeRightAd].filter(Boolean) as AdBanner[]) && (
-                      <div className="col-span-full xl:hidden">
-                        {renderHorizontalAdSlot(
-                          [activeLeftAd || activeRightAd].filter(Boolean) as AdBanner[],
-                          "feed"
-                        )}
-                      </div>
-                    )}
+                    {index === 5 &&
+                      ([activeLeftAd || activeRightAd].filter(Boolean) as AdBanner[]) && (
+                        <div className="col-span-full xl:hidden">
+                          {renderHorizontalAdSlot(
+                            [activeLeftAd || activeRightAd].filter(Boolean) as AdBanner[],
+                            "feed"
+                          )}
+                        </div>
+                      )}
                   </React.Fragment>
                 );
               })}
@@ -3548,8 +3626,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                           </div>
                         </button>
                       )}
-
-                    {conversationThreads.map((thread) => {
+{conversationThreads.map((thread) => {
                       const isSelected = activeThreadKey === thread.key;
                       return (
                         <button
@@ -3661,7 +3738,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                     >
                       <input
                         type="text"
-                        placeholder="..."
+                        placeholder="Գրեք հաղորդագրություն..."
                         value={newMessageText}
                         onChange={(e) => setNewMessageText(e.target.value)}
                         className="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-blue-500"
@@ -3677,7 +3754,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                   </>
                 ) : (
                   <div className="my-auto text-center text-xs text-slate-400 p-6">
-                    ←
+                    Ընտրեք նամակագրությունը ձախ կողմից
                   </div>
                 )}
               </div>
@@ -3715,7 +3792,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Title *
+                    Անվանում *
                   </label>
                   <input
                     type="text"
@@ -3727,7 +3804,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Placement
+                    Տեղադրություն
                   </label>
                   <select
                     value={adPlacement}
@@ -3736,10 +3813,10 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                     }
                     className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
                   >
-                    <option value="top">Top</option>
-                    <option value="left">Left</option>
-                    <option value="right">Right</option>
-                    <option value="feed">Feed</option>
+                    <option value="top">Վերև (Top)</option>
+                    <option value="left">Ձախ (Left)</option>
+                    <option value="right">Աջ (Right)</option>
+                    <option value="feed">Հոսքում (Feed)</option>
                   </select>
                 </div>
               </div>
@@ -3747,7 +3824,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Phone (+374XXXXXXXX)
+                    Հեռախոս (+374XXXXXXXX)
                   </label>
                   <input
                     type="tel"
@@ -3763,7 +3840,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Link URL
+                    Հղման հասցե
                   </label>
                   <input
                     type="text"
@@ -3777,7 +3854,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Subtitle
+                    Ենթավերնագիր
                   </label>
                   <input
                     type="text"
@@ -3788,7 +3865,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Image
+                    Նկար
                   </label>
                   <input
                     type="file"
@@ -3806,7 +3883,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                 disabled={adSaving}
                 className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer"
               >
-                {adSaving ? "..." : "+ Save Ad"}
+                {adSaving ? "Պահպանվում է..." : "+ Պահպանել գովազդը"}
               </button>
             </form>
 
@@ -3829,7 +3906,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                           : "bg-slate-100 text-slate-500"
                       }`}
                     >
-                      {ad.is_active ? "ON" : "OFF"}
+                      {ad.is_active ? "ՄԻԱՑՎԱԾ" : "ԱՆՋԱՏՎԱԾ"}
                     </button>
                     <button
                       type="button"
@@ -3887,7 +3964,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                 }}
                 className="absolute bottom-3 left-3 bg-black/70 hover:bg-black/90 text-white text-xs font-medium px-3 py-1.5 rounded-full flex items-center gap-1.5 cursor-pointer shadow z-10 transition"
               >
-                <span>🔍 Zoom</span>
+                <span>🔍 Խոշորացնել</span>
               </button>
 
               <button
@@ -3897,7 +3974,6 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
               >
                 ✕
               </button>
-
               {selectedCarImages.length > 1 && (
                 <>
                   <button
@@ -3988,21 +4064,25 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                     </div>
                   )}
                   <div className="min-w-0">
-                   <div className="flex items-center gap-1.5 min-w-0">
-  <p className="text-xs font-bold text-slate-800 truncate">
-    {getSellerDisplayName(selectedCar)}
-  </p>
-  {selectedCar.user_id && userProfiles[selectedCar.user_id]?.account_type === "dealer" && (
-    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold shrink-0">
-      ✓ Դիլեր
-    </span>
-  )}
-  {selectedCar.user_id && userProfiles[selectedCar.user_id]?.account_type === "vip" && (
-    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">
-      ⭐ VIP
-    </span>
-  )}
-</div>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <p className="text-xs font-bold text-slate-800 truncate">
+                        {getSellerDisplayName(selectedCar)}
+                      </p>
+                      {selectedCar.user_id &&
+                        userProfiles[selectedCar.user_id]?.account_type ===
+                          "dealer" && (
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold shrink-0">
+                            ✓ Դիլեր
+                          </span>
+                        )}
+                      {selectedCar.user_id &&
+                        userProfiles[selectedCar.user_id]?.account_type ===
+                          "vip" && (
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">
+                            ⭐ VIP
+                          </span>
+                        )}
+                    </div>
                     <p className="text-[11px] text-slate-600">
                       {selectedCar.phone} • {selectedCar.location}
                     </p>
@@ -4023,7 +4103,8 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                     {t.mileageLabel}
                   </span>
                   <span className="font-semibold">
-                    {selectedCar.mileage.toLocaleString()} km
+                    {selectedCar.mileage.toLocaleString()}{" "}
+                    {selectedCar.mileage_unit || "կմ"}
                   </span>
                 </div>
                 <div>
@@ -4039,7 +4120,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                 </div>
                 <div>
                   <span className="text-slate-400 block text-xs">
-                    Transmission
+                    Փոխանցման տուփ
                   </span>
                   <span className="font-semibold">
                     {selectedCar.transmission}
@@ -4047,7 +4128,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                 </div>
                 <div>
                   <span className="text-slate-400 block text-xs">
-                    Body / {t.steeringLabel}
+                    Թափք / {t.steeringLabel}
                   </span>
                   <span className="font-semibold">
                     {selectedCar.body_type || "Սեդան"}
@@ -4064,50 +4145,88 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                     <span className="font-semibold">{selectedCar.color}</span>
                   </div>
                 )}
+                {selectedCar.interior_color && (
+                  <div>
+                    <span className="text-slate-400 block text-xs">
+                      Սրահի գույն
+                    </span>
+                    <span className="font-semibold">
+                      {selectedCar.interior_color}
+                    </span>
+                  </div>
+                )}
+                {selectedCar.headlights && (
+                  <div>
+                    <span className="text-slate-400 block text-xs">
+                      Լուսարձակներ
+                    </span>
+                    <span className="font-semibold">
+                      {selectedCar.headlights}
+                    </span>
+                  </div>
+                )}
+                {selectedCar.wheels && (
+                  <div>
+                    <span className="text-slate-400 block text-xs">
+                      Անվահեծեր
+                    </span>
+                    <span className="font-semibold">{selectedCar.wheels}</span>
+                  </div>
+                )}
                 <div>
                   <span className="text-slate-400 block text-xs">
                     {t.customsLabel}
                   </span>
                   <span className="font-semibold">
-                    {selectedCar.customs_cleared === false ? "No" : "Yes"}
+                    {selectedCar.customs_cleared === false ? "Ոչ" : "Այո"}
                   </span>
                 </div>
-                {selectedCar.vin && (
-                        <div className="col-span-2 bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 mt-1.5">
-                          <div className="flex items-center justify-between gap-2 mb-1.5">
-                            <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">
-                              ✓ VIN առկա է
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                navigator.clipboard.writeText(selectedCar.vin || "");
-                                alert("VIN կոդը պատճենվեց՝ " + selectedCar.vin);
-                              }}
-                              className="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 px-2 py-0.5 rounded-md cursor-pointer transition"
-                            >
-                              📋 Պատճենել
-                            </button>
-                          </div>
+                {selectedCar.vin && (() => {
+                  const cleanVin = selectedCar.vin
+                    .replace(/[^A-Za-z0-9]/g, "")
+                    .toUpperCase();
+                  return (
+                    <div className="col-span-2 bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 mt-1.5">
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">
+                          ✓ VIN առկա է
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(
+                              cleanVin || selectedCar.vin || ""
+                            );
+                            alert(
+                              "VIN կոդը պատճենվեց՝ " +
+                                (cleanVin || selectedCar.vin)
+                            );
+                          }}
+                          className="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 px-2 py-0.5 rounded-md cursor-pointer transition"
+                        >
+                          📋 Պատճենել
+                        </button>
+                      </div>
 
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-mono font-bold text-sm text-slate-900 tracking-wider select-all">
-                              {selectedCar.vin}
-                            </span>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono font-bold text-sm text-slate-900 tracking-wider select-all">
+                          {cleanVin || selectedCar.vin}
+                        </span>
 
-                            <a
-                              href={`https://bid.cars/en/search/results?search-type=typing&query=${encodeURIComponent(
-                                selectedCar.vin.trim()
-                              )}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-xs transition"
-                            >
-                              🔍 Ստուգել BidCars-ում
-                            </a>
-                          </div>
-                        </div>
-                      )}
+                        <a
+                          href={`https://bid.cars/en/search/results?search-type=typing&query=${encodeURIComponent(
+                            cleanVin || selectedCar.vin.trim()
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-xs transition"
+                        >
+                          🔍 Ստուգել BidCars-ում
+                        </a>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               {selectedCar.description && (
@@ -4296,7 +4415,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
           >
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold text-slate-900">
-                Profile Settings
+                Պրոֆիլի կարգավորումներ
               </h3>
               <button
                 onClick={() => setIsProfileModalOpen(false)}
@@ -4334,7 +4453,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
 
                 <div className="flex-1">
                   <label className="block font-medium text-slate-700 mb-1">
-                    Avatar
+                    Ավատար
                   </label>
                   <input
                     type="file"
@@ -4349,7 +4468,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Name *
+                  Անուն *
                 </label>
                 <input
                   type="text"
@@ -4362,7 +4481,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Phone (+374XXXXXXXX) *
+                  Հեռախոս (+374XXXXXXXX) *
                 </label>
                 <input
                   type="tel"
@@ -4405,7 +4524,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                 disabled={profileSaving}
                 className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer"
               >
-                {profileSaving ? "..." : "Save"}
+                {profileSaving ? "Պահպանվում է..." : "Պահպանել"}
               </button>
             </form>
           </div>
@@ -4425,9 +4544,9 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold text-slate-900">
                 {verificationSentTo
-                  ? "Verify Email"
+                  ? "Հաստատեք էլ. փոստը"
                   : authMode === "register"
-                  ? "Register"
+                  ? "Գրանցում"
                   : t.loginBtn}
               </h3>
               <button
@@ -4437,12 +4556,11 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                 ✕
               </button>
             </div>
-
-            {verificationSentTo ? (
+           {verificationSentTo ? (
               <div className="text-center py-4 space-y-4">
                 <p className="text-sm text-slate-700">
-                  Verification link sent to{" "}
-                  <strong>{verificationSentTo}</strong>
+                  Հաստատման հղումն ուղարկվել է{" "}
+                  <strong>{verificationSentTo}</strong> հասցեին
                 </p>
                 {authError && (
                   <div className="bg-red-50 border border-red-200 text-red-600 text-xs p-3 rounded-lg">
@@ -4455,7 +4573,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                   disabled={resendingEmail}
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer"
                 >
-                  {resendingEmail ? "..." : "Resend Email"}
+                  {resendingEmail ? "Ուղարկվում է..." : "Կրկին ուղարկել նամակը"}
                 </button>
               </div>
             ) : (
@@ -4477,7 +4595,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                     <>
                       <div>
                         <label className="block font-medium text-slate-700 mb-1">
-                          Name *
+                          Անուն *
                         </label>
                         <input
                           type="text"
@@ -4490,7 +4608,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
 
                       <div>
                         <label className="block font-medium text-slate-700 mb-1">
-                          Avatar
+                          Ավատար
                         </label>
                         <input
                           type="file"
@@ -4504,7 +4622,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
 
                       <div>
                         <label className="block font-medium text-slate-700 mb-1">
-                          Email *
+                          Էլ. փոստ *
                         </label>
                         <input
                           type="email"
@@ -4518,7 +4636,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
 
                       <div>
                         <label className="block font-medium text-slate-700 mb-1">
-                          Phone (+374XXXXXXXX) *
+                          Հեռախոս (+374XXXXXXXX) *
                         </label>
                         <input
                           type="tel"
@@ -4561,7 +4679,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                   ) : (
                     <div>
                       <label className="block font-medium text-slate-700 mb-1">
-                        Email or Phone *
+                        Էլ. փոստ կամ հեռախոս *
                       </label>
                       <input
                         type="text"
@@ -4576,7 +4694,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
 
                   <div>
                     <label className="block font-medium text-slate-700 mb-1">
-                      Password *
+                      Գաղտնաբառ *
                     </label>
                     <input
                       type="password"
@@ -4595,9 +4713,9 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                     className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer mt-2"
                   >
                     {authLoading
-                      ? "..."
+                      ? "Կատարվում է..."
                       : authMode === "register"
-                      ? "Register"
+                      ? "Գրանցվել"
                       : t.loginBtn}
                   </button>
                 </form>
@@ -4624,7 +4742,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                       }}
                       className="text-blue-600 font-semibold hover:underline cursor-pointer"
                     >
-                      Register
+                      Գրանցվել
                     </button>
                   )}
                 </div>
@@ -4806,11 +4924,10 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                   )}
                 </div>
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
+<div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Year *
+                    Տարի *
                   </label>
                   <input
                     type="number"
@@ -4824,7 +4941,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Price ($) *
+                    Գին ($) *
                   </label>
                   <input
                     type="number"
@@ -4840,7 +4957,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Mileage (km)
+                    Վազք ({mileageUnit})
                   </label>
                   <input
                     type="number"
@@ -4881,7 +4998,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Fuel
+                    Վառելիք
                   </label>
                   <select
                     value={fuel}
@@ -4897,7 +5014,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Transmission
+                    Փոխանցման տուփ
                   </label>
                   <select
                     value={transmission}
@@ -4918,7 +5035,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
               >
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Body
+                    Թափք
                   </label>
                   <select
                     value={bodyType}
@@ -4976,8 +5093,8 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                     }
                     className="w-full border border-slate-300 rounded-lg px-2 py-2 focus:outline-none focus:border-blue-500 bg-white text-xs sm:text-sm"
                   >
-                    <option value="yes">Yes</option>
-                    <option value="no">No</option>
+                    <option value="yes">Այո</option>
+                    <option value="no">Ոչ</option>
                   </select>
                 </div>
               </div>
@@ -4985,7 +5102,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Location
+                    Տեղադրություն
                   </label>
                   <input
                     type="text"
@@ -5009,7 +5126,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Phone *
+                    Հեռախոս *
                   </label>
                   <input
                     type="tel"
@@ -5060,7 +5177,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Photos
+                  Նկարներ
                 </label>
 
                 {existingImages.length > 0 && (
@@ -5116,7 +5233,7 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Description
+                  Նկարագրություն
                 </label>
                 <textarea
                   rows={3}
@@ -5131,18 +5248,21 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                 disabled={submitting}
                 className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer"
               >
-                {submitting ? "..." : "Save"}
+                {submitting ? "Պահպանվում է..." : "Պահպանել"}
               </button>
             </form>
           </div>
         </div>
       )}
+
       {/* === TELCELL / EVOCABANK ԲԱԼԱՆՍԻ ԼԻՑՔԱՎՈՐՄԱՆ ՊԱՏՈՒՀԱՆ === */}
       {isTopupModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl my-auto">
             <div className="flex justify-between items-center mb-3">
-              <h3 className="text-lg font-bold text-slate-900">💳 Բալանսի լիցքավորում</h3>
+              <h3 className="text-lg font-bold text-slate-900">
+                💳 Բալանսի լիցքավորում
+              </h3>
               <button
                 type="button"
                 onClick={() => setIsTopupModalOpen(false)}
@@ -5153,10 +5273,15 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
             </div>
 
             <p className="text-sm text-slate-600 mb-3">
-              Ընթացիկ բալանս՝ <strong className="text-emerald-600">{walletBalance.toLocaleString()} ֏</strong>
+              Ընթացիկ բալանս՝{" "}
+              <strong className="text-emerald-600">
+                {walletBalance.toLocaleString()} ֏
+              </strong>
             </p>
 
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Ընտրեք գումարը (AMD)</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Ընտրեք գումարը (AMD)
+            </label>
             <div className="grid grid-cols-3 gap-2 mb-4">
               {[800, 1500, 3400, 5000, 10000, 20000].map((amt) => (
                 <button
@@ -5177,13 +5302,17 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
             <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 mb-4 text-sm text-slate-800 space-y-2">
               <div className="font-bold text-orange-700 flex items-center justify-between">
                 <span>🟠 Telcell Wallet / Տերմինալ</span>
-                <span className="text-xs font-semibold text-slate-600">Artur Karoyan</span>
+                <span className="text-xs font-semibold text-slate-600">
+                  Artur Karoyan
+                </span>
               </div>
 
               <div className="flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-orange-100">
                 <span className="text-xs text-slate-500">Telcell ID՝</span>
                 <div className="flex items-center gap-2">
-                  <strong className="font-mono text-slate-900 select-all">22901088</strong>
+                  <strong className="font-mono text-slate-900 select-all">
+                    22901088
+                  </strong>
                   <button
                     type="button"
                     onClick={() => navigator.clipboard?.writeText("22901088")}
@@ -5197,10 +5326,14 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
               <div className="flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-orange-100">
                 <span className="text-xs text-slate-500">Հեռախոս՝</span>
                 <div className="flex items-center gap-2">
-                  <strong className="font-mono text-slate-900 select-all">+37498677735</strong>
+                  <strong className="font-mono text-slate-900 select-all">
+                    +37498677735
+                  </strong>
                   <button
                     type="button"
-                    onClick={() => navigator.clipboard?.writeText("+37498677735")}
+                    onClick={() =>
+                      navigator.clipboard?.writeText("+37498677735")
+                    }
                     className="text-[11px] bg-orange-100 hover:bg-orange-200 text-orange-800 px-2 py-0.5 rounded font-semibold"
                   >
                     Պատճենել
@@ -5211,10 +5344,14 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
               <div className="flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-orange-100">
                 <span className="text-xs text-slate-500">EvocaBank հաշիվ՝</span>
                 <div className="flex items-center gap-2">
-                  <strong className="font-mono text-xs text-slate-900 select-all">1660078917983200</strong>
+                  <strong className="font-mono text-xs text-slate-900 select-all">
+                    1660078917983200
+                  </strong>
                   <button
                     type="button"
-                    onClick={() => navigator.clipboard?.writeText("1660078917983200")}
+                    onClick={() =>
+                      navigator.clipboard?.writeText("1660078917983200")
+                    }
                     className="text-[11px] bg-orange-100 hover:bg-orange-200 text-orange-800 px-2 py-0.5 rounded font-semibold"
                   >
                     Պատճենել
@@ -5224,11 +5361,14 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
 
               <div className="pt-1 flex items-center justify-between text-xs">
                 <span className="text-slate-600">Փոխանցվող գումարը՝</span>
-                <strong className="text-base text-orange-700">{topupAmount.toLocaleString()} ֏</strong>
+                <strong className="text-base text-orange-700">
+                  {topupAmount.toLocaleString()} ֏
+                </strong>
               </div>
 
               <div className="text-xs text-slate-600 border-t border-orange-200/70 pt-2">
-                Նպատակը դաշտում նշեք ձեր էլ․ փոստը՝ <strong className="select-all">{walletUser?.email}</strong>
+                Նպատակը դաշտում նշեք ձեր էլ․ փոստը՝{" "}
+                <strong className="select-all">{walletUser?.email}</strong>
               </div>
             </div>
 
@@ -5238,7 +5378,9 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
               onClick={handleSubmitTopup}
               className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition disabled:opacity-50"
             >
-              {topupSubmitting ? "Ուղարկվում է..." : "✓ Վճարել եմ (Ուղարկել հայտ)"}
+              {topupSubmitting
+                ? "Ուղարկվում է..."
+                : "✓ Վճարել եմ (Ուղարկել հայտ)"}
             </button>
           </div>
         </div>
@@ -5249,7 +5391,9 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
             <div className="flex justify-between items-center mb-2">
-              <h3 className="text-lg font-bold text-slate-900">🔥 Դարձնել TOP հայտարարություն</h3>
+              <h3 className="text-lg font-bold text-slate-900">
+                🔥 Դարձնել TOP հայտարարություն
+              </h3>
               <button
                 type="button"
                 onClick={() => setTopModalCar(null)}
@@ -5259,7 +5403,8 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
               </button>
             </div>
             <p className="text-xs text-slate-500 mb-4">
-              {topModalCar.make} {topModalCar.model} ({topModalCar.year}) • Ձեր բալանսը՝ <strong>{walletBalance.toLocaleString()} ֏</strong>
+              {topModalCar.make} {topModalCar.model} ({topModalCar.year}) • Ձեր
+              բալանսը՝ <strong>{walletBalance.toLocaleString()} ֏</strong>
             </p>
 
             <div className="space-y-2.5 mb-4">
@@ -5272,8 +5417,12 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                   className="w-full flex items-center justify-between p-4 rounded-xl border-2 border-slate-200 hover:border-amber-500 hover:bg-amber-50/50 transition text-left"
                 >
                   <div>
-                    <div className="font-bold text-slate-900">{pkg.days} օր TOP-ում</div>
-                    <div className="text-xs text-slate-500">Ցուցակի ամենավերևում + 🔥 պիտակ</div>
+                    <div className="font-bold text-slate-900">
+                      {pkg.days} օր TOP-ում
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      Ցուցակի ամենավերևում + 🔥 պիտակ
+                    </div>
                   </div>
                   <div className="font-extrabold text-amber-600 text-base">
                     {pkg.price.toLocaleString()} ֏
