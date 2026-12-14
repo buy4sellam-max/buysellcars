@@ -4847,7 +4847,7 @@ setSubmitting(true);
       onClick={() => setIsFormModalOpen(false)}
     >
       <div
-        className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl my-auto relative"
+        className="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-2xl my-auto relative"
         onClick={(e) => {
           e.stopPropagation();
           setShowMakeDropdown(false);
@@ -4913,7 +4913,7 @@ setSubmitting(true);
               </div>
 
               {/* Մակնիշ և Մոդել (և՛ ընտրվող ցանկով, և՛ ազատ մուտքագրմամբ) */}
-              <div className="grid grid-cols-2 gap-3">
+             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div
                   className="relative"
                   onClick={(e) => e.stopPropagation()}
@@ -5008,13 +5008,11 @@ setSubmitting(true);
                       ))}
                     </div>
                   )}
-                </div>
-              </div>
+            </div>
 
-                 <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">
-                    Տարի *
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">
+                Տարի *
                   </label>
                   <select
                     required
@@ -5045,7 +5043,7 @@ setSubmitting(true);
               </div>
 
               {/* Վազք (կմ / մղոն ընտրությամբ), Շարժիչի ծավալ, Գույն */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
                     Վազք
@@ -5145,10 +5143,7 @@ setSubmitting(true);
                     <option value="Մանուշակագույն">Մանուշակագույն</option>
                   </select>
                 </div>
-              </div>
-
-              {/* Վառելիք, Փոխանցման տուփ */}
-              <div className="grid grid-cols-2 gap-3">
+              
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
                     Վառելիք
@@ -5182,21 +5177,15 @@ setSubmitting(true);
                     <option value="Ավտոմատ">Ավտոմատ / Automatic</option>
                     <option value="Մեխանիկական">Մեխանիկական / Manual</option>
                     <option value="Վարիատոր">Վարիատոր / CVT</option>
-                    <option value="Ռոբոտ">Ռոբոտ / DCT</option>
-                  </select>
-                </div>
-              </div>
+                   <option value="Ռոբոտ">Ռոբոտ / DCT</option>
+              </select>
+            </div>
 
-              {/* Թափք, Ղեկը, Մաքսազերծված */}
-              <div
-                className={`grid gap-2 ${
-                  vehicleType === "motorcycle" ? "grid-cols-2" : "grid-cols-3"
-                }`}
-              >
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">
-                    Թափք
-                  </label>
+            {/* Թափք, Ղեկ, Մաքսազերծված */}
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">
+                Թափք
+              </label>
                   <select
                     value={bodyType}
                     onChange={(e) => setBodyType(e.target.value)}
@@ -5261,11 +5250,7 @@ setSubmitting(true);
                     <option value="no">Ոչ</option>
                   </select>
                 </div>
-              </div>
-
-              {/* Սրահի գույն, Լուսարձակներ, Անվահեծեր (միայն ավտոմեքենաների համար) */}
-              {vehicleType !== "motorcycle" && (
-                <div className="grid grid-cols-3 gap-2">
+              
                   <div>
                     <label className="block font-medium text-slate-700 mb-1">
                       Սրահի գույն
@@ -5322,15 +5307,12 @@ setSubmitting(true);
                         )
                       )}
                     </select>
-                  </div>
-                </div>
-              )}
+            </div>
 
-              {/* Տեղադրություն, VIN, Հեռախոս */}
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">
-                    Տեղադրություն
+            {/* Տեղադրություն, VIN, Հեռախոս */}
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">
+                Տեղադրություն
                   </label>
                   <select
                     value={location}
