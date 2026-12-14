@@ -1373,27 +1373,27 @@ const threadKey = `${car.id}_${car.user_id}`;
     }
   };
 
-  const resetFormFields = () => {
+ const resetFormFields = () => {
     setEditingCar(null);
     setVehicleType("car");
     setMake("");
     setModel("");
-    setYear(2020);
+    setYear(new Date().getFullYear());
     setPrice("");
     setMileage("");
     setMileageUnit("կմ");
-    setFuel("Բենզին");
-    setEngineVolume("2.0");
-    setColor("Սև");
-    setInteriorColor("Սև");
-    setHeadlights("LED");
-    setWheels("R17");
+    setFuel("");
+    setEngineVolume("");
+    setColor("");
+    setInteriorColor("");
+    setHeadlights("");
+    setWheels("");
     setExchange(false);
-    setTransmission("Ավտոմատ");
-    setBodyType("Սեդան");
+    setTransmission("");
+    setBodyType("");
     setSteering("Ձախ");
     setCustomsCleared(true);
-    setLocation("Երևան");
+    setLocation("");
     setVin("");
     setDescription("");
     setExistingImages([]);
@@ -5005,20 +5005,24 @@ const handleOpenAddModal = () => {
                   )}
                 </div>
               </div>
-<div className="grid grid-cols-2 gap-3">
+
+                 <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
                     Տարի *
                   </label>
-                  <input
-                    type="number"
+                  <select
                     required
-                    min={1950}
-                    max={2027}
                     value={year}
                     onChange={(e) => setYear(Number(e.target.value))}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
-                  />
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500 bg-white"
+                  >
+                    {Array.from({ length: 65 }, (_, i) => 2027 - i).map((y) => (
+                      <option key={y} value={y}>
+                        {y}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
@@ -5027,7 +5031,7 @@ const handleOpenAddModal = () => {
                   <input
                     type="number"
                     required
-                    placeholder="15000"
+                    placeholder="Օրինակ՝ 15000"
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
@@ -5035,47 +5039,110 @@ const handleOpenAddModal = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              {/* Վազք (կմ / մղոն ընտրությամբ), Շարժիչի ծավալ, Գույն */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Վազք ({mileageUnit})
+                    Վազք
                   </label>
-                  <input
-                    type="number"
-                    placeholder="85000"
-                    value={mileage}
-                    onChange={(e) => setMileage(e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500"
-                  />
+                  <div className="flex">
+                    <input
+                      type="number"
+                      placeholder="Օրինակ՝ 85000"
+                      value={mileage}
+                      onChange={(e) => setMileage(e.target.value)}
+                      className="w-full border border-slate-300 rounded-l-lg px-2.5 py-2 focus:outline-none focus:border-blue-500"
+                    />
+                    <select
+                      value={mileageUnit}
+                      onChange={(e) =>
+                        setMileageUnit(e.target.value === "մղոն" ? "մղոն" : "կմ")
+                      }
+                      className="border border-l-0 border-slate-300 rounded-r-lg px-2 py-2 bg-slate-50 text-xs font-medium focus:outline-none focus:border-blue-500"
+                    >
+                      <option value="կմ">կմ</option>
+                      <option value="մղոն">մղոն</option>
+                    </select>
+                  </div>
                 </div>
+
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
                     {t.engineVolumeLabel}
                   </label>
-                  <input
-                    type="text"
-                    placeholder={
-                      vehicleType === "motorcycle" ? "600 cc" : "2.5 լ"
-                    }
+                  <select
                     value={engineVolume}
                     onChange={(e) => setEngineVolume(e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500"
-                  />
+                    className="w-full border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500 bg-white"
+                  >
+                    <option value="">Ընտրել...</option>
+                    {vehicleType === "motorcycle" ? (
+                      <>
+                        <option value="50 cc">50 cc</option>
+                        <option value="125 cc">125 cc</option>
+                        <option value="150 cc">150 cc</option>
+                        <option value="250 cc">250 cc</option>
+                        <option value="300 cc">300 cc</option>
+                        <option value="400 cc">400 cc</option>
+                        <option value="500 cc">500 cc</option>
+                        <option value="600 cc">600 cc</option>
+                        <option value="650 cc">650 cc</option>
+                        <option value="750 cc">750 cc</option>
+                        <option value="800 cc">800 cc</option>
+                        <option value="900 cc">900 cc</option>
+                        <option value="1000 cc">1000 cc</option>
+                        <option value="1200 cc">1200 cc</option>
+                        <option value="1300+ cc">1300+ cc</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value="Էլեկտրական">Էլեկտրական (EV)</option>
+                        {[
+                          "0.8", "1.0", "1.2", "1.3", "1.4", "1.5", "1.6",
+                          "1.8", "2.0", "2.2", "2.4", "2.5", "2.7", "2.8",
+                          "3.0", "3.2", "3.3", "3.5", "3.6", "3.8", "4.0",
+                          "4.2", "4.4", "4.6", "4.7", "4.8", "5.0", "5.2",
+                          "5.5", "5.7", "6.0", "6.2", "6.5+"
+                        ].map((vol) => (
+                          <option key={vol} value={vol}>
+                            {vol} լ
+                          </option>
+                        ))}
+                      </>
+                    )}
+                  </select>
                 </div>
+
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
                     {t.colorLabel}
                   </label>
-                  <input
-                    type="text"
-                    placeholder="Սև / White"
+                  <select
                     value={color}
                     onChange={(e) => setColor(e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500"
-                  />
+                    className="w-full border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500 bg-white"
+                  >
+                    <option value="">Ընտրել...</option>
+                    <option value="Սև">Սև</option>
+                    <option value="Սպիտակ">Սպիտակ</option>
+                    <option value="Արծաթագույն">Արծաթագույն</option>
+                    <option value="Մոխրագույն">Մոխրագույն</option>
+                    <option value="Կապույտ">Կապույտ</option>
+                    <option value="Երկնագույն">Երկնագույն</option>
+                    <option value="Կարմիր">Կարմիր</option>
+                    <option value="Բորդո">Բորդո</option>
+                    <option value="Կանաչ">Կանաչ</option>
+                    <option value="Շագանակագույն">Շագանակագույն</option>
+                    <option value="Բեժ">Բեժ</option>
+                    <option value="Ոսկեգույն">Ոսկեգույն</option>
+                    <option value="Դեղին">Դեղին</option>
+                    <option value="Նարնջագույն">Նարնջագույն</option>
+                    <option value="Մանուշակագույն">Մանուշակագույն</option>
+                  </select>
                 </div>
               </div>
 
+              {/* Վառելիք, Փոխանցման տուփ */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
@@ -5086,11 +5153,15 @@ const handleOpenAddModal = () => {
                     onChange={(e) => setFuel(e.target.value)}
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500 bg-white"
                   >
+                    <option value="">Ընտրել...</option>
                     <option value="Բենզին">Բենզին / Petrol</option>
+                    <option value="Բենզին / Գազ">Բենզին / Գազ (Իտալական)</option>
+                    <option value="Բենզին / Հեղուկ գազ">Բենզին / Հեղուկ գազ (Պրոպան)</option>
+                    <option value="Բենզին / Օդագազ">Բենզին / Օդագազ (Մեթան)</option>
                     <option value="Դիզել">Դիզել / Diesel</option>
                     <option value="Հիբրիդ">Հիբրիդ / Hybrid</option>
+                    <option value="Plug-in Հիբրիդ">Plug-in Հիբրիդ</option>
                     <option value="Էլեկտրական">Էլեկտրական / Electric</option>
-                    <option value="Գազ">Գազ / Gas</option>
                   </select>
                 </div>
                 <div>
@@ -5102,13 +5173,16 @@ const handleOpenAddModal = () => {
                     onChange={(e) => setTransmission(e.target.value)}
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500 bg-white"
                   >
+                    <option value="">Ընտրել...</option>
                     <option value="Ավտոմատ">Ավտոմատ / Automatic</option>
                     <option value="Մեխանիկական">Մեխանիկական / Manual</option>
                     <option value="Վարիատոր">Վարիատոր / CVT</option>
+                    <option value="Ռոբոտ">Ռոբոտ / DCT</option>
                   </select>
                 </div>
               </div>
 
+              {/* Թափք, Ղեկը, Մաքսազերծված */}
               <div
                 className={`grid gap-2 ${
                   vehicleType === "motorcycle" ? "grid-cols-2" : "grid-cols-3"
@@ -5123,6 +5197,7 @@ const handleOpenAddModal = () => {
                     onChange={(e) => setBodyType(e.target.value)}
                     className="w-full border border-slate-300 rounded-lg px-2 py-2 focus:outline-none focus:border-blue-500 bg-white text-xs sm:text-sm"
                   >
+                    <option value="">Ընտրել...</option>
                     {vehicleType === "motorcycle" ? (
                       <>
                         <option value="Սպորտբայկ">Սպորտբայկ / Sport</option>
@@ -5136,12 +5211,15 @@ const handleOpenAddModal = () => {
                     ) : (
                       <>
                         <option value="Սեդան">Սեդան</option>
-                        <option value="Ամենագնաց">Ամենագնաց</option>
+                        <option value="Ամենագնաց">Ամենագնաց / SUV</option>
+                        <option value="Քրոսովեր">Քրոսովեր</option>
                         <option value="Հեթչբեք">Հեթչբեք</option>
                         <option value="Կուպե">Կուպե</option>
+                        <option value="Ունիվերսալ">Ունիվերսալ</option>
                         <option value="Մինիվեն">Մինիվեն</option>
                         <option value="Պիկապ">Պիկապ</option>
                         <option value="Ֆուրգոն">Ֆուրգոն</option>
+                        <option value="Կաբրիոլետ">Կաբրիոլետ</option>
                       </>
                     )}
                   </select>
@@ -5180,18 +5258,100 @@ const handleOpenAddModal = () => {
                 </div>
               </div>
 
+              {/* Սրահի գույն, Լուսարձակներ, Անվահեծեր (միայն ավտոմեքենաների համար) */}
+              {vehicleType !== "motorcycle" && (
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block font-medium text-slate-700 mb-1">
+                      Սրահի գույն
+                    </label>
+                    <select
+                      value={interiorColor}
+                      onChange={(e) => setInteriorColor(e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg px-2 py-2 focus:outline-none focus:border-blue-500 bg-white text-xs sm:text-sm"
+                    >
+                      <option value="">Ընտրել...</option>
+                      <option value="Սև">Սև</option>
+                      <option value="Բեժ">Բեժ</option>
+                      <option value="Մոխրագույն">Մոխրագույն</option>
+                      <option value="Շագանակագույն">Շագանակագույն</option>
+                      <option value="Կարմիր">Կարմիր</option>
+                      <option value="Սպիտակ">Սպիտակ</option>
+                      <option value="Համակցված">Համակցված</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-medium text-slate-700 mb-1">
+                      Լուսարձակներ
+                    </label>
+                    <select
+                      value={headlights}
+                      onChange={(e) => setHeadlights(e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg px-2 py-2 focus:outline-none focus:border-blue-500 bg-white text-xs sm:text-sm"
+                    >
+                      <option value="">Ընտրել...</option>
+                      <option value="LED">LED</option>
+                      <option value="Լազերային">Լազերային / Laser</option>
+                      <option value="Քսենոն">Քսենոն / Xenon</option>
+                      <option value="Բի-Քսենոն">Բի-Քսենոն</option>
+                      <option value="Հալոգեն">Հալոգեն</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-medium text-slate-700 mb-1">
+                      Անվահեծեր
+                    </label>
+                    <select
+                      value={wheels}
+                      onChange={(e) => setWheels(e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg px-2 py-2 focus:outline-none focus:border-blue-500 bg-white text-xs sm:text-sm"
+                    >
+                      <option value="">Ընտրել...</option>
+                      {["R13", "R14", "R15", "R16", "R17", "R18", "R19", "R20", "R21", "R22", "R23"].map(
+                        (r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {/* Տեղադրություն, VIN, Հեռախոս */}
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
                     Տեղադրություն
                   </label>
-                  <input
-                    type="text"
-                    placeholder="Երևան"
+                  <select
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500"
-                  />
+                    className="w-full border border-slate-300 rounded-lg px-2 py-2 focus:outline-none focus:border-blue-500 bg-white text-xs sm:text-sm"
+                  >
+                    <option value="">Ընտրել...</option>
+                    <option value="Երևան">Երևան</option>
+                    <option value="Գյումրի">Գյումրի</option>
+                    <option value="Վանաձոր">Վանաձոր</option>
+                    <option value="Աբովյան">Աբովյան</option>
+                    <option value="Հրազդան">Հրազդան</option>
+                    <option value="Էջմիածին">Էջմիածին</option>
+                    <option value="Արմավիր">Արմավիր</option>
+                    <option value="Արտաշատ">Արտաշատ</option>
+                    <option value="Աշտարակ">Աշտարակ</option>
+                    <option value="Սևան">Սևան</option>
+                    <option value="Կապան">Կապան</option>
+                    <option value="Գորիս">Գորիս</option>
+                    <option value="Իջևան">Իջևան</option>
+                    <option value="Դիլիջան">Դիլիջան</option>
+                    <option value="Արարատ">Արարատ</option>
+                    <option value="Մասիս">Մասիս</option>
+                    <option value="Չարենցավան">Չարենցավան</option>
+                    <option value="ԱՄՆ (Ճանապարհին)">ԱՄՆ (Ճանապարհին)</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
@@ -5200,6 +5360,7 @@ const handleOpenAddModal = () => {
                   <input
                     type="text"
                     maxLength={17}
+                    placeholder="17 նիշ"
                     value={vin}
                     onChange={(e) => setVin(e.target.value.toUpperCase())}
                     className="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono uppercase focus:outline-none focus:border-blue-500"
@@ -5221,13 +5382,14 @@ const handleOpenAddModal = () => {
                     onChange={(e) =>
                       setPhone(formatArmenianPhoneInput(e.target.value))
                     }
-                    className="w-full border border-slate-300 bg-slate-100 text-slate-700 rounded-lg px-2.5 py-2 font-mono focus:outline-none text-xs"
+                    className="w-full border border-slate-300 bg-slate-100 text-slate-700 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
 
+              {/* Փոխանակում, WhatsApp, Viber */}
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-4">
-                <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-800 font-semibold">
+                <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-800 font-medium">
                   <input
                     type="checkbox"
                     checked={exchange}
@@ -5236,7 +5398,7 @@ const handleOpenAddModal = () => {
                   />
                   <span>🔄 {t.exchangeLabel}</span>
                 </label>
-                <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-800">
+                <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-800 font-medium">
                   <input
                     type="checkbox"
                     checked={hasWhatsapp}
@@ -5245,7 +5407,7 @@ const handleOpenAddModal = () => {
                   />
                   <span>WhatsApp</span>
                 </label>
-                <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-800">
+                <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-800 font-medium">
                   <input
                     type="checkbox"
                     checked={hasViber}
@@ -5256,31 +5418,50 @@ const handleOpenAddModal = () => {
                 </label>
               </div>
 
+              {/* Նկարներ՝ նախադիտումով, գլխավոր դարձնելու և ջնջելու հնարավորությամբ */}
               <div>
-                <label className="block font-medium text-slate-700 mb-1">
-                  Նկարներ
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block font-medium text-slate-700">
+                    Նկարներ ({existingImages.length + imageFiles.length})
+                  </label>
+                  {(existingImages.length > 0 || imageFiles.length > 0) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExistingImages([]);
+                        setImageFiles([]);
+                      }}
+                      className="text-xs text-red-600 hover:underline cursor-pointer"
+                    >
+                      Մաքրել բոլորը
+                    </button>
+                  )}
+                </div>
 
-                {existingImages.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mb-2">
+                {/* Նախադիտման ցանց՝ թե՛ արդեն եղած, թե՛ նոր ընտրված նկարների համար */}
+                {(existingImages.length > 0 || imageFiles.length > 0) && (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-2.5">
                     {existingImages.map((imgUrl, idx) => (
-                      <div key={idx} className="relative w-20 h-14 group">
+                      <div
+                        key={`existing-${idx}`}
+                        className="relative aspect-square group rounded-lg overflow-hidden border border-slate-200"
+                      >
                         <img
                           src={imgUrl}
                           alt=""
-                          className={`w-full h-full object-cover rounded-lg border-2 ${
-                            idx === 0 ? "border-blue-600" : "border-slate-200"
+                          className={`w-full h-full object-cover border-2 ${
+                            idx === 0 ? "border-blue-600" : "border-transparent"
                           }`}
                         />
                         {idx === 0 ? (
-                          <span className="absolute bottom-0.5 left-0.5 bg-blue-600 text-white text-[9px] font-bold px-1.5 rounded">
+                          <span className="absolute bottom-1 left-1 bg-blue-600 text-white text-[10px] px-1.5 py-0.5 rounded font-medium">
                             {t.mainPhotoTag}
                           </span>
                         ) : (
                           <button
                             type="button"
                             onClick={() => handleMakeExistingImageMain(idx)}
-                            className="absolute bottom-0.5 left-0.5 bg-black/75 hover:bg-blue-600 text-white text-[9px] font-semibold px-1.5 rounded cursor-pointer"
+                            className="absolute bottom-1 left-1 bg-black/75 hover:bg-blue-600 text-white text-[10px] px-1.5 py-0.5 rounded transition cursor-pointer"
                           >
                             {t.makeMainPhotoBtn}
                           </button>
@@ -5292,24 +5473,89 @@ const handleOpenAddModal = () => {
                               prev.filter((_, i) => i !== idx)
                             )
                           }
-                          className="absolute -top-1.5 -right-1.5 bg-red-600 text-white w-4 h-4 rounded-full text-[10px] flex items-center justify-center cursor-pointer shadow"
+                          className="absolute top-1 right-1 bg-red-600 hover:bg-red-700 text-white w-5 h-5 rounded-full text-xs flex items-center justify-center shadow cursor-pointer"
+                          title="Ջնջել նկարը"
                         >
                           ✕
                         </button>
                       </div>
                     ))}
+
+                    {imageFiles.map((file, idx) => {
+                      const isMain = existingImages.length === 0 && idx === 0;
+                      const previewUrl = URL.createObjectURL(file);
+                      return (
+                        <div
+                          key={`new-${file.name}-${idx}`}
+                          className="relative aspect-square group rounded-lg overflow-hidden border border-slate-200 bg-slate-100"
+                        >
+                          <img
+                            src={previewUrl}
+                            alt={file.name}
+                            className={`w-full h-full object-cover border-2 ${
+                              isMain ? "border-blue-600" : "border-transparent"
+                            }`}
+                          />
+                          {isMain ? (
+                            <span className="absolute bottom-1 left-1 bg-blue-600 text-white text-[10px] px-1.5 py-0.5 rounded font-medium">
+                              {t.mainPhotoTag}
+                            </span>
+                          ) : (
+                            existingImages.length === 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setImageFiles((prev) => {
+                                    const copy = [...prev];
+                                    const [picked] = copy.splice(idx, 1);
+                                    return [picked, ...copy];
+                                  })
+                                }
+                                className="absolute bottom-1 left-1 bg-black/75 hover:bg-blue-600 text-white text-[10px] px-1.5 py-0.5 rounded transition cursor-pointer"
+                              >
+                                {t.makeMainPhotoBtn}
+                              </button>
+                            )
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setImageFiles((prev) =>
+                                prev.filter((_, i) => i !== idx)
+                              )
+                            }
+                            className="absolute top-1 right-1 bg-red-600 hover:bg-red-700 text-white w-5 h-5 rounded-full text-xs flex items-center justify-center shadow cursor-pointer"
+                            title="Ջնջել նկարը"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={(e) =>
-                    setImageFiles(Array.from(e.target.files || []))
-                  }
-                  className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
-                />
+                <label className="flex flex-col items-center justify-center w-full py-3 px-4 border-2 border-dashed border-blue-300 hover:border-blue-500 bg-blue-50/50 hover:bg-blue-50 rounded-xl cursor-pointer transition">
+                  <span className="text-xs sm:text-sm font-semibold text-blue-700">
+                    + Ավելացնել նկարներ
+                  </span>
+                  <span className="text-[11px] text-slate-500 mt-0.5">
+                    Կարող եք ընտրել մի քանի նկար միասին կամ ավելացնել մաս-մաս
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={(e) => {
+                      const picked = Array.from(e.target.files || []);
+                      if (picked.length > 0) {
+                        setImageFiles((prev) => [...prev, ...picked]);
+                      }
+                      e.target.value = "";
+                    }}
+                    className="hidden"
+                  />
+                </label>
               </div>
 
               <div>
@@ -5324,17 +5570,17 @@ const handleOpenAddModal = () => {
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer"
-              >
-                {submitting ? "Պահպանվում է..." : "Պահպանել"}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+ <button
+            type="submit"
+            disabled={submitting}
+            className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold py-3 rounded-xl transition cursor-pointer"
+          >
+            {submitting ? "Պահպանվում է..." : "Պահպանել"}
+          </button>
+        </form>
+      </div>
+    </div>
+  )}
 
       {/* === TELCELL / EVOCABANK ԲԱԼԱՆՍԻ ԼԻՑՔԱՎՈՐՄԱՆ ՊԱՏՈՒՀԱՆ === */}
       {isTopupModalOpen && (
