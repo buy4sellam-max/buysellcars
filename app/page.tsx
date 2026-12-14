@@ -524,9 +524,7 @@ export default function Home() {
     }
     return !data;
   };
-const [userProfiles, setUserProfiles] = useState<
-Record<string, { account_type: "regular" | "vip" | "dealer"; max_ads: number }>
-({});
+const [userProfiles, setUserProfiles] = useState<Record<string, { account_type: "regular" | "vip" | "dealer"; max_ads: number }>>({});
 
 const getSellerTier = (userId?: string | null): "regular" | "vip" | "dealer" => {
 if (!userId) return "regular";
@@ -1481,6 +1479,22 @@ setLoading(false);
       if (selectedCar?.id === carId) setSelectedCar(null);
     }
   };
+    const handlePromoteTop = async (carId: number, currentTop?: boolean) => {
+const nextTop = !currentTop;
+const { error } = await supabase
+.from("cars")
+.update({ is_top: nextTop })
+.eq("id", carId);
+
+if (error) {
+  alert("TOP կարգավիճակի սխալ: " + error.message);
+} else {
+  setCars((prev) =>
+    prev.map((c) => (c.id === carId ? { ...c, is_top: nextTop } : c))
+  );
+}
+};
+  
 
   // Մակնիշների ցանկ՝ կախված Ավտոմեքենա թե Մոտոցիկլ է ընտրված
   const activeDictionary =
@@ -1815,10 +1829,10 @@ return [...result].sort((a, b) => {
 
     if (userCarsCount >= maxAllowed) {
    const msg =
-tier === "regular"
-? Սովորական օգտատերը կարող է տեղադրել առավելագույնը ${maxAllowed} անվճար հայտարարություն։ Ավելին տեղադրելու համար ակտիվացրեք VIP կամ Դիլեր փաթեթը։
-: Ձեր սակագնային պլանով (${tier.toUpperCase()}) թույլատրվում է տեղադրել առավելագույնը ${maxAllowed} հայտարարություն։;
-      throw new Error(msg);
+    tier === "regular"
+      ? `Սովորական օգտատերը կարող է տեղադրել առավելագույնը ${maxAllowed} անվճար հայտարարություն։ Ավելի շատ տեղադրելու համար անցեք VIP կամ Դիլեր սակագնային պլանի։`
+: 'Ձեր սակագնային պլանով (${tier.toUpperCase()}) թույլատրվում է տեղադրել առավելագույնը ${maxAllowed} հայտարարություն։';
+  throw new Error(msg);
     }
 
     const { error: insertError } = await supabase
@@ -3175,18 +3189,29 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                               )}
                               <span className="truncate">{sellerName}</span>{sellerType === "dealer" && (
 <span
-title="Պաշտոնական դիլեր"
-className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] font-bold shrink-0"
-
-✓
-                            </span>
+  title="Պաշտոնական դիլեր"
+  className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px]"
+>
+  ✓
+</span>
+     )}</span>
                             <span className="shrink-0 font-semibold">
                               ({sellerCount}) →
                             </span>
                           </button>
 
                           {isOwner && (
-                            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+                            <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100">
+                              <button
+    onClick={() => handlePromoteTop(car.id, (car as any).is_top)}
+    className={`font-medium py-1.5 rounded-lg text-xs transition ${
+      (car as any).is_top
+        ? "bg-orange-500 text-white hover:bg-orange-600"
+        : "bg-orange-50 hover:bg-orange-100 text-orange-700"
+    }`}
+  >
+    {(car as any).is_top ? "🔥 TOP ✓" : "🔥 TOP"}
+  </button>
                               <button
                                 onClick={() => handleOpenEditModal(car)}
                                 className="bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium py-1.5 rounded-lg text-xs transition cursor-pointer"
