@@ -408,7 +408,7 @@ const fileInputRef = useRef<HTMLInputElement | null>(null);
     if (error) {
       alert("Սխալ՝ " + error.message);
     } else {
-      alert("Հայտն ուղարկված է։ Telcell փոխանցումը ստուգելուց հետո ձեր բալանսը կլիցքավորվի։");
+      fetch("/api/notify-topup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userEmail: walletUser.email, amount: topupAmount }) }).catch(() => {}); alert("Հայտն ուղարկված է։ Telcell փոխանցումը ստուգելուց հետո ձեր բալանսը կլիցքավորվի։");
       setIsTopupModalOpen(false);
     }
   };
@@ -5773,3 +5773,4 @@ setSubmitting(true);
     </div>
   );
 }
+
