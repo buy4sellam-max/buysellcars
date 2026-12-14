@@ -33,7 +33,7 @@ interface Car {
   customs_cleared?: boolean;
   seller_name?: string;
   seller_avatar?: string;
-}
+top_until?: string | null;}
 
 type AdPlacement = "top" | "feed" | "left" | "right";
 
@@ -524,21 +524,44 @@ export default function Home() {
     }
     return !data;
   };
+const [userProfiles, setUserProfiles] = useState<
+Record<string, { account_type: "regular" | "vip" | "dealer"; max_ads: number }>
+({});
 
-  const fetchCars = async () => {
-    setLoading(true);
-    const { data, error } = await supabase
-      .from("cars")
-      .select("*")
-      .order("id", { ascending: false });
+const getSellerTier = (userId?: string | null): "regular" | "vip" | "dealer" => {
+if (!userId) return "regular";
+return userProfiles[userId]?.account_type || "regular";
+};
 
-    if (error) {
-      console.error("Սխալ բեռնելիս:", error.message);
-    } else if (data) {
-      setCars(data);
-    }
-    setLoading(false);
-  };
+const getSellerMaxAds = (userId?: string | null): number => {
+if (!userId) return 3;
+return userProfiles[userId]?.max_ads ?? 3;
+};
+const fetchCars = async () => {
+setLoading(true);
+const [carsRes, profilesRes] = await Promise.all([
+supabase.from("cars").select("*").order("id", { ascending: false }),
+supabase.from("profiles").select("id, account_type, max_ads"),
+]);
+
+if (profilesRes.data) {
+  const map: Record<string, { account_type: "regular" | "vip" | "dealer"; max_ads: number }> = {};
+  profilesRes.data.forEach((p: any) => {
+    map[p.id] = {
+      account_type: p.account_type || "regular",
+      max_ads: p.max_ads ?? 3,
+    };
+  });
+  setUserProfiles(map);
+}
+
+if (carsRes.error) {
+  console.error("Սխալ բեռնելիս:", carsRes.error.message);
+} else if (carsRes.data) {
+  setCars(carsRes.data);
+}
+setLoading(false);
+};
 
   const fetchAds = async () => {
     const { data, error } = await supabase
@@ -1636,12 +1659,17 @@ export default function Home() {
       );
     });
 
-    return [...result].sort((a, b) => {
-      if (sortBy === "price_asc") return a.price - b.price;
-      if (sortBy === "price_desc") return b.price - a.price;
-      if (sortBy === "year_desc") return b.year - a.year;
-      return b.id - a.id;
-    });
+   const now = Date.now();
+return [...result].sort((a, b) => {
+  const aTop = a.top_until ? new Date(a.top_until).getTime() > now : false;
+  const bTop = b.top_until ? new Date(b.top_until).getTime() > now : false;
+  if (aTop !== bTop) return aTop ? -1 : 1;
+
+  if (sortBy === "price_asc") return a.price - b.price;
+  if (sortBy === "price_desc") return b.price - a.price;
+  if (sortBy === "year_desc") return b.year - a.year;
+  return b.id - a.id;
+});
   }, [
     cars,
     viewMode,
@@ -1780,15 +1808,27 @@ export default function Home() {
         if (updateError) {
           throw new Error("Թարմացնելու սխալ: " + updateError.message);
         }
-      } else {
-        const { error: insertError } = await supabase
-          .from("cars")
-          .insert([{ ...carPayload, user_id: user.id }]);
+ } else {
+    const userCarsCount = cars.filter((c) => c.user_id === user.id).length;
+    const maxAllowed = getSellerMaxAds(user.id);
+    const tier = getSellerTier(user.id);
 
-        if (insertError) {
-          throw new Error("Բազայում պահպանելու սխալ: " + insertError.message);
-        }
-      }
+    if (userCarsCount >= maxAllowed) {
+      const msg =
+        tier === "regular"
+          ? `Սովորական օգտատերը կարող է տեղադրել առավելագույնը ${maxAllowed} անվճար հայտարարություն։ Ավելի շատ տեղադրելու համար անցեք VIP կամ Դիլեր փաթեթի։`
+          :    const userCarsCount = cars.filter((c) => c.user_id === user.id).leng
+      throw new Error(msg);
+    }
+
+    const { error: insertError } = await supabase
+      .from("cars")
+      .insert([{ ...carPayload, user_id: user.id }]);
+
+    if (insertError) {
+      throw new Error("Բազայում պահպանելու սխալ: " + insertError.message);
+    }
+  }
 
       resetFormFields();
       setIsFormModalOpen(false);
@@ -2981,8 +3021,8 @@ export default function Home() {
                 const currentSlide = cardImageIndexes[car.id] || 0;
                 const sellerCount = getSellerCarsCount(car);
                 const sellerName = getSellerDisplayName(car);
-                const isMoto = car.vehicle_type === "motorcycle";
-
+                const isMoto = car.vehicle_type === "motorcycle";const sellerType = car.user_id ? userProfiles[car.user_id]?.account_type : undefined;
+const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : false;
                 return (
                   <React.Fragment key={car.id}>
                     <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
@@ -2994,7 +3034,11 @@ export default function Home() {
                           src={carImgs[currentSlide] || carImgs[0]}
                           alt={`${car.make} ${car.model}`}
                           className="w-full h-full object-cover"
-                        />
+                        />{isTop && (
+  <span className="absolute top-3 right-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-md flex items-center gap-1">
+    🔥 TOP
+  </span>
+)}
 
                         <button
                           type="button"
@@ -3129,7 +3173,12 @@ export default function Home() {
                                   {getInitials(sellerName)}
                                 </span>
                               )}
-                              <span className="truncate">{sellerName}</span>
+                              <span className="truncate">{sellerName}</span>{sellerType === "dealer" && (
+<span
+title="Պաշտոնական դիլեր"
+className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] font-bold shrink-0"
+
+✓
                             </span>
                             <span className="shrink-0 font-semibold">
                               ({sellerCount}) →
@@ -3801,9 +3850,21 @@ export default function Home() {
                     </div>
                   )}
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-800 truncate">
-                      {getSellerDisplayName(selectedCar)}
-                    </p>
+                   <div className="flex items-center gap-1.5 min-w-0">
+  <p className="text-xs font-bold text-slate-800 truncate">
+    {getSellerDisplayName(selectedCar)}
+  </p>
+  {selectedCar.user_id && userProfiles[selectedCar.user_id]?.account_type === "dealer" && (
+    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold shrink-0">
+      ✓ Դիլեր
+    </span>
+  )}
+  {selectedCar.user_id && userProfiles[selectedCar.user_id]?.account_type === "vip" && (
+    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">
+      ⭐ VIP
+    </span>
+  )}
+</div>
                     <p className="text-[11px] text-slate-600">
                       {selectedCar.phone} • {selectedCar.location}
                     </p>
