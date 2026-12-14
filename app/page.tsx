@@ -1814,10 +1814,10 @@ return [...result].sort((a, b) => {
     const tier = getSellerTier(user.id);
 
     if (userCarsCount >= maxAllowed) {
-      const msg =
-        tier === "regular"
-          ? `Սովորական օգտատերը կարող է տեղադրել առավելագույնը ${maxAllowed} անվճար հայտարարություն։ Ավելի շատ տեղադրելու համար անցեք VIP կամ Դիլեր փաթեթի։`
-          :    const userCarsCount = cars.filter((c) => c.user_id === user.id).leng
+   const msg =
+tier === "regular"
+? Սովորական օգտատերը կարող է տեղադրել առավելագույնը ${maxAllowed} անվճար հայտարարություն։ Ավելին տեղադրելու համար ակտիվացրեք VIP կամ Դիլեր փաթեթը։
+: Ձեր սակագնային պլանով (${tier.toUpperCase()}) թույլատրվում է տեղադրել առավելագույնը ${maxAllowed} հայտարարություն։;
       throw new Error(msg);
     }
 
