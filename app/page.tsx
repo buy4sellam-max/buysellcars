@@ -4307,7 +4307,7 @@ setSubmitting(true);
                         <a
                           href={`https://bid.cars/en/search/results?search-type=typing&query=${encodeURIComponent(
                   cleanVin || selectedCar.vin.trim()
-                )}&status=Archived`}
+                )}&status=Archive`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-xs transition"
