@@ -723,23 +723,26 @@ const fileInputRef = useRef<HTMLInputElement | null>(null);
     const clean = formatArmenianPhoneInput(rawPhone);
     if (!isValidArmenianPhone(clean)) return false;
 
-    let query = supabase
-      .from("profiles")
-      .select("id")
-      .eq("phone_normalized", clean);
+    if (!excludeUserId) {
+  await supabase.rpc("cleanup_unconfirmed_phone", { target_phone: clean });
+}
 
-    if (excludeUserId) {
-      query = query.neq("id", excludeUserId);
-    }
+let query = supabase
+  .from("profiles")
+  .select("id")
+  .eq("phone_normalized", clean);
 
-    const { data, error } = await query.maybeSingle();
-    if (error) {
-      console.error("Phone check error:", error.message);
-      return true;
-    }
-    return !data;
+if (excludeUserId) {
+  query = query.neq("id", excludeUserId);
+}
+
+const { data, error } = await query.maybeSingle();
+if (error) {
+  console.error("Phone check error:", error.message);
+  return true;
+}
+return !data;
   };
-
   const [userProfiles, setUserProfiles] = useState<
     Record<string, { account_type: "regular" | "vip" | "dealer"; max_ads: number; free_tops_left?: number }>
   >({});
@@ -4662,6 +4665,17 @@ setSubmitting(true);
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer"
                 >
                   {resendingEmail ? "Ուղարկվում է..." : "Կրկին ուղարկել նամակը"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVerificationSentTo("");
+                    setAuthMode("register");
+                    setAuthError("");
+                  }}
+                  className="w-full text-sm text-slate-600 hover:text-blue-600 underline pt-1"
+                >
+                  Սխալ էլ. հասցե՞ — փոխել և նորից գրանցվել
                 </button>
               </div>
             ) : (
