@@ -1673,11 +1673,10 @@ if (error) {
       );
     });
 
-   const now = Date.now();
 return [...result].sort((a, b) => {
-  const aTop = a.top_until ? new Date(a.top_until).getTime() > now : false;
-  const bTop = b.top_until ? new Date(b.top_until).getTime() > now : false;
-  if (aTop !== bTop) return aTop ? -1 : 1;
+    const aTop = Boolean((a as any).is_top);
+    const bTop = Boolean((b as any).is_top);
+    if (aTop !== bTop) return aTop ? -1 : 1;
 
   if (sortBy === "price_asc") return a.price - b.price;
   if (sortBy === "price_desc") return b.price - a.price;
