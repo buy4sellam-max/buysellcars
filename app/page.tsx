@@ -3998,109 +3998,118 @@ const handleOpenAddModal = () => {
       {/* Մեքենայի / Մոտոցիկլի մանրամասների պատուհան */}
       {selectedCar && (
         <div
-          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-2 sm:p-4"
           onClick={() => setSelectedCar(null)}
         >
           <div
-            className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-8"
+            className="relative bg-white rounded-2xl max-w-4xl w-full max-h-[92dvh] overflow-y-auto shadow-2xl flex flex-col md:flex-row"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative h-64 sm:h-72 bg-slate-900 select-none group">
-              <img
-                src={selectedCarImages[activeImageIndex] || selectedCarImages[0]}
-                alt={`${selectedCar.make} ${selectedCar.model}`}
-                onClick={() => {
-                  setIsZoomed(false);
-                  setIsLightboxOpen(true);
-                }}
-                className="w-full h-full object-cover cursor-zoom-in"
-              />
-
-              <button
-                type="button"
-                onClick={(e) => toggleFavorite(e, selectedCar.id)}
-                className={`absolute top-3 left-3 w-9 h-9 rounded-full flex items-center justify-center shadow transition cursor-pointer text-base z-10 ${
-                  Boolean(user) && favoriteIds.includes(selectedCar.id)
-                    ? "bg-rose-500 text-white"
-                    : "bg-white/90 hover:bg-white text-slate-700 hover:text-rose-500"
-                }`}
-              >
-                ♥
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setIsZoomed(false);
-                  setIsLightboxOpen(true);
-                }}
-                className="absolute bottom-3 left-3 bg-black/70 hover:bg-black/90 text-white text-xs font-medium px-3 py-1.5 rounded-full flex items-center gap-1.5 cursor-pointer shadow z-10 transition"
-              >
-                <span>🔍 Խոշորացնել</span>
-              </button>
-
+            {/* Միշտ տեսանելի փակելու X կոճակ */}
+            <div className="sticky top-3 z-30 h-0 flex justify-end px-3 pointer-events-none md:order-2">
               <button
                 type="button"
                 onClick={() => setSelectedCar(null)}
-                className="absolute top-3 right-3 bg-white/90 hover:bg-white text-slate-900 w-8 h-8 rounded-full font-bold flex items-center justify-center cursor-pointer shadow z-10"
+                aria-label="Փակել"
+                className="pointer-events-auto bg-white/95 hover:bg-slate-100 text-slate-900 border border-slate-200 w-9 h-9 rounded-full font-bold flex items-center justify-center cursor-pointer shadow-lg transition"
               >
                 ✕
               </button>
+            </div>
+
+            {/* Ձախ կողմ՝ քառակուսի նկար և փոքր նկարներ */}
+            <div className="w-full md:w-[46%] shrink-0 bg-slate-100 flex flex-col justify-between border-b md:border-b-0 md:border-r border-slate-200">
+              <div className="relative w-full aspect-square max-h-[42vh] md:max-h-none bg-slate-900 select-none group">
+                <img
+                  src={selectedCarImages[activeImageIndex] || selectedCarImages[0]}
+                  alt={`${selectedCar.make} ${selectedCar.model}`}
+                  onClick={() => {
+                    setIsZoomed(false);
+                    setIsLightboxOpen(true);
+                  }}
+                  className="w-full h-full object-cover cursor-zoom-in"
+                />
+
+                <button
+                  type="button"
+                  onClick={(e) => toggleFavorite(e, selectedCar.id)}
+                  className={`absolute top-3 left-3 w-9 h-9 rounded-full flex items-center justify-center shadow transition cursor-pointer text-base z-10 ${
+                    Boolean(user) && favoriteIds.includes(selectedCar.id)
+                      ? "bg-rose-500 text-white"
+                      : "bg-white/90 hover:bg-white text-slate-700 hover:text-rose-500"
+                  }`}
+                >
+                  ♥
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsZoomed(false);
+                    setIsLightboxOpen(true);
+                  }}
+                  className="absolute bottom-3 left-3 bg-black/70 hover:bg-black/90 text-white text-xs font-medium px-3 py-1.5 rounded-full flex items-center gap-1.5 cursor-pointer shadow z-10 transition"
+                >
+                  <span>🔍 Խոշորացնել</span>
+                </button>
+
+                {selectedCarImages.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveImageIndex((prev) =>
+                          prev === 0 ? selectedCarImages.length - 1 : prev - 1
+                        )
+                      }
+                      className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/65 hover:bg-black/90 text-white w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl cursor-pointer shadow-lg z-10"
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveImageIndex((prev) =>
+                          prev === selectedCarImages.length - 1 ? 0 : prev + 1
+                        )
+                      }
+                      className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/65 hover:bg-black/90 text-white w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl cursor-pointer shadow-lg z-10"
+                    >
+                      ›
+                    </button>
+                    <span className="absolute bottom-3 right-3 bg-black/75 text-white text-xs px-2.5 py-1 rounded-full z-10">
+                      {activeImageIndex + 1} / {selectedCarImages.length}
+                    </span>
+                  </>
+                )}
+              </div>
+
               {selectedCarImages.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActiveImageIndex((prev) =>
-                        prev === 0 ? selectedCarImages.length - 1 : prev - 1
-                      )
-                    }
-                    className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/65 hover:bg-black/90 text-white w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl cursor-pointer shadow-lg z-10"
-                  >
-                    ‹
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActiveImageIndex((prev) =>
-                        prev === selectedCarImages.length - 1 ? 0 : prev + 1
-                      )
-                    }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/65 hover:bg-black/90 text-white w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl cursor-pointer shadow-lg z-10"
-                  >
-                    ›
-                  </button>
-                  <span className="absolute bottom-3 right-3 bg-black/75 text-white text-xs px-2.5 py-1 rounded-full z-10">
-                    {activeImageIndex + 1} / {selectedCarImages.length}
-                  </span>
-                </>
+                <div className="flex gap-2 p-3 bg-slate-100 overflow-x-auto">
+                  {selectedCarImages.map((imgUrl, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setActiveImageIndex(idx)}
+                      className={`w-14 h-14 rounded-lg overflow-hidden shrink-0 border-2 transition cursor-pointer ${
+                        activeImageIndex === idx
+                          ? "border-blue-600 scale-105"
+                          : "border-transparent opacity-70 hover:opacity-100"
+                      }`}
+                    >
+                      <img
+                        src={imgUrl}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
 
-            {selectedCarImages.length > 1 && (
-              <div className="flex gap-2 p-3 bg-slate-100 overflow-x-auto">
-                {selectedCarImages.map((imgUrl, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setActiveImageIndex(idx)}
-                    className={`w-16 h-12 rounded-lg overflow-hidden shrink-0 border-2 transition cursor-pointer ${
-                      activeImageIndex === idx
-                        ? "border-blue-600 scale-105"
-                        : "border-transparent opacity-70 hover:opacity-100"
-                    }`}
-                  >
-                    <img
-                      src={imgUrl}
-                      alt=""
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="p-6">
+            {/* Աջ կողմ՝ տեքստ և բնութագրեր */}
+            <div className="flex-1 p-4 sm:p-6 md:pr-12 md:overflow-y-auto">
               <div className="flex justify-between items-start mb-3">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
