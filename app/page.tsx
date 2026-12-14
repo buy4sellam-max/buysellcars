@@ -285,6 +285,123 @@ export default function Home() {
   const [lang, setLang] = useState<Language>("hy");
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
   const t = TRANSLATIONS[lang];
+  // === ԴՐԱՄԱՊԱՆԱԿ (WALLET) ԵՎ TOP ՓԱԹԵԹՆԵՐ ===
+const [walletUser, setWalletUser] = useState<{ id: string; email?: string } | null>(null);
+const [walletBalance, setWalletBalance] = useState<number>(0);
+const [topPackages, setTopPackages] = useState<{ id: number; days: number; price: number }[]>([]);
+const [isTopupModalOpen, setIsTopupModalOpen] = useState(false);
+const [topupAmount, setTopupAmount] = useState<number>(1500);
+const [topupSubmitting, setTopupSubmitting] = useState(false);
+const [topModalCar, setTopModalCar] = useState<Car | null>(null);
+const [buyingTop, setBuyingTop] = useState(false);
+
+// Բեռնում ենք օգտատիրոջ բալանսը և TOP սակագները
+const fetchWalletAndPackages = async (uid: string) => {
+const { data: wData } = await supabase
+.from("wallets")
+.select("balance")
+.eq("user_id", uid)
+.maybeSingle();
+
+if (wData) {
+  setWalletBalance(wData.balance);
+} else {
+  await supabase.from("wallets").insert([{ user_id: uid, balance: 0 }]);
+  setWalletBalance(0);
+}
+
+const { data: pkgData } = await supabase
+  .from("top_packages")
+  .select("id, days, price")
+  .eq("is_active", true)
+  .order("sort_order", { ascending: true });
+
+if (pkgData) setTopPackages(pkgData);
+};
+
+useEffect(() => {
+supabase.auth.getUser().then(({ data }) => {
+if (data?.user) {
+setWalletUser({ id: data.user.id, email: data.user.email });
+fetchWalletAndPackages(data.user.id);
+}
+});
+const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+if (session?.user) {
+setWalletUser({ id: session.user.id, email: session.user.email });
+fetchWalletAndPackages(session.user.id);
+} else {
+setWalletUser(null);
+setWalletBalance(0);
+}
+});
+return () => authListener.subscription.unsubscribe();
+}, []);
+
+// Telcell-ով լիցքավորման հայտի ուղարկում
+const handleSubmitTopup = async () => {
+if (!walletUser || topupAmount < 500) return;
+setTopupSubmitting(true);
+const { error } = await supabase.from("topup_requests").insert([
+{
+user_id: walletUser.id,
+user_email: walletUser.email || "",
+amount: topupAmount,
+method: "Telcell Wallet",
+status: "pending",
+},
+]);
+setTopupSubmitting(false);
+if (error) {
+alert("Սխալ՝ " + error.message);
+} else {
+alert("Հայտն ուղարկված է։ Telcell փոխանցումը ստուգելուց հետո ձեր բալանսը կլիցքավորվի։");
+setIsTopupModalOpen(false);
+}
+};
+
+// TOP փաթեթի գնում բալանսից
+const handleBuyTopPackage = async (pkg: { id: number; days: number; price: number }) => {
+if (!walletUser || !topModalCar) return;
+if (walletBalance < pkg.price) {
+setTopModalCar(null);
+setTopupAmount(pkg.price);
+setIsTopupModalOpen(true);
+return;
+}
+
+setBuyingTop(true);
+const newBalance = walletBalance - pkg.price;
+const topUntilDate = new Date(Date.now() + pkg.days * 24 * 60 * 60 * 1000).toISOString();
+
+const { error: walletErr } = await supabase
+  .from("wallets")
+  .update({ balance: newBalance, updated_at: new Date().toISOString() })
+  .eq("user_id", walletUser.id);
+
+if (walletErr) {
+  setBuyingTop(false);
+  alert("Բալանսի սխալ՝ " + walletErr.message);
+  return;
+}
+
+const { error: carErr } = await supabase
+  .from("cars")
+  .update({ is_top: true, top_until: topUntilDate })
+  .eq("id", topModalCar.id);
+
+setBuyingTop(false);
+if (carErr) {
+  alert("Սխալ՝ " + carErr.message);
+} else {
+  setWalletBalance(newBalance);
+  setCars((prev) =>
+    prev.map((c) => (c.id === topModalCar.id ? ({ ...c, is_top: true, top_until: topUntilDate } as Car) : c))
+  );
+  setTopModalCar(null);
+  alert(`Շնորհավորում ենք։ Հայտարարությունը դարձավ 🔥 TOP ${pkg.days} օրով։`);
+}
+};
 
   const [cars, setCars] = useState<Car[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1479,21 +1596,10 @@ setLoading(false);
       if (selectedCar?.id === carId) setSelectedCar(null);
     }
   };
-    const handlePromoteTop = async (carId: number, currentTop?: boolean) => {
-const nextTop = !currentTop;
-const { error } = await supabase
-.from("cars")
-.update({ is_top: nextTop })
-.eq("id", carId);
-
-if (error) {
-  alert("TOP կարգավիճակի սխալ: " + error.message);
-} else {
-  setCars((prev) =>
-    prev.map((c) => (c.id === carId ? { ...c, is_top: nextTop } : c))
-  );
-}
-};
+const handlePromoteTop = (carId: number, _currentTop?: boolean) => {
+    const foundCar = cars.find((c) => c.id === carId) || null;
+    setTopModalCar(foundCar);
+  };
   
 
   // Մակնիշների ցանկ՝ կախված Ավտոմեքենա թե Մոտոցիկլ է ընտրված
@@ -2413,6 +2519,14 @@ return [...result].sort((a, b) => {
                   </span>
                   <span>({myCarsCount})</span>
                 </button>
+                <button
+      onClick={() => setIsTopupModalOpen(true)}
+      className="flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold transition"
+      title="Լիցքավորել բալանսը"
+    >
+      <span>💳 {walletBalance.toLocaleString()} ֏</span>
+      <span className="bg-emerald-600 text-white rounded-md px-1.5 py-0.5 text-[10px]">+</span>
+    </button>
                 <button
                   onClick={handleLogout}
                   className="text-slate-500 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-medium px-2.5 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer whitespace-nowrap"
@@ -5020,6 +5134,166 @@ const isTop = car.top_until ? new Date(car.top_until).getTime() > Date.now() : f
                 {submitting ? "..." : "Save"}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+      {/* === TELCELL / EVOCABANK ԲԱԼԱՆՍԻ ԼԻՑՔԱՎՈՐՄԱՆ ՊԱՏՈՒՀԱՆ === */}
+      {isTopupModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl my-auto">
+            <div className="flex justify-between items-center mb-3">
+              <h3 className="text-lg font-bold text-slate-900">💳 Բալանսի լիցքավորում</h3>
+              <button
+                type="button"
+                onClick={() => setIsTopupModalOpen(false)}
+                className="text-slate-400 hover:text-slate-700 text-xl"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-sm text-slate-600 mb-3">
+              Ընթացիկ բալանս՝ <strong className="text-emerald-600">{walletBalance.toLocaleString()} ֏</strong>
+            </p>
+
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Ընտրեք գումարը (AMD)</label>
+            <div className="grid grid-cols-3 gap-2 mb-4">
+              {[800, 1500, 3400, 5000, 10000, 20000].map((amt) => (
+                <button
+                  key={amt}
+                  type="button"
+                  onClick={() => setTopupAmount(amt)}
+                  className={`py-2 rounded-xl text-sm font-bold border transition ${
+                    topupAmount === amt
+                      ? "bg-orange-500 text-white border-orange-500"
+                      : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {amt.toLocaleString()} ֏
+                </button>
+              ))}
+            </div>
+
+            <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 mb-4 text-sm text-slate-800 space-y-2">
+              <div className="font-bold text-orange-700 flex items-center justify-between">
+                <span>🟠 Telcell Wallet / Տերմինալ</span>
+                <span className="text-xs font-semibold text-slate-600">Artur Karoyan</span>
+              </div>
+
+              <div className="flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-orange-100">
+                <span className="text-xs text-slate-500">Telcell ID՝</span>
+                <div className="flex items-center gap-2">
+                  <strong className="font-mono text-slate-900 select-all">22901088</strong>
+                  <button
+                    type="button"
+                    onClick={() => navigator.clipboard?.writeText("22901088")}
+                    className="text-[11px] bg-orange-100 hover:bg-orange-200 text-orange-800 px-2 py-0.5 rounded font-semibold"
+                  >
+                    Պատճենել
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-orange-100">
+                <span className="text-xs text-slate-500">Հեռախոս՝</span>
+                <div className="flex items-center gap-2">
+                  <strong className="font-mono text-slate-900 select-all">+37498677735</strong>
+                  <button
+                    type="button"
+                    onClick={() => navigator.clipboard?.writeText("+37498677735")}
+                    className="text-[11px] bg-orange-100 hover:bg-orange-200 text-orange-800 px-2 py-0.5 rounded font-semibold"
+                  >
+                    Պատճենել
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-orange-100">
+                <span className="text-xs text-slate-500">EvocaBank հաշիվ՝</span>
+                <div className="flex items-center gap-2">
+                  <strong className="font-mono text-xs text-slate-900 select-all">1660078917983200</strong>
+                  <button
+                    type="button"
+                    onClick={() => navigator.clipboard?.writeText("1660078917983200")}
+                    className="text-[11px] bg-orange-100 hover:bg-orange-200 text-orange-800 px-2 py-0.5 rounded font-semibold"
+                  >
+                    Պատճենել
+                  </button>
+                </div>
+              </div>
+
+              <div className="pt-1 flex items-center justify-between text-xs">
+                <span className="text-slate-600">Փոխանցվող գումարը՝</span>
+                <strong className="text-base text-orange-700">{topupAmount.toLocaleString()} ֏</strong>
+              </div>
+
+              <div className="text-xs text-slate-600 border-t border-orange-200/70 pt-2">
+                Նպատակը դաշտում նշեք ձեր էլ․ փոստը՝ <strong className="select-all">{walletUser?.email}</strong>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={topupSubmitting}
+              onClick={handleSubmitTopup}
+              className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition disabled:opacity-50"
+            >
+              {topupSubmitting ? "Ուղարկվում է..." : "✓ Վճարել եմ (Ուղարկել հայտ)"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* === 🔥 TOP ՓԱԹԵԹԻ ԳՆՄԱՆ ՊԱՏՈՒՀԱՆ === */}
+      {topModalCar && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div className="flex justify-between items-center mb-2">
+              <h3 className="text-lg font-bold text-slate-900">🔥 Դարձնել TOP հայտարարություն</h3>
+              <button
+                type="button"
+                onClick={() => setTopModalCar(null)}
+                className="text-slate-400 hover:text-slate-700 text-xl"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="text-xs text-slate-500 mb-4">
+              {topModalCar.make} {topModalCar.model} ({topModalCar.year}) • Ձեր բալանսը՝ <strong>{walletBalance.toLocaleString()} ֏</strong>
+            </p>
+
+            <div className="space-y-2.5 mb-4">
+              {topPackages.map((pkg) => (
+                <button
+                  key={pkg.id}
+                  type="button"
+                  disabled={buyingTop}
+                  onClick={() => handleBuyTopPackage(pkg)}
+                  className="w-full flex items-center justify-between p-4 rounded-xl border-2 border-slate-200 hover:border-amber-500 hover:bg-amber-50/50 transition text-left"
+                >
+                  <div>
+                    <div className="font-bold text-slate-900">{pkg.days} օր TOP-ում</div>
+                    <div className="text-xs text-slate-500">Ցուցակի ամենավերևում + 🔥 պիտակ</div>
+                  </div>
+                  <div className="font-extrabold text-amber-600 text-base">
+                    {pkg.price.toLocaleString()} ֏
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            {walletBalance < 800 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTopModalCar(null);
+                  setIsTopupModalOpen(true);
+                }}
+                className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition"
+              >
+                + Լիցքավորել բալանսը ({walletBalance} ֏)
+              </button>
+            )}
           </div>
         </div>
       )}
