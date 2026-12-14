@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "../lib/supabase";
@@ -2814,11 +2814,78 @@ const handleOpenAddModal = () => {
 
       {/* Վերևի Որոնման վահանակ + 3 Կատեգորիաներ (ձախից) և ԱՄՆ-ից պատվերի 8-նկարանի սլայդեր (աջից) */}
       {viewMode === "all" && (
-       <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-6 px-3 sm:px-6">
-      <div className="max-w-[1600px] mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          <div className="lg:col-span-8 flex flex-col gap-4">
-            <div className="bg-white rounded-2xl p-4 shadow-lg text-slate-900">
+        <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-8 px-3 sm:px-6 w-full">
+          <div className="max-w-[1600px] mx-auto">
+            <div className="text-center lg:text-left mb-6">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold mb-1.5">
+                {t.heroTitle}
+              </h1>
+              <p className="text-slate-300 text-xs sm:text-sm lg:text-base">
+                {t.heroSubtitle}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+              {/* ՁԱԽ ՄԱՍ (8 սյունակ)՝ Որոնման ֆիլտրեր + 3 Կատեգորիայի քարտեր */}
+              <div className="lg:col-span-8 flex flex-col justify-between gap-4">
+                <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xl text-left">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
+                        {t.makeLabel}
+                      </label>
+                      <select
+                        value={selectedMake}
+                        onChange={(e) => handleMakeChange(e.target.value)}
+                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                      >
+                        <option value="ALL_MAKES">{t.allMakes}</option>
+                        {searchFilterMakes.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
+                        {t.modelLabel}
+                      </label>
+                      <select
+                        value={selectedModel}
+                        onChange={(e) => setSelectedModel(e.target.value)}
+                        disabled={selectedMake === "ALL_MAKES"}
+                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 disabled:opacity-50 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                      >
+                        <option value="ALL_MODELS">{t.allModels}</option>
+                        {availableModels.map((mod) => (
+                          <option key={mod} value={mod}>
+                            {mod}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
+                        {t.yearFromLabel}
+                      </label>
+                      <select
+                        value={yearFrom}
+                        onChange={(e) => setYearFrom(e.target.value)}
+                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                      >
+                        <option value="">{t.anyOption}</option>
+                        {yearsList.map((y) => (
+                          <option key={y} value={y}>
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
                       <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
                         {t.yearToLabel}
                       </label>
@@ -2913,8 +2980,9 @@ const handleOpenAddModal = () => {
                       </button>
                     )}
                   </div>
-                </div>  
-                {/* Որոնման պատուհանի տակի 3 արագ կատեգորիաների քարտերը */}
+                </div>
+
+{/* Որոնման պատուհանի տակի 3 արագ կատեգորիաների քարտերը (բարձր/քառակուսի տեսքով) */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 flex-1">
                   <button
                     type="button"
@@ -3008,9 +3076,10 @@ const handleOpenAddModal = () => {
                       </p>
                     </div>
                   </button>
-                 </div>
                 </div>
-              {/* ԱՋ ՄԱՍ (4 սյունակ)՝ Պատվիրել մեքենա ԱՄՆ-ից սլայդերով */}
+              </div>
+
+              {/* ԱՋ ՄԱՍ (4 սյունակ)՝ Պատվիրել մեքենա ԱՄՆ-ից 8-նկարանի ամբողջական սլայդերով */}
               <div className="lg:col-span-4">
                 <div className="h-full rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-blue-800 p-5 sm:p-6 shadow-xl border border-blue-400/30 flex flex-col justify-between relative overflow-hidden">
                   <div className="relative z-10">
