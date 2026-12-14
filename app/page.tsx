@@ -3297,7 +3297,7 @@ const handleOpenAddModal = () => {
 
                 return (
                   <React.Fragment key={car.id}>
-                    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+<div className={isTop ? "rounded-xl overflow-hidden transition flex flex-col bg-gradient-to-b from-amber-50 via-orange-50/40 to-white border-2 border-amber-400 ring-2 ring-amber-400/30 shadow-md shadow-amber-500/15" : "bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"}>
                       <div
                         className="relative h-48 bg-slate-200 cursor-pointer group select-none"
                         onClick={() => handleOpenCarDetails(car)}
@@ -3308,7 +3308,7 @@ const handleOpenAddModal = () => {
                           className="w-full h-full object-cover"
                         />
                         {isTop && (
-                          <span className="absolute top-3 right-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-md flex items-center gap-1">
+<span className="absolute top-3 left-12 z-10 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-md flex items-center gap-1">
                             🔥 TOP
                           </span>
                         )}
