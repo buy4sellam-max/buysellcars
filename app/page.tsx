@@ -610,6 +610,21 @@ const fileInputRef = useRef<HTMLInputElement | null>(null);
   }, []);
 
   const [selectedCar, setSelectedCar] = useState<Car | null>(null);
+  useEffect(() => {
+  if (!selectedCar && window.location.pathname.startsWith("/car/")) {
+    window.history.pushState(null, "", "/");
+  }
+}, [selectedCar]);
+
+useEffect(() => {
+  const handlePopState = () => {
+    if (!window.location.pathname.startsWith("/car/")) {
+      setSelectedCar(null);
+    }
+  };
+  window.addEventListener("popstate", handlePopState);
+  return () => window.removeEventListener("popstate", handlePopState);
+}, []);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isZoomed, setIsZoomed] = useState(false);
@@ -1575,6 +1590,7 @@ const handleOpenAddModal = () => {
 
   const handleOpenCarDetails = async (car: Car) => {
   setSelectedCar(car);
+  window.history.pushState(null, "", "/car/" + car.id);
   setActiveImageIndex(cardImageIndexes[car.id] || 0);
   setIsLightboxOpen(false);
   setIsZoomed(false);
