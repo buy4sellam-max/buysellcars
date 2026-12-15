@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
-export const revalidate = 60;
 
 type PageProps = {
   params: Promise<{ id: string }>;
