@@ -3,12 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
-
 type PageProps = {
   params: Promise<{ id: string }>;
 };
 
 async function getCar(id: string) {
+  "use cache";
+
   const { data, error } = await supabase
     .from("cars")
     .select("*")
