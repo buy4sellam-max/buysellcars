@@ -2289,31 +2289,20 @@ setSubmitting(true);
                   </a>
                 )}
                 {externalUrl && (
-                  <a
-                    href={externalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-white/10 hover:bg-white/20 border border-white/15 text-amber-300 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition shadow-sm"
-                  >
-                    →
-                  </a>
-                )}
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAdPlacement(placement);
-                      setIsAdsModalOpen(true);
-                    }}
-                    className="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2.5 rounded-xl transition cursor-pointer"
-                  >
-                    + {t.adsBtn}
-                  </button>
-                )}
-              </div>
+<a
+href={externalUrl}
+target="_blank"
+rel="noopener noreferrer"
+className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl transition-colors inline-flex items-center gap-1.5"
+>
+<span>Դիտել</span>
+<span>↗</span>
+</a>
+)}
             </div>
           </div>
         </div>
+      </div>
       );
     }
 
@@ -2380,24 +2369,24 @@ setSubmitting(true);
           </span>
 
           {activeImg && (
-            <div className="bg-black/50 p-2.5 border-b border-white/10">
-              {externalUrl ? (
-                <a href={externalUrl} target="_blank" rel="noopener noreferrer">
-                  <img
-                    src={activeImg}
-                    alt={ad.title}
-                    className="w-full h-44 object-cover rounded-xl"
-                  />
-                </a>
-              ) : (
-                <img
-                  src={activeImg}
-                  alt={ad.title}
-                  className="w-full h-44 object-cover rounded-xl"
-                />
-              )}
-            </div>
-          )}
+  <div className="relative overflow-hidden border-b border-white/10">
+    {externalUrl ? (
+      <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="block group">
+        <img
+          src={activeImg}
+          alt={ad.title}
+          className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
+        />
+      </a>
+    ) : (
+      <img
+        src={activeImg}
+        alt={ad.title}
+        className="w-full h-48 object-cover"
+      />
+    )}
+  </div>
+)}
 
           <div className="p-4 space-y-2.5">
             <div className="text-[10px] font-bold uppercase tracking-wider text-amber-400/85">
@@ -2423,15 +2412,15 @@ setSubmitting(true);
                 </a>
               )}
               {externalUrl && (
-                <a
-                  href={externalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block w-full text-center text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/15 text-amber-300 py-2 px-3 rounded-xl transition"
-                >
-                  →
-                </a>
-              )}
+  <a
+    href={externalUrl}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="block w-full text-center text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 py-2 rounded-xl transition-colors"
+  >
+    Դիտել էջը ↗
+  </a>
+)}
             </div>
           </div>
         </div>
@@ -2454,7 +2443,7 @@ setSubmitting(true);
             }}
             className="w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold py-2 rounded-xl transition cursor-pointer"
           >
-            + {placement.toUpperCase()}
+            + Տեղադրել գովազդ
           </button>
         )}
       </div>
