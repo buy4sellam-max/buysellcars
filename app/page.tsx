@@ -2229,83 +2229,100 @@ setSubmitting(true);
       const { displayPhone, telHref, externalUrl } = extractAdContact(ad);
       const adImgs = getAdImages(ad);
       const activeImg = adImgs[adTick % Math.max(1, adImgs.length)] || ad.image_url;
+      const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : activeImg;
 
       return (
         <div className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-r from-slate-950 via-zinc-900 to-slate-900 text-white shadow-md hover:shadow-lg transition">
           <span className="absolute top-3 right-3 bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold px-2.5 py-0.5 rounded-md z-10">
             {t.adBadge}
           </span>
+<div className="grid grid-cols-1 sm:grid-cols-[220px_1fr_220px] md:grid-cols-[260px_1fr_260px] items-stretch min-h-[190px]">
+  {/* Ձախ կողմի նկար */}
+  <div className="bg-black/50 relative overflow-hidden h-48 sm:h-auto border-b sm:border-b-0 sm:border-r border-white/10">
+    {activeImg && (
+      externalUrl ? (
+        <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full group">
+          <img
+            src={activeImg}
+            alt={ad.title}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          />
+        </a>
+      ) : (
+        <img
+          src={activeImg}
+          alt={ad.title}
+          className="w-full h-full object-cover"
+        />
+      )
+    )}
+  </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch">
-            {activeImg && (
-              <div className="sm:w-64 md:w-72 h-52 sm:h-auto bg-black/50 shrink-0 flex items-center justify-center p-3 sm:p-4 border-b sm:border-b-0 sm:border-r border-white/10">
-                {externalUrl ? (
-                  <a
-                    href={externalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full h-full flex items-center justify-center"
-                  >
-                    <img
-                      src={activeImg}
-                      alt={ad.title}
-                      className="max-h-48 sm:max-h-52 w-auto max-w-full object-contain rounded-xl shadow-lg hover:scale-[1.03] transition"
-                    />
-                  </a>
-                ) : (
-                  <img
-                    src={activeImg}
-                    alt={ad.title}
-                    className="max-h-48 sm:max-h-52 w-auto max-w-full object-contain rounded-xl shadow-lg"
-                  />
-                )}
-              </div>
-            )}
+  {/* Մեջտեղի ֆիքսված տեքստ և կոճակներ */}
+  <div className="p-5 sm:p-6 flex flex-col justify-center items-center text-center">
+    <div className="inline-flex items-center gap-1.5 text-amber-400 text-[11px] font-bold uppercase tracking-wider mb-1">
+      <span>★</span>
+      <span>BuySellCars Գործընկեր</span>
+    </div>
 
-            <div className="flex-1 p-5 sm:p-6 flex flex-col justify-center">
-              <div className="inline-flex items-center gap-1.5 text-amber-400/90 text-xs font-bold uppercase tracking-wider mb-1">
-                <span>★</span>
-                <span>BuySellCars Գործընկեր</span>
-              </div>
+    <h3 className="text-xl sm:text-2xl font-black text-amber-400 leading-tight">
+      {ad.title}
+    </h3>
 
-              <h3 className="text-xl sm:text-2xl font-black text-amber-400 leading-tight">
-                {ad.title}
-              </h3>
+    {ad.subtitle && (
+      <p className="text-slate-300 text-xs sm:text-sm mt-2 leading-relaxed max-w-md">
+        {ad.subtitle}
+      </p>
+    )}
 
-              {ad.subtitle && (
-                <p className="text-slate-300 text-xs sm:text-sm mt-2 leading-relaxed max-w-2xl">
-                  {ad.subtitle}
-                </p>
-              )}
+    <div className="flex flex-wrap items-center justify-center gap-2.5 mt-4">
+      {displayPhone && (
+        <a
+          href={telHref}
+          className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors inline-flex items-center gap-1.5"
+        >
+          <span>📞</span>
+          <span>{displayPhone}</span>
+        </a>
+      )}
+      {externalUrl && (
+        <a
+          href={externalUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl transition-colors inline-flex items-center gap-1.5"
+        >
+          <span>Դիտել</span>
+          <span>↗</span>
+        </a>
+      )}
+    </div>
+  </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 mt-4">
-                {displayPhone && (
-                  <a
-                    href={telHref}
-                    className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow-sm"
-                  >
-                    <span>📞</span>
-                    <span>{displayPhone}</span>
-                  </a>
-                )}
-                {externalUrl && (
-<a
-href={externalUrl}
-target="_blank"
-rel="noopener noreferrer"
-className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl transition-colors inline-flex items-center gap-1.5"
->
-<span>Դիտել</span>
-<span>↗</span>
-</a>
-)}
-            </div>
-          </div>
-        </div>
-      </div>
-      );
-    }
-
+  {/* Աջ կողմի նկար */}
+  <div className="hidden sm:block bg-black/50 relative overflow-hidden border-l border-white/10">
+    {rightImg && (
+      externalUrl ? (
+        <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full group">
+          <img
+            src={rightImg}
+            alt={ad.title}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          />
+        </a>
+      ) : (
+        <img
+          src={rightImg}
+          alt={ad.title}
+          className="w-full h-full object-cover"
+        />
+      )
+    )}
+  </div>
+</div>
+</div>
+  );
+}
     return (
       <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white/90 p-3.5 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
