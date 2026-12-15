@@ -689,6 +689,44 @@ useEffect(() => {
   const [location, setLocation] = useState("Երևան");
   const [vin, setVin] = useState("");
   const [description, setDescription] = useState("");
+  const [aiGenerating, setAiGenerating] = useState(false);
+
+  const handleGenerateDescription = async () => {
+    if (!make && !model) {
+      alert("Խնդրում ենք նախ ընտրել մեքենայի մակնիշն ու մոդելը");
+      return;
+    }
+    setAiGenerating(true);
+    try {
+      const res = await fetch("/api/gemini", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "generate_description",
+          data: {
+            brand: make,
+            model,
+            year,
+            mileage: mileage ? `${mileage} ${mileageUnit}` : "",
+            engine: engineVolume,
+            fuel,
+            transmission,
+            notes: `${bodyType}, գույնը՝ ${color}, ${customsCleared ? "մաքսազերծված է" : "մաքսազերծված չէ"}, գտնվելու վայրը՝ ${location}${description ? `. Լրացուցիչ՝ ${description}` : ""}`,
+          },
+        }),
+      });
+      const data = await res.json();
+      if (data.text) {
+        setDescription(data.text);
+      } else {
+        alert(data.error || "Չհաջողվեց գեներացնել նկարագրությունը");
+      }
+    } catch {
+      alert("Կապի սխալ AI-ի հետ");
+    } finally {
+      setAiGenerating(false);
+    }
+  };
   const [phone, setPhone] = useState("+374");
   const [hasWhatsapp, setHasWhatsapp] = useState(false);
   const [hasViber, setHasViber] = useState(false);
@@ -2119,6 +2157,24 @@ setSubmitting(true);
     setSubmitting(true);
 
     try {
+      // AI Մոդերացիա՝ ստուգում ենք նկարագրությունը մինչև պահպանելը
+      const modRes = await fetch("/api/gemini", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "moderate",
+          data: {
+            title: `${finalMake} ${finalModel} ${year}`,
+            description,
+          },
+        }),
+      });
+      const modData = await modRes.json();
+      if (modData.approved === false) {
+        throw new Error(
+          `Հայտարարությունը մերժվել է AI մոդերացիայի կողմից. ${modData.reason || "Անթույլատրելի բովանդակություն"}`
+        );
+      }
       const uploadedUrls: string[] = [];
 
       if (imageFiles.length > 0) {
@@ -5709,9 +5765,19 @@ setSubmitting(true);
           </div>
 
           <div>
-            <label className="block font-medium text-slate-700 mb-1">
-              Նկարագրություն *
-            </label>
+            <div className="flex items-center justify-between mb-1">
+                <label className="block font-medium text-slate-700">
+                  Նկարագրություն *
+                </label>
+                <button
+                  type="button"
+                  onClick={handleGenerateDescription}
+                  disabled={aiGenerating}
+                  className="text-xs font-semibold px-3 py-1 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:opacity-90 disabled:opacity-50 transition flex items-center gap-1"
+                >
+                  {aiGenerating ? "⏳ Գրվում է..." : "✨ Գրել AI-ով"}
+                </button>
+              </div>
             <textarea
               rows={3}
               required
