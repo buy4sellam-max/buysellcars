@@ -2252,9 +2252,9 @@ setSubmitting(true);
           <span className="absolute top-3 right-3 bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold px-2.5 py-0.5 rounded-md z-10">
             {t.adBadge}
           </span>
-<div className="grid grid-cols-1 sm:grid-cols-[220px_1fr_220px] md:grid-cols-[260px_1fr_260px] items-stretch min-h-[190px]">
+<div className="grid grid-cols-1 sm:grid-cols-[220px_1fr_220px] md:grid-cols-[280px_1fr_280px] sm:h-[220px]">
   {/* Ձախ կողմի նկար */}
-  <div className="bg-black/50 relative overflow-hidden h-48 sm:h-auto border-b sm:border-b-0 sm:border-r border-white/10">
+  <div className="bg-black/50 relative overflow-hidden h-48 sm:h-full">
     {activeImg && (
       externalUrl ? (
         <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full group">
@@ -2316,7 +2316,7 @@ setSubmitting(true);
   </div>
 
   {/* Աջ կողմի նկար */}
-  <div className="hidden sm:block bg-black/50 relative overflow-hidden border-l border-white/10">
+  <div className="hidden sm:block bg-black/50 relative overflow-hidden sm:h-full">
     {rightImg && (
       externalUrl ? (
         <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full group">
