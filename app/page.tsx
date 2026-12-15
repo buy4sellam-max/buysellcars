@@ -2997,7 +2997,7 @@ setSubmitting(true);
                   <button
                     type="button"
                     onClick={() =>
-                      setSelectedCustoms((prev) => (prev === "NO" ? "ALL" : "NO"))
+                      { const next = selectedCustoms === "NO" ? "ALL" : "NO"; setSelectedCustoms(next); setOnlyElectric(false); setOnlyMoto(false); }
                     }
                     className={`rounded-2xl p-3 flex flex-col justify-between text-left transition cursor-pointer shadow-lg border-2 overflow-hidden group ${
                       selectedCustoms === "NO"
@@ -3057,7 +3057,7 @@ setSubmitting(true);
                   <button
                     type="button"
                     onClick={() => {
-                      setOnlyMoto((prev) => !prev);
+                      const next = !onlyMoto; setOnlyMoto(next); setSelectedCustoms("ALL"); setOnlyElectric(false);
                       setSelectedMake("ALL_MAKES");
                       setSelectedModel("ALL_MODELS");
                     }}
@@ -5773,6 +5773,7 @@ setSubmitting(true);
     </div>
   );
 }
+
 
 
 
