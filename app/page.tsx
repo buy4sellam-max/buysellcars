@@ -2489,7 +2489,7 @@ setSubmitting(true);
     conversationThreads.find((t) => t.key === activeThreadKey) || draftThread;
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 flex flex-col">
+    <div className="min-h-screen w-full  bg-slate-50 text-slate-900 flex flex-col">
       {/* Լեզվի ընտրության պատուհան */}
       {isLangModalOpen && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[100] flex items-center justify-center p-4">
@@ -2560,13 +2560,15 @@ setSubmitting(true);
         </div>
       )}
 
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 w-full">
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-50 w-full shadow-sm">
         <div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
           <button
-            onClick={() => {
-              setSelectedSeller(null);
-              setViewMode("all");
-            }}
+          onClick={() => {
+  resetFilters();
+  setSelectedSeller(null);
+  setViewMode("all");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}}
             className="flex items-center gap-2 shrink-0 cursor-pointer"
           >
             <div className="w-8 h-8 sm:w-9 sm:h-9 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-base sm:text-lg">
