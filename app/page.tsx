@@ -344,7 +344,7 @@ const fileInputRef = useRef<HTMLInputElement | null>(null);
     const { data: wData } = await supabase
       .from("profiles")
       .select("balance")
-      .eq("user_id", uid)
+      .eq("id", uid)
       .maybeSingle();
 
     if (wData) {
@@ -5773,6 +5773,7 @@ setSubmitting(true);
     </div>
   );
 }
+
 
 
 
