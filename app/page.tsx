@@ -2489,7 +2489,7 @@ setSubmitting(true);
     conversationThreads.find((t) => t.key === activeThreadKey) || draftThread;
 
   return (
-    <div className="min-h-screen w-full  bg-slate-50 text-slate-900 flex flex-col">
+   <div className="min-h-screen w-full pt-16 bg-slate-50 text-slate-900 flex flex-col">
       {/* Լեզվի ընտրության պատուհան */}
       {isLangModalOpen && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[100] flex items-center justify-center p-4">
@@ -2560,7 +2560,7 @@ setSubmitting(true);
         </div>
       )}
 
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-50 w-full shadow-sm">
+      <header className="bg-white border-b border-slate-200 fixed top-0 z-50 w-full shadow-sm">
         <div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
           <button
           onClick={() => {
