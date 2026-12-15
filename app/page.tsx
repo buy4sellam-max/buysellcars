@@ -626,6 +626,7 @@ useEffect(() => {
   return () => window.removeEventListener("popstate", handlePopState);
 }, []);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isZoomed, setIsZoomed] = useState(false);
   const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
@@ -2310,7 +2311,7 @@ setSubmitting(true);
           </span>
 <div className="grid grid-cols-1 sm:grid-cols-[220px_1fr_220px] md:grid-cols-[280px_1fr_280px] sm:h-[220px]">
   {/* Ձախ կողմի նկար */}
-  <div className="bg-black/50 relative overflow-hidden h-48 sm:h-full">
+  <div className="bg-black/50 relative overflow-hidden h-28 sm:h-full">
     {activeImg && (
       externalUrl ? (
         <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full group">
@@ -2331,13 +2332,13 @@ setSubmitting(true);
   </div>
 
   {/* Մեջտեղի ֆիքսված տեքստ և կոճակներ */}
-  <div className="p-5 sm:p-6 flex flex-col justify-center items-center text-center">
+  <div className="p-3 sm:p-6 flex flex-col justify-center items-center text-center">
     <div className="inline-flex items-center gap-1.5 text-amber-400 text-[11px] font-bold uppercase tracking-wider mb-1">
       <span>★</span>
       <span>BuySellCars Գործընկեր</span>
     </div>
 
-    <h3 className="text-xl sm:text-2xl font-black text-amber-400 leading-tight">
+    <h3 className="text-base sm:text-2xl font-black text-amber-400 leading-tight">
       {ad.title}
     </h3>
 
@@ -2396,9 +2397,9 @@ setSubmitting(true);
   );
 }
     return (
-      <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white/90 p-3.5 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+     <div className="rounded-xl sm:rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/80 p-3 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg shrink-0 font-bold">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-base sm:text-lg shrink-0">
             📢
           </div>
           <div>
@@ -2433,9 +2434,10 @@ setSubmitting(true);
             href={`mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(
               "Ad on BuySellCars"
             )}`}
-            className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold px-3 py-2 rounded-xl transition whitespace-nowrap"
+            className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg transition whitespace-nowrap"
           >
-            ✉️ {ADMIN_EMAIL}
+            ✉️ <span className="sm:hidden">Email</span>
+            <span className="hidden sm:inline">{ADMIN_EMAIL}</span>
           </a>
         </div>
       </div>
@@ -2626,12 +2628,12 @@ setSubmitting(true);
             <div className="w-8 h-8 sm:w-9 sm:h-9 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-base sm:text-lg">
               BS
             </div>
-            <span className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+            <span className="text-base sm:text-xl font-bold tracking-tight text-slate-900">
               BuySell<span className="text-blue-600">Cars</span>
             </span>
           </button>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => setIsLangModalOpen(true)}
@@ -2778,7 +2780,7 @@ setSubmitting(true);
                   {getInitials(currentUserDisplayName)}
                 </div>
               )}
-              <div>
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h1 className="text-xl sm:text-2xl font-bold">
                     {currentUserDisplayName}
@@ -2795,13 +2797,17 @@ setSubmitting(true);
                     {myCarsCount}
                   </span>
                 </div>
-                <p className="text-slate-300 text-xs sm:text-sm mt-1">
-                  {user.email}
-                  {user.user_metadata?.phone &&
-                    ` • ${user.user_metadata.phone}`}
-                  {user.user_metadata?.has_whatsapp && " • WhatsApp"}
-                  {user.user_metadata?.has_viber && " • Viber"}
-                </p>
+                <div className="text-slate-300 text-xs sm:text-sm mt-1.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1 sm:gap-x-2">
+                <span className="truncate max-w-full">{user.email}</span>
+                {user.user_metadata?.phone && (
+                  <span className="text-slate-200 font-medium">
+                    <span className="hidden sm:inline text-slate-400 mr-1.5">•</span>
+                    {user.user_metadata.phone}
+                    {user.user_metadata?.has_whatsapp && " • WhatsApp"}
+                    {user.user_metadata?.has_viber && " • Viber"}
+                  </span>
+                )}
+              </div>
               </div>
             </div>
 
@@ -4220,7 +4226,26 @@ setSubmitting(true);
 
             {/* Ձախ կողմ՝ քառակուսի նկար և փոքր նկարներ */}
             <div className="w-full md:w-[46%] shrink-0 bg-slate-100 flex flex-col justify-between border-b md:border-b-0 md:border-r border-slate-200">
-              <div className="relative w-full aspect-square max-h-[42vh] md:max-h-none bg-slate-900 select-none group">
+              <div
+              className="relative w-full aspect-square max-h-[42vh] md:max-h-none select-none touch-pan-y"
+              onTouchStart={(e) => setTouchStartX(e.touches[0].clientX)}
+              onTouchEnd={(e) => {
+                if (touchStartX === null || selectedCarImages.length <= 1) return;
+                const diff = touchStartX - e.changedTouches[0].clientX;
+                if (Math.abs(diff) > 40) {
+                  if (diff > 0) {
+                    setActiveImageIndex((prev) =>
+                      prev === selectedCarImages.length - 1 ? 0 : prev + 1
+                    );
+                  } else {
+                    setActiveImageIndex((prev) =>
+                      prev === 0 ? selectedCarImages.length - 1 : prev - 1
+                    );
+                  }
+                }
+                setTouchStartX(null);
+              }}
+            >
                 <img
                   src={selectedCarImages[activeImageIndex] || selectedCarImages[0]}
                   alt={`${selectedCar.make} ${selectedCar.model}`}
@@ -4609,6 +4634,25 @@ setSubmitting(true);
           onClick={() => {
             setIsLightboxOpen(false);
             setIsZoomed(false);
+          }}
+          onTouchStart={(e) => {
+            if (!isZoomed) setTouchStartX(e.touches[0].clientX);
+          }}
+          onTouchEnd={(e) => {
+            if (isZoomed || touchStartX === null || selectedCarImages.length <= 1) return;
+            const diff = touchStartX - e.changedTouches[0].clientX;
+            if (Math.abs(diff) > 40) {
+              if (diff > 0) {
+                setActiveImageIndex((prev) =>
+                  prev === selectedCarImages.length - 1 ? 0 : prev + 1
+                );
+              } else {
+                setActiveImageIndex((prev) =>
+                  prev === 0 ? selectedCarImages.length - 1 : prev - 1
+                );
+              }
+            }
+            setTouchStartX(null);
           }}
         >
           <div
