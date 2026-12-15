@@ -3027,7 +3027,7 @@ setSubmitting(true);
 
                   <button
                     type="button"
-                    onClick={() => setOnlyElectric((prev) => !prev)}
+                    onClick={() => { const next = !onlyElectric; setOnlyElectric(next); setSelectedCustoms("ALL"); setOnlyMoto(false); }}
                     className={`rounded-2xl p-3 flex flex-col justify-between text-left transition cursor-pointer shadow-lg border-2 overflow-hidden group ${
                       onlyElectric
                         ? "bg-emerald-50 border-emerald-400 ring-2 ring-emerald-300"
@@ -5773,6 +5773,7 @@ setSubmitting(true);
     </div>
   );
 }
+
 
 
 
