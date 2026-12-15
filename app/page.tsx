@@ -39,10 +39,10 @@ interface Car {
   seller_avatar?: string;
   is_top?: boolean;
   top_until?: string | null;
+  clicks_count?: number;
 }
 
-type AdPlacement = "top" | "feed" | "left" | "right";
-
+type AdPlacement = "top" | "feed" | "left" | "left_1" | "left_2" | "right" | "right_1" | "right_2";
 interface AdBanner {
   id: number;
   created_at?: string;
@@ -1218,15 +1218,41 @@ const threadKey = `${car.id}_${car.user_id}`;
     [ads]
   );
 
-  const activeLeftAd = useMemo(() => {
-    const list = ads.filter((a) => a.is_active && !isAdExpired(a) && a.placement === "left");
+  const activeLeftAd1 = useMemo(() => {
+    const list = ads.filter(
+      (a) => a.is_active && !isAdExpired(a) && (a.placement === "left_1" || a.placement === "left")
+    );
     return list.length > 0 ? list[adTick % list.length] : undefined;
   }, [ads, adTick]);
 
-  const activeRightAd = useMemo(() => {
-    const list = ads.filter((a) => a.is_active && !isAdExpired(a) && a.placement === "right");
+  const activeLeftAd2 = useMemo(() => {
+    const list = ads.filter(
+      (a) => a.is_active && !isAdExpired(a) && a.placement === "left_2"
+    );
     return list.length > 0 ? list[adTick % list.length] : undefined;
   }, [ads, adTick]);
+
+  const activeRightAd1 = useMemo(() => {
+    const list = ads.filter(
+      (a) => a.is_active && !isAdExpired(a) && (a.placement === "right_1" || a.placement === "right")
+    );
+    return list.length > 0 ? list[adTick % list.length] : undefined;
+  }, [ads, adTick]);
+
+  const activeRightAd2 = useMemo(() => {
+    const list = ads.filter(
+      (a) => a.is_active && !isAdExpired(a) && a.placement === "right_2"
+    );
+    return list.length > 0 ? list[adTick % list.length] : undefined;
+  }, [ads, adTick]);
+
+  const mobileSideAdsList = useMemo(
+    () =>
+      [activeLeftAd1, activeLeftAd2, activeRightAd1, activeRightAd2].filter(
+        (a): a is AdBanner => Boolean(a)
+      ),
+    [activeLeftAd1, activeLeftAd2, activeRightAd1, activeRightAd2]
+  );
 
   const handleCardSlide = (
     e: React.MouseEvent,
@@ -1547,12 +1573,27 @@ const handleOpenAddModal = () => {
     setImageFiles((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  const handleOpenCarDetails = (car: Car) => {
-    setSelectedCar(car);
-    setActiveImageIndex(cardImageIndexes[car.id] || 0);
-    setIsLightboxOpen(false);
-    setIsZoomed(false);
-  };
+  const handleOpenCarDetails = async (car: Car) => {
+  setSelectedCar(car);
+  setActiveImageIndex(cardImageIndexes[car.id] || 0);
+  setIsLightboxOpen(false);
+  setIsZoomed(false);
+
+  setCars((prev) =>
+    prev.map((item) =>
+      item.id === car.id
+        ? { ...item, clicks_count: (item.clicks_count ?? 0) + 1 }
+        : item
+    )
+  );
+  setSelectedCar((prev) =>
+    prev && prev.id === car.id
+      ? { ...prev, clicks_count: (prev.clicks_count ?? 0) + 1 }
+      : prev
+  );
+
+  await supabase.rpc("increment_listing_clicks", { listing_id: car.id });
+};
 
   const handleLightboxImageClick = (e: React.MouseEvent<HTMLImageElement>) => {
     e.stopPropagation();
@@ -2181,93 +2222,23 @@ setSubmitting(true);
 
   const renderHorizontalAdSlot = (
     adsList: AdBanner[],
-    placement: "top" | "feed"
+    placement: AdPlacement
   ) => {
     if (adsList.length > 0) {
-      if (adsList.length >= 2) {
-        const visibleAds = adsList.slice(0, 3);
-        return (
-          <div
-            className={`grid grid-cols-1 ${
-              visibleAds.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"
-            } gap-4`}
-          >
-            {visibleAds.map((ad) => {
-              const { displayPhone, telHref, externalUrl } = extractAdContact(ad);
-              return (
-                <div
-                  key={ad.id}
-                  className="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 text-white shadow-md hover:shadow-lg transition flex flex-col justify-between"
-                >
-                  <span className="absolute top-2.5 right-2.5 bg-black/65 text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-md z-10">
-                    {t.adBadge}
-                  </span>
-
-                  <div className="flex items-center gap-3.5 p-3.5 sm:p-4">
-                    {ad.image_url && (
-                      <div className="w-24 h-28 sm:w-28 sm:h-32 rounded-xl overflow-hidden bg-slate-950 shrink-0 border border-white/15 flex items-center justify-center">
-                        <img
-                          src={(getAdImages(ad)[adTick % Math.max(1, getAdImages(ad).length)]) || ad.image_url}
-                          alt={ad.title}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    )}
-
-                    <div className="min-w-0 flex-1 flex flex-col justify-between">
-                      <div>
-                        <h4 className="font-extrabold text-base sm:text-lg text-white leading-snug line-clamp-2">
-                          {ad.title}
-                        </h4>
-                        {ad.subtitle && (
-                          <p className="text-xs text-slate-300 mt-1 line-clamp-2">
-                            {ad.subtitle}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2 mt-3">
-                        {displayPhone && (
-                          <a
-                            href={telHref}
-                            className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1"
-                          >
-                            <span>📞</span>
-                            <span>{displayPhone}</span>
-                          </a>
-                        )}
-                        {externalUrl && (
-                          <a
-                            href={externalUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition"
-                          >
-                            →
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        );
-      }
-
-      const ad = adsList[0];
+      const ad = adsList[adTick % adsList.length];
       const { displayPhone, telHref, externalUrl } = extractAdContact(ad);
+      const adImgs = getAdImages(ad);
+      const activeImg = adImgs[adTick % Math.max(1, adImgs.length)] || ad.image_url;
 
       return (
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white shadow-md hover:shadow-lg transition">
-          <span className="absolute top-3 right-3 bg-white/15 backdrop-blur-xs text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-md z-10">
+        <div className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-r from-slate-950 via-zinc-900 to-slate-900 text-white shadow-md hover:shadow-lg transition">
+          <span className="absolute top-3 right-3 bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold px-2.5 py-0.5 rounded-md z-10">
             {t.adBadge}
           </span>
 
           <div className="flex flex-col sm:flex-row items-stretch">
-            {ad.image_url && (
-              <div className="sm:w-64 md:w-72 h-52 sm:h-auto bg-slate-950/60 shrink-0 flex items-center justify-center p-3 sm:p-4 border-b sm:border-b-0 sm:border-r border-white/10">
+            {activeImg && (
+              <div className="sm:w-64 md:w-72 h-52 sm:h-auto bg-black/50 shrink-0 flex items-center justify-center p-3 sm:p-4 border-b sm:border-b-0 sm:border-r border-white/10">
                 {externalUrl ? (
                   <a
                     href={externalUrl}
@@ -2276,14 +2247,14 @@ setSubmitting(true);
                     className="w-full h-full flex items-center justify-center"
                   >
                     <img
-                      src={(getAdImages(ad)[adTick % Math.max(1, getAdImages(ad).length)]) || ad.image_url}
+                      src={activeImg}
                       alt={ad.title}
                       className="max-h-48 sm:max-h-52 w-auto max-w-full object-contain rounded-xl shadow-lg hover:scale-[1.03] transition"
                     />
                   </a>
                 ) : (
                   <img
-                    src={(getAdImages(ad)[adTick % Math.max(1, getAdImages(ad).length)]) || ad.image_url}
+                    src={activeImg}
                     alt={ad.title}
                     className="max-h-48 sm:max-h-52 w-auto max-w-full object-contain rounded-xl shadow-lg"
                   />
@@ -2292,12 +2263,12 @@ setSubmitting(true);
             )}
 
             <div className="flex-1 p-5 sm:p-6 flex flex-col justify-center">
-              <div className="inline-flex items-center gap-1.5 text-amber-400 text-xs font-bold uppercase tracking-wider mb-1.5">
+              <div className="inline-flex items-center gap-1.5 text-amber-400/90 text-xs font-bold uppercase tracking-wider mb-1">
                 <span>★</span>
                 <span>BuySellCars Գործընկեր</span>
               </div>
 
-              <h3 className="text-xl sm:text-2xl font-black text-white leading-tight">
+              <h3 className="text-xl sm:text-2xl font-black text-amber-400 leading-tight">
                 {ad.title}
               </h3>
 
@@ -2322,7 +2293,7 @@ setSubmitting(true);
                     href={externalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition shadow-sm"
+                    className="bg-white/10 hover:bg-white/20 border border-white/15 text-amber-300 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition shadow-sm"
                   >
                     →
                   </a>
@@ -2376,7 +2347,7 @@ setSubmitting(true);
           )}
           <a
             href={`tel:${ADMIN_PHONE}`}
-            className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold px-3 py-2 rounded-xl transition whitespace-nowrap"
+            className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl transition whitespace-nowrap"
           >
             📞 {ADMIN_PHONE_DISPLAY}
           </a>
@@ -2395,144 +2366,97 @@ setSubmitting(true);
 
   const renderSideAdSlot = (
     ad: AdBanner | undefined,
-    placement: "left" | "right"
+    placement: "left_1" | "left_2" | "right_1" | "right_2"
   ) => {
     if (ad) {
       const { displayPhone, telHref, externalUrl } = extractAdContact(ad);
+      const adImgs = getAdImages(ad);
+      const activeImg = adImgs[adTick % Math.max(1, adImgs.length)] || ad.image_url;
 
       return (
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition">
-          <span className="absolute top-2 right-2 bg-black/65 text-white text-[10px] font-semibold px-2 py-0.5 rounded z-10">
+        <div className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-b from-slate-950 via-zinc-900 to-slate-900 text-white shadow-md hover:shadow-lg transition">
+          <span className="absolute top-2.5 right-2.5 bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded z-10">
             {t.adBadge}
           </span>
-          {ad.image_url ? (
-            <div>
+
+          {activeImg && (
+            <div className="bg-black/50 p-2.5 border-b border-white/10">
               {externalUrl ? (
                 <a href={externalUrl} target="_blank" rel="noopener noreferrer">
                   <img
-                    src={(getAdImages(ad)[adTick % Math.max(1, getAdImages(ad).length)]) || ad.image_url}
+                    src={activeImg}
                     alt={ad.title}
-                    className="w-full h-64 object-cover"
+                    className="w-full h-44 object-cover rounded-xl"
                   />
                 </a>
               ) : (
                 <img
-                  src={(getAdImages(ad)[adTick % Math.max(1, getAdImages(ad).length)]) || ad.image_url}
+                  src={activeImg}
                   alt={ad.title}
-                  className="w-full h-64 object-cover"
+                  className="w-full h-44 object-cover rounded-xl"
                 />
               )}
-              <div className="p-3.5 bg-white space-y-2">
-                <p className="font-bold text-sm text-slate-900 line-clamp-2">
-                  {ad.title}
-                </p>
-                {ad.subtitle && (
-                  <p className="text-xs text-slate-500 line-clamp-2">
-                    {ad.subtitle}
-                  </p>
-                )}
-                {displayPhone && (
-                  <a
-                    href={telHref}
-                    className="block text-center text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg transition"
-                  >
-                    📞 {displayPhone}
-                  </a>
-                )}
-                {externalUrl && (
-                  <a
-                    href={externalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block text-center text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg transition"
-                  >
-                    →
-                  </a>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="bg-gradient-to-b from-blue-600 to-indigo-800 text-white p-5 flex flex-col justify-between min-h-[340px]">
-              <div>
-                <span className="inline-block bg-white/20 text-[10px] font-bold px-2 py-0.5 rounded mb-3">
-                  {t.adBadge}
-                </span>
-                <h4 className="font-bold text-lg leading-snug">{ad.title}</h4>
-                {ad.subtitle && (
-                  <p className="text-blue-100 text-xs mt-2 leading-relaxed">
-                    {ad.subtitle}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-2 mt-4">
-                {displayPhone && (
-                  <a
-                    href={telHref}
-                    className="block text-center bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs py-2.5 rounded-xl"
-                  >
-                    📞 {displayPhone}
-                  </a>
-                )}
-                {externalUrl && (
-                  <a
-                    href={externalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block text-center bg-white text-blue-700 font-bold text-xs py-2.5 rounded-xl"
-                  >
-                    →
-                  </a>
-                )}
-              </div>
             </div>
           )}
+
+          <div className="p-4 space-y-2.5">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-amber-400/85">
+              ★ BuySellCars Գործընկեր
+            </div>
+            <h4 className="font-black text-base text-amber-400 leading-snug line-clamp-2">
+              {ad.title}
+            </h4>
+            {ad.subtitle && (
+              <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed">
+                {ad.subtitle}
+              </p>
+            )}
+
+            <div className="pt-1 space-y-2">
+              {displayPhone && (
+                <a
+                  href={telHref}
+                  className="w-full text-center text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm"
+                >
+                  <span>📞</span>
+                  <span>{displayPhone}</span>
+                </a>
+              )}
+              {externalUrl && (
+                <a
+                  href={externalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block w-full text-center text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/15 text-amber-300 py-2 px-3 rounded-xl transition"
+                >
+                  →
+                </a>
+              )}
+            </div>
+          </div>
         </div>
       );
     }
 
     return (
-      <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white/95 p-4 flex flex-col justify-between min-h-[360px] text-center shadow-sm">
-        <div>
-          <div className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl mx-auto mb-3">
-            📢
-          </div>
-          <p className="text-sm font-bold text-slate-800 leading-snug">
-            {t.adPlaceholderTitle}
-          </p>
-          <p className="text-xs text-slate-500 mt-2.5 leading-relaxed">
-            {t.adPlaceholderSub}
-          </p>
+      <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white/90 p-4 text-center space-y-2.5">
+        <div className="w-9 h-9 mx-auto rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-base font-bold">
+          📢
         </div>
-
-        <div className="space-y-2 mt-4 pt-3 border-t border-slate-100">
-          <a
-            href={`tel:${ADMIN_PHONE}`}
-            className="block w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 px-2.5 rounded-xl transition"
+        <p className="text-xs font-bold text-slate-800">{t.adPlaceholderTitle}</p>
+        <p className="text-[11px] text-slate-500">{t.adPlaceholderSub}</p>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => {
+              setAdPlacement(placement);
+              setIsAdsModalOpen(true);
+            }}
+            className="w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold py-2 rounded-xl transition cursor-pointer"
           >
-            📞 {ADMIN_PHONE_DISPLAY}
-          </a>
-          <a
-            href={`mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(
-              "Ad on BuySellCars"
-            )}`}
-            className="block w-full bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold py-2 px-2 rounded-xl transition truncate"
-            title={ADMIN_EMAIL}
-          >
-            ✉️ Email
-          </a>
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => {
-                setAdPlacement(placement);
-                setIsAdsModalOpen(true);
-              }}
-              className="w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold py-1.5 rounded-xl transition cursor-pointer"
-            >
-              +
-            </button>
-          )}
-        </div>
+            + {placement.toUpperCase()}
+          </button>
+        )}
       </div>
     );
   };
@@ -3263,9 +3187,17 @@ setSubmitting(true);
       )}
 
       {/* Հիմնական բովանդակություն */}
-      <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-6 flex-1 w-full flex items-start gap-5">
-        <aside className="hidden xl:block w-60 2xl:w-72 shrink-0 sticky top-20">
-          {renderSideAdSlot(activeLeftAd, "left")}
+      <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-6 flex-1 w-full flex flex-col xl:flex-row items-stretch xl:items-start gap-5">
+        {/* Mobile-ում ձախ (և մյուս կողային) գովազդները տեսանելի են */}
+        {mobileSideAdsList.length > 0 && (
+          <div className="xl:hidden space-y-3">
+            {renderHorizontalAdSlot(mobileSideAdsList, "left_1")}
+          </div>
+        )}
+
+        <aside className="hidden xl:flex flex-col gap-4 w-60 2xl:w-72 shrink-0 sticky top-20">
+          {renderSideAdSlot(activeLeftAd1, "left_1")}
+          {renderSideAdSlot(activeLeftAd2, "left_2")}
         </aside>
 
         <main className="flex-1 min-w-0">
@@ -3453,6 +3385,12 @@ setSubmitting(true);
                               </span>
                             </div>
                             <div className="flex justify-between">
+  <span>👁 Դիտումներ</span>
+  <span className="font-semibold text-slate-700">
+    {(car.clicks_count ?? 0).toLocaleString()}
+  </span>
+</div>
+                            <div className="flex justify-between">
                               <span>{t.engineSteeringLabel}</span>
                               <span className="font-medium text-slate-700">
                                 {car.fuel}
@@ -3549,16 +3487,11 @@ setSubmitting(true);
                       </div>
                     )}
 
-                    {/* Հեռախոսների և պլանշետների վրա ցուցադրվող գովազդային բլոկ */}
-                    {index === 5 &&
-                      ([activeLeftAd || activeRightAd].filter(Boolean) as AdBanner[]) && (
-                        <div className="col-span-full xl:hidden">
-                          {renderHorizontalAdSlot(
-                            [activeLeftAd || activeRightAd].filter(Boolean) as AdBanner[],
-                            "feed"
-                          )}
-                        </div>
-                      )}
+                    {index === 5 && mobileSideAdsList.length > 0 && (
+  <div className="col-span-full xl:hidden">
+    {renderHorizontalAdSlot(mobileSideAdsList, "left_2")}
+  </div>
+)}
                   </React.Fragment>
                 );
               })}
@@ -3566,9 +3499,10 @@ setSubmitting(true);
           )}
         </main>
 
-        <aside className="hidden xl:block w-60 2xl:w-72 shrink-0 sticky top-20">
-          {renderSideAdSlot(activeRightAd, "right")}
-        </aside>
+        <aside className="hidden xl:flex flex-col gap-4 w-60 2xl:w-72 shrink-0 sticky top-20">
+  {renderSideAdSlot(activeRightAd1, "right_1")}
+  {renderSideAdSlot(activeRightAd2, "right_2")}
+</aside>
       </div>
 
       {/* Կայքի ստորին հատված՝ Կապ մեզ հետ (Footer) */}
@@ -3886,27 +3820,28 @@ setSubmitting(true);
         </div>
       )}
 
-      {/* Ադմինի Գովազդների կառավարման պատուհան */}
-      {isAdsModalOpen && isAdmin && (
-        <div
-          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto"
+            {/* Ադմինի Գովազդների կառավարման պատուհան */}
+{isAdsModalOpen && isAdmin && (
+  <div
+    className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
+    onClick={() => setIsAdsModalOpen(false)}
+  >
+    <div
+      className="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="sticky top-0 bg-white z-20 flex justify-between items-center pb-3 mb-4 border-b border-slate-100">
+        <h3 className="text-xl font-bold text-slate-900">
+          📢 {t.adsBtn}
+        </h3>
+        <button
+          type="button"
           onClick={() => setIsAdsModalOpen(false)}
+          className="text-slate-500 hover:text-slate-900 font-bold text-lg px-2 py-0.5 rounded-lg hover:bg-slate-100"
         >
-          <div
-            className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl my-8"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xl font-bold text-slate-900">
-                📢 {t.adsBtn}
-              </h3>
-              <button
-                onClick={() => setIsAdsModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
+          ✕
+        </button>
+      </div>
 
             <form
               onSubmit={handleCreateAd}
@@ -3936,16 +3871,18 @@ setSubmitting(true);
                   <label className="block text-xs font-medium text-slate-700 mb-1">
                     Տեղադրություն
                   </label>
-                  <select
-                    value={adPlacement}
-                    onChange={(e) => setAdPlacement(e.target.value as AdPlacement)}
-                    className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
-                  >
-                    <option value="top">Վերև (Top)</option>
-                    <option value="left">Ձախ (Left)</option>
-                    <option value="right">Աջ (Right)</option>
-                    <option value="feed">Հոսքում (Feed)</option>
-                  </select>
+                 <select
+  value={adPlacement}
+  onChange={(e) => setAdPlacement(e.target.value as AdPlacement)}
+  className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-500"
+>
+  <option value="top">Վերև (Top)</option>
+  <option value="left_1">Ձախ 1 (Left 1)</option>
+  <option value="left_2">Ձախ 2 (Left 2)</option>
+  <option value="right_1">Աջ 1 (Right 1)</option>
+  <option value="right_2">Աջ 2 (Right 2)</option>
+  <option value="feed">Հոսքում (Feed)</option>
+</select>
                 </div>
               </div>
 
@@ -4374,6 +4311,14 @@ setSubmitting(true);
                     {selectedCar.mileage_unit || "կմ"}
                   </span>
                 </div>
+                <div>
+  <span className="text-slate-400 block text-xs">
+    👁 Դիտումներ
+  </span>
+  <span className="font-semibold">
+    {(selectedCar.clicks_count ?? 0).toLocaleString()}
+  </span>
+</div>
                 <div>
                   <span className="text-slate-400 block text-xs">
                     {t.engineVolumeLabel}
