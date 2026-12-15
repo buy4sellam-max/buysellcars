@@ -342,7 +342,7 @@ const fileInputRef = useRef<HTMLInputElement | null>(null);
   // Բեռնում ենք օգտատիրոջ բալանսը, free_tops_left-ը և TOP սակագները
   const fetchWalletAndPackages = async (uid: string) => {
     const { data: wData } = await supabase
-      .from("wallets")
+      .from("profiles")
       .select("balance")
       .eq("user_id", uid)
       .maybeSingle();
@@ -350,7 +350,7 @@ const fileInputRef = useRef<HTMLInputElement | null>(null);
     if (wData) {
       setWalletBalance(wData.balance);
     } else {
-      await supabase.from("wallets").insert([{ user_id: uid, balance: 0 }]);
+      await supabase.from("profiles").insert([{ user_id: uid, balance: 0 }]);
       setWalletBalance(0);
     }
 
@@ -469,9 +469,9 @@ const fileInputRef = useRef<HTMLInputElement | null>(null);
     const topUntilDate = new Date(Date.now() + pkg.days * 24 * 60 * 60 * 1000).toISOString();
 
     const { error: walletErr } = await supabase
-      .from("wallets")
+      .from("profiles")
       .update({ balance: newBalance, updated_at: new Date().toISOString() })
-      .eq("user_id", walletUser.id);
+      .eq("id", walletUser.id);
 
     if (walletErr) {
       setBuyingTop(false);
@@ -5773,5 +5773,6 @@ setSubmitting(true);
     </div>
   );
 }
+
 
 
