@@ -50,9 +50,13 @@ interface AdBanner {
   subtitle?: string;
   phone?: string;
   image_url?: string;
+  image_urls?: string[];
   link_url?: string;
   placement: AdPlacement;
   is_active: boolean;
+  expires_at?: string | null;
+  sort_order?: number;
+  clicks_count?: number;
 }
 
 interface ChatMessage {
@@ -509,6 +513,10 @@ const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [adLink, setAdLink] = useState("");
   const [adPlacement, setAdPlacement] = useState<AdPlacement>("top");
   const [adImageFile, setAdImageFile] = useState<File | null>(null);
+  const [adImageFiles, setAdImageFiles] = useState<File[]>([]);
+  const [adExistingUrls, setAdExistingUrls] = useState<string[]>([]);
+  const [adDurationDays, setAdDurationDays] = useState<string>("30");
+  const [editingAdId, setEditingAdId] = useState<number | null>(null);
   const [adSaving, setAdSaving] = useState(false);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -1104,38 +1112,82 @@ const threadKey = `${car.id}_${car.user_id}`;
 
     setAdSaving(true);
     try {
-      let uploadedUrl = "";
-      if (adImageFile) {
-        uploadedUrl = await uploadSingleImage(adImageFile, "ad");
+      const finalUrls: string[] = [...adExistingUrls];
+      const filesToUpload = adImageFiles.length > 0 ? adImageFiles : (adImageFile ? [adImageFile] : []);
+      for (const f of filesToUpload) {
+        const u = await uploadSingleImage(f, "ad");
+        if (u) finalUrls.push(u);
+      }
+      const daysNum = parseInt(adDurationDays, 10);
+      const expiresAt = !isNaN(daysNum) && daysNum > 0
+        ? new Date(Date.now() + daysNum * 24 * 60 * 60 * 1000).toISOString()
+        : null;
+
+      const payload = {
+        title: adTitle.trim(),
+        subtitle: adSubtitle.trim(),
+        phone: cleanAdPhone,
+        link_url: adLink.trim(),
+        placement: adPlacement,
+        image_url: finalUrls[0] || "",
+        image_urls: finalUrls,
+        expires_at: expiresAt,
+        is_active: true,
+      };
+
+      if (editingAdId) {
+        const { error } = await supabase.from("ads").update(payload).eq("id", editingAdId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("ads").insert([payload]);
+        if (error) throw error;
       }
 
-      const { error } = await supabase.from("ads").insert([
-        {
-          title: adTitle.trim(),
-          subtitle: adSubtitle.trim(),
-          phone: cleanAdPhone,
-          link_url: adLink.trim(),
-          placement: adPlacement,
-          image_url: uploadedUrl,
-          is_active: true,
-        },
-      ]);
-
-      if (error) throw error;
-
-      setAdTitle("");
-      setAdSubtitle("");
-      setAdPhone("+374");
-      setAdLink("");
-      setAdImageFile(null);
+      resetAdForm();
       await fetchAds();
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "Սխալ գովազդն ավելացնելիս";
+      const msg = err instanceof Error ? err.message : "Error saving ad";
       alert(msg);
     } finally {
       setAdSaving(false);
     }
+  };
+
+    const getAdImages = (ad: AdBanner): string[] => {
+    if (Array.isArray(ad.image_urls) && ad.image_urls.length > 0) return ad.image_urls;
+    return ad.image_url ? [ad.image_url] : [];
+  };
+  const isAdExpired = (ad: AdBanner): boolean => {
+    if (!ad.expires_at) return false;
+    return new Date(ad.expires_at).getTime() <= Date.now();
+  };
+  const handleStartEditAd = (ad: AdBanner) => {
+    setEditingAdId(ad.id);
+    setAdTitle(ad.title || "");
+    setAdSubtitle(ad.subtitle || "");
+    setAdPhone(ad.phone || "+374");
+    setAdLink(ad.link_url || "");
+    setAdPlacement(ad.placement);
+    setAdExistingUrls(getAdImages(ad));
+    setAdImageFiles([]);
+    setAdImageFile(null);
+    if (ad.expires_at) {
+      const rem = Math.max(1, Math.ceil((new Date(ad.expires_at).getTime() - Date.now()) / 86400000));
+      setAdDurationDays(String(rem));
+    } else {
+      setAdDurationDays("");
+    }
+  };
+  const resetAdForm = () => {
+    setEditingAdId(null);
+    setAdTitle("");
+    setAdSubtitle("");
+    setAdPhone("+374");
+    setAdLink("");
+    setAdExistingUrls([]);
+    setAdImageFiles([]);
+    setAdImageFile(null);
+    setAdDurationDays("30");
   };
 
   const handleToggleAdStatus = async (ad: AdBanner) => {
@@ -1157,22 +1209,22 @@ const threadKey = `${car.id}_${car.user_id}`;
   };
 
   const topAdsList = useMemo(
-    () => ads.filter((a) => a.is_active && a.placement === "top"),
+    () => ads.filter((a) => a.is_active && !isAdExpired(a) && a.placement === "top"),
     [ads]
   );
 
   const feedAdsList = useMemo(
-    () => ads.filter((a) => a.is_active && a.placement === "feed"),
+    () => ads.filter((a) => a.is_active && !isAdExpired(a) && a.placement === "feed"),
     [ads]
   );
 
   const activeLeftAd = useMemo(() => {
-    const list = ads.filter((a) => a.is_active && a.placement === "left");
+    const list = ads.filter((a) => a.is_active && !isAdExpired(a) && a.placement === "left");
     return list.length > 0 ? list[adTick % list.length] : undefined;
   }, [ads, adTick]);
 
   const activeRightAd = useMemo(() => {
-    const list = ads.filter((a) => a.is_active && a.placement === "right");
+    const list = ads.filter((a) => a.is_active && !isAdExpired(a) && a.placement === "right");
     return list.length > 0 ? list[adTick % list.length] : undefined;
   }, [ads, adTick]);
 
@@ -2155,7 +2207,7 @@ setSubmitting(true);
                     {ad.image_url && (
                       <div className="w-24 h-28 sm:w-28 sm:h-32 rounded-xl overflow-hidden bg-slate-950 shrink-0 border border-white/15 flex items-center justify-center">
                         <img
-                          src={ad.image_url}
+                          src={(getAdImages(ad)[adTick % Math.max(1, getAdImages(ad).length)]) || ad.image_url}
                           alt={ad.title}
                           className="w-full h-full object-cover"
                         />
@@ -2224,14 +2276,14 @@ setSubmitting(true);
                     className="w-full h-full flex items-center justify-center"
                   >
                     <img
-                      src={ad.image_url}
+                      src={(getAdImages(ad)[adTick % Math.max(1, getAdImages(ad).length)]) || ad.image_url}
                       alt={ad.title}
                       className="max-h-48 sm:max-h-52 w-auto max-w-full object-contain rounded-xl shadow-lg hover:scale-[1.03] transition"
                     />
                   </a>
                 ) : (
                   <img
-                    src={ad.image_url}
+                    src={(getAdImages(ad)[adTick % Math.max(1, getAdImages(ad).length)]) || ad.image_url}
                     alt={ad.title}
                     className="max-h-48 sm:max-h-52 w-auto max-w-full object-contain rounded-xl shadow-lg"
                   />
@@ -2358,14 +2410,14 @@ setSubmitting(true);
               {externalUrl ? (
                 <a href={externalUrl} target="_blank" rel="noopener noreferrer">
                   <img
-                    src={ad.image_url}
+                    src={(getAdImages(ad)[adTick % Math.max(1, getAdImages(ad).length)]) || ad.image_url}
                     alt={ad.title}
                     className="w-full h-64 object-cover"
                   />
                 </a>
               ) : (
                 <img
-                  src={ad.image_url}
+                  src={(getAdImages(ad)[adTick % Math.max(1, getAdImages(ad).length)]) || ad.image_url}
                   alt={ad.title}
                   className="w-full h-64 object-cover"
                 />
@@ -2489,7 +2541,7 @@ setSubmitting(true);
     conversationThreads.find((t) => t.key === activeThreadKey) || draftThread;
 
   return (
-   <div className="min-h-screen w-full pt-16 bg-slate-50 text-slate-900 flex flex-col">
+    <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 flex flex-col">
       {/* Լեզվի ընտրության պատուհան */}
       {isLangModalOpen && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[100] flex items-center justify-center p-4">
@@ -2560,15 +2612,13 @@ setSubmitting(true);
         </div>
       )}
 
-      <header className="bg-white border-b border-slate-200 fixed top-0 z-50 w-full shadow-sm">
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-50 w-full">
         <div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
           <button
-          onClick={() => {
-  resetFilters();
-  setSelectedSeller(null);
-  setViewMode("all");
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}}
+            onClick={() => {
+              setSelectedSeller(null);
+              setViewMode("all");
+            }}
             className="flex items-center gap-2 shrink-0 cursor-pointer"
           >
             <div className="w-8 h-8 sm:w-9 sm:h-9 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-base sm:text-lg">
@@ -3862,6 +3912,13 @@ setSubmitting(true);
               onSubmit={handleCreateAd}
               className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-sm mb-5"
             >
+              {editingAdId && (
+                <div className="flex items-center justify-between bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1.5 rounded-lg text-xs font-semibold">
+                  <span>✎ Խմբագրվում է գովազդ #{editingAdId}</span>
+                  <button type="button" onClick={resetAdForm} className="underline cursor-pointer">Չեղարկել</button>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -3881,9 +3938,7 @@ setSubmitting(true);
                   </label>
                   <select
                     value={adPlacement}
-                    onChange={(e) =>
-                      setAdPlacement(e.target.value as AdPlacement)
-                    }
+                    onChange={(e) => setAdPlacement(e.target.value as AdPlacement)}
                     className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
                   >
                     <option value="top">Վերև (Top)</option>
@@ -3905,9 +3960,7 @@ setSubmitting(true);
                     maxLength={12}
                     placeholder="+37433412444"
                     value={adPhone}
-                    onChange={(e) =>
-                      setAdPhone(formatArmenianPhoneInput(e.target.value))
-                    }
+                    onChange={(e) => setAdPhone(formatArmenianPhoneInput(e.target.value))}
                     className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-blue-500"
                   />
                 </div>
@@ -3938,17 +3991,124 @@ setSubmitting(true);
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Նկար
+                    Ժամկետ (օրերի քանակ)
                   </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) =>
-                      setAdImageFile(e.target.files?.[0] || null)
-                    }
-                    className="w-full border border-slate-300 bg-white rounded-lg px-2 py-1.5 text-xs"
-                  />
+                  <div className="flex gap-1.5">
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="Անժամկետ"
+                      value={adDurationDays}
+                      onChange={(e) => setAdDurationDays(e.target.value)}
+                      className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                    />
+                    {[7, 14, 30].map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => setAdDurationDays(String(d))}
+                        className={`px-2 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${adDurationDays === String(d) ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-600 border-slate-300"}`}
+                      >
+                        {d}օր
+                      </button>
+                    ))}
+                  </div>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Նկարներ (ընտրեք մի քանի հատ և դասավորեք հերթականությամբ)
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={(e) => {
+                    const picked = Array.from(e.target.files || []);
+                    if (picked.length > 0) {
+                      setAdImageFiles((prev) => [...prev, ...picked]);
+                    }
+                  }}
+                  className="w-full border border-slate-300 bg-white rounded-lg px-2 py-1.5 text-xs"
+                />
+
+                {(adExistingUrls.length > 0 || adImageFiles.length > 0) && (
+                  <div className="mt-2.5 space-y-1.5">
+                    {adExistingUrls.map((url, idx) => (
+                      <div key={url + idx} className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg p-1.5 text-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-bold text-blue-600 w-4">{idx + 1}.</span>
+                          <img src={url} alt="" className="w-10 h-10 object-cover rounded" />
+                          <span className="text-slate-500 truncate">Նկար #{idx + 1}</span>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => {
+                              const copy = [...adExistingUrls];
+                              [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
+                              setAdExistingUrls(copy);
+                            }}
+                            className="px-1.5 py-0.5 bg-slate-100 hover:bg-slate-200 disabled:opacity-30 rounded cursor-pointer"
+                          >↑</button>
+                          <button
+                            type="button"
+                            disabled={idx === adExistingUrls.length - 1}
+                            onClick={() => {
+                              const copy = [...adExistingUrls];
+                              [copy[idx + 1], copy[idx]] = [copy[idx], copy[idx + 1]];
+                              setAdExistingUrls(copy);
+                            }}
+                            className="px-1.5 py-0.5 bg-slate-100 hover:bg-slate-200 disabled:opacity-30 rounded cursor-pointer"
+                          >↓</button>
+                          <button
+                            type="button"
+                            onClick={() => setAdExistingUrls(adExistingUrls.filter((_, i) => i !== idx))}
+                            className="px-1.5 py-0.5 bg-red-50 text-red-600 hover:bg-red-100 rounded cursor-pointer"
+                          >✕</button>
+                        </div>
+                      </div>
+                    ))}
+
+                    {adImageFiles.map((file, idx) => (
+                      <div key={file.name + idx} className="flex items-center justify-between gap-2 bg-blue-50/50 border border-blue-200 rounded-lg p-1.5 text-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-bold text-blue-600 w-4">{adExistingUrls.length + idx + 1}.</span>
+                          <span className="text-slate-700 truncate">{file.name}</span>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => {
+                              const copy = [...adImageFiles];
+                              [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
+                              setAdImageFiles(copy);
+                            }}
+                            className="px-1.5 py-0.5 bg-white hover:bg-slate-100 disabled:opacity-30 rounded border border-slate-200 cursor-pointer"
+                          >↑</button>
+                          <button
+                            type="button"
+                            disabled={idx === adImageFiles.length - 1}
+                            onClick={() => {
+                              const copy = [...adImageFiles];
+                              [copy[idx + 1], copy[idx]] = [copy[idx], copy[idx + 1]];
+                              setAdImageFiles(copy);
+                            }}
+                            className="px-1.5 py-0.5 bg-white hover:bg-slate-100 disabled:opacity-30 rounded border border-slate-200 cursor-pointer"
+                          >↓</button>
+                          <button
+                            type="button"
+                            onClick={() => setAdImageFiles(adImageFiles.filter((_, i) => i !== idx))}
+                            className="px-1.5 py-0.5 bg-red-50 text-red-600 hover:bg-red-100 rounded cursor-pointer"
+                          >✕</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <button
@@ -3956,30 +4116,54 @@ setSubmitting(true);
                 disabled={adSaving}
                 className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer"
               >
-                {adSaving ? "Պահպանվում է..." : "+ Պահպանել գովազդը"}
+                {adSaving ? "Պահպանվում է..." : editingAdId ? "✓ Պահպանել փոփոխությունները" : "+ Պահպանել գովազդը"}
               </button>
             </form>
 
             <div className="space-y-2 max-h-60 overflow-y-auto">
-              {ads.map((ad) => (
+              {ads.map((ad) => {
+                const imgs = getAdImages(ad);
+                const expired = isAdExpired(ad);
+                const daysLeft = ad.expires_at
+                  ? Math.ceil((new Date(ad.expires_at).getTime() - Date.now()) / 86400000)
+                  : null;
+                return (
                 <div
                   key={ad.id}
                   className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-white text-xs"
                 >
-                  <span className="font-bold text-slate-800 truncate">
-                    [{ad.placement}] {ad.title}
-                  </span>
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-800 truncate">
+                      [{ad.placement}] {ad.title}
+                    </div>
+                    <div className="text-[11px] text-slate-500 flex flex-wrap gap-2 mt-0.5">
+                      <span>{imgs.length} նկար</span>
+                      {daysLeft !== null && (
+                        <span className={expired ? "text-red-600 font-semibold" : "text-amber-600 font-medium"}>
+                          {expired ? "Ժամկետանց" : `⏳ ${daysLeft} օր`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                   <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleStartEditAd(ad)}
+                      title="Խմբագրել"
+                      className="bg-blue-50 hover:bg-blue-100 text-blue-600 px-2 py-1 rounded-lg font-medium cursor-pointer"
+                    >
+                      ✎
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleToggleAdStatus(ad)}
                       className={`px-2.5 py-1 rounded-lg font-medium cursor-pointer ${
-                        ad.is_active
+                        ad.is_active && !expired
                           ? "bg-emerald-100 text-emerald-700"
                           : "bg-slate-100 text-slate-500"
                       }`}
                     >
-                      {ad.is_active ? "ՄԻԱՑՎԱԾ" : "ԱՆՋԱՏՎԱԾ"}
+                      {expired ? "ԺԱՄԿԵՏԱՆՑ" : ad.is_active ? "ՄԻԱՑՎԱԾ" : "ԱՆՋԱՏՎԱԾ"}
                     </button>
                     <button
                       type="button"
@@ -3990,7 +4174,8 @@ setSubmitting(true);
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
