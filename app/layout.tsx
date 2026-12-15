@@ -33,25 +33,34 @@ export const metadata: Metadata = {
     "купить машину Ереван",
     "cars for sale Armenia",
   ],
-  alternates: {
-    canonical: "https://buysellcars.am",
-  },
   openGraph: {
-    type: "website",
-    locale: "hy_AM",
-    alternateLocale: ["ru_RU", "en_US"],
-    url: "https://buysellcars.am",
-    siteName: "BuySellCars.am",
     title: "BuySellCars.am — Ավտոմեքենաների առք ու վաճառք Հայաստանում",
     description:
-      "Գտիր կամ վաճառիր քո ավտոմեքենան արագ և հարմար։ Նոր և օգտագործված մեքենաներ, էլեկտրամոբիլներ, մոտոցիկլետներ և ԱՄՆ-ից ներմուծված ավտոմեքենաներ։",
+      "Ավտոմեքենաների, էլեկտրամոբիլների, մոտոցիկլետների և ԱՄՆ-ից ներմուծված մեքենաների առք ու վաճառք Հայաստանում:",
+    url: "https://www.buysellcars.am",
+    siteName: "BuySellCars.am",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "BuySellCars.am",
+      },
+    ],
+    locale: "hy_AM",
+    type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "BuySellCars.am — Ավտոմեքենաների առք ու վաճառք Հայաստանում",
     description:
-      "Ավտոմեքենաների, էլեկտրամոբիլների և մոտոցիկլետների առք ու վաճառքի հարթակ Հայաստանում։",
+      "Ավտոմեքենաների, էլեկտրամոբիլների, մոտոցիկլետների և ԱՄՆ-ից ներմուծված մեքենաների առք ու վաճառք Հայաստանում:",
+    images: ["/og-image.jpg"],
   },
+  alternates: {
+    canonical: "https://buysellcars.am",
+  },
+  
   robots: {
     index: true,
     follow: true,
