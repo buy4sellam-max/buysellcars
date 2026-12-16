@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 
 export async function POST(req: Request) {
   try {
@@ -11,7 +11,7 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const { action, data } = body;
+    const { action, data, query } = body;
 
     let prompt = '';
     const parts: Array<Record<string, unknown>> = [];
@@ -31,6 +31,26 @@ export async function POST(req: Request) {
 - Վիճակ / Լրացուցիչ՝ ${data.notes || ''}
 
 Վերադարձրու միայն պատրաստի նկարագրության տեքստը՝ առանց ավելորդ նախաբանի։`;
+      parts.push({ text: prompt });
+    } else if (action === 'parse_search') {
+      prompt = `Դու BuySellCars.am ավտոհայտարարությունների կայքի խելացի AI որոնման օգնականն ես։
+Օգտատերը որոնման դաշտում գրել է՝ "${query || ''}"։
+Հարցումը կարող է լինել հայերեն, ռուսերեն, անգլերեն կամ լատինատառ հայերեն (translit, օրինակ՝ "meqena axjka hamar", "karmir avto", "ejan avto minchev 8000", "sev jip", "avtomat")։
+
+Վերլուծիր հարցումը և վերադարձրու ՄԻԱՅՆ JSON օբյեկտ (առանց markdown-ի) հետևյալ դաշտերով՝
+{
+  "make": "Մակնիշը անգլերենով (օրինակ՝ Toyota, BMW, Mercedes-Benz, Hyundai, Nissan, Kia, Audi, Honda, Ford, Chevrolet, Volkswagen, Lexus, Mazda) կամ դատարկ տող ''",
+  "priceFrom": թվային արժեք կամ null,
+  "priceTo": թվային արժեք կամ null,
+  "onlyElectric": true կամ false,
+  "customs": "cleared" կամ "not_cleared" կամ "",
+  "cleanQuery": "մնացած որոնման բանալի բառը կամ դատարկ տող ''"
+}
+
+Կարևոր կանոններ՝
+- Եթե օգտատերը գրել է ընդհանուր արտահայտություն (օրինակ՝ "meqena axjka hamar", "լավ մեքենա", "ընտանեկան ավտո"), cleanQuery-ն դարձրու "" (դատարկ տող), որպեսզի չսահմանափակվի տեքստով և ցույց տա համապատասխան տարբերակներ։
+- Եթե նշված է գույն (օրինակ՝ "karmir avto" -> "Կարմիր", "sev" -> "Սև", "spitak" -> "Սպիտակ"), cleanQuery-ում գրիր այդ գույնը հայերենով։
+- Եթե նշված է մոդել (օրինակ՝ Camry, Elantra, Sentra), գրիր cleanQuery-ում։`;
       parts.push({ text: prompt });
     } else if (action === 'moderate') {
       prompt = `Դու BuySellCars.am ավտոհայտարարությունների հարթակի խիստ AI մոդերատորն ես։
@@ -94,6 +114,16 @@ export async function POST(req: Request) {
 
     const text = result.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
+    if (action === 'parse_search') {
+      try {
+        const cleaned = text.replace(/```json|```/g, '').trim();
+        const parsed = JSON.parse(cleaned);
+        return NextResponse.json(parsed);
+      } catch {
+        return NextResponse.json({ cleanQuery: '' });
+      }
+    }
+
     if (action === 'moderate') {
       try {
         const cleaned = text.replace(/```json|```/g, '').trim();
@@ -116,4 +146,3 @@ export async function POST(req: Request) {
     );
   }
 }
-    
