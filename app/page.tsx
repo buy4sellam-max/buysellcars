@@ -584,6 +584,36 @@ const MOTO_MODELS_BY_MAKE: Record<string, string[]> = {
     "Այլ մոդել"
   ]
 };
+const TRUCK_MODELS_BY_MAKE: Record<string, string[]> = {
+  "Mercedes-Benz": ["Actros", "Atego", "Axor", "Sprinter", "Vario", "Arocs"],
+  MAN: ["TGX", "TGS", "TGM", "TGL", "TGA"],
+  Volvo: ["FH", "FM", "FMX", "FL", "FE"],
+  Scania: ["R-series", "S-series", "G-series", "P-series"],
+  DAF: ["XF", "CF", "LF"],
+  Iveco: ["Stralis", "Daily", "Eurocargo", "Trakker"],
+  Kamaz: ["5320", "5410", "5511", "65115", "6520", "43118", "5490"],
+  MAZ: ["5440", "6430", "5551", "6501", "4370"],
+  GAZ: ["GAZelle", "GAZon Next", "Sadko", "3307", "3309"],
+  Hyundai: ["HD65", "HD72", "HD78", "HD120", "Porter", "Mighty"],
+  Isuzu: ["NPR", "NQR", "NMR", "FVR", "Giga"],
+  Howo: ["A7", "T7H", "TX", "371"],
+  Shacman: ["F3000", "X3000", "M3000"],
+};
+
+const BUS_MODELS_BY_MAKE: Record<string, string[]> = {
+  "Mercedes-Benz": ["Sprinter", "Vito", "Tourismo", "Travego", "Citaro", "Intouro", "O405"],
+  Ford: ["Transit", "Tourneo"],
+  GAZ: ["GAZelle Next", "GAZelle City", "Sobol"],
+  PAZ: ["3205", "3204", "Vector Next"],
+  Hyundai: ["County", "Universe", "H350", "Aero Town"],
+  Higer: ["KLQ6885", "KLQ6928", "KLQ6122", "KLQ6129"],
+  Yutong: ["ZK6122", "ZK6852", "ZK6119"],
+  MAN: ["Lion's Coach", "Lion's City", "TGE"],
+  Setra: ["S 415", "S 515", "S 416", "S 516"],
+  Neoplan: ["Tourliner", "Cityliner", "Skyliner"],
+  Toyota: ["Coaster", "HiAce"],
+  Bogdan: ["A092", "A093"],
+};
 
 const DEFAULT_CAR_IMAGE =
   "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80";
@@ -2482,8 +2512,14 @@ const handleOpenAddModal = () => {
   };
 
   // Մակնիշների ցանկ՝ կախված Ավտոմեքենա թե Մոտոցիկլ է ընտրված
-  const activeDictionary =
-    vehicleType === "motorcycle" ? MOTO_MODELS_BY_MAKE : CAR_MODELS_BY_MAKE;
+ const activeDictionary =
+    vehicleType === "motorcycle"
+      ? MOTO_MODELS_BY_MAKE
+      : vehicleType === "truck"
+      ? TRUCK_MODELS_BY_MAKE
+      : vehicleType === "bus"
+      ? BUS_MODELS_BY_MAKE
+      : CAR_MODELS_BY_MAKE;
 
   const formMakesList = useMemo(() => {
     return Object.keys(activeDictionary).sort((a, b) => a.localeCompare(b));
@@ -6235,11 +6271,15 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                     type="text"
                     required
                     autoComplete="off"
-                    placeholder={
-                      vehicleType === "motorcycle"
-                        ? "Yamaha, Honda..."
-                        : "Toyota, BYD..."
-                    }
+                  placeholder={
+  vehicleType === "motorcycle"
+    ? "Yamaha, Honda..."
+    : vehicleType === "truck"
+    ? "Mercedes-Benz, MAN, Volvo, Kamaz..."
+    : vehicleType === "bus"
+    ? "Mercedes-Benz, Higer, Hyundai, GAZ..."
+    : "Toyota, BYD..."
+}
                     value={make}
                     onFocus={() => {
                       setShowMakeDropdown(true);
@@ -6279,15 +6319,19 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                   <label className="block font-medium text-slate-700 mb-1">
                     {t.modelLabel} *
                   </label>
-                  <input
-                    type="text"
-                    required
-                    autoComplete="off"
-                    placeholder={
-                      vehicleType === "motorcycle"
-                        ? "R1, CBR600..."
-                        : "Camry, Song Plus..."
-                    }
+   <input
+                  type="text"
+                  required
+                  autoComplete="off"
+                  placeholder={
+                    vehicleType === "motorcycle"
+                      ? "R1, CBR600..."
+                      : vehicleType === "truck"
+                      ? "Actros, TGX, FH, 65115..."
+                      : vehicleType === "bus"
+                      ? "Sprinter, County, Gazelle..."
+                      : "Camry, Song Plus..."
+                  }
                     value={model}
                     onFocus={() => {
                       if (filteredModelSuggestions.length > 0) {
@@ -6434,7 +6478,7 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
   "4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8",
   "4.9", "5.0", "5.2", "5.3", "5.4", "5.5", "5.6", "5.7",
   "5.8", "6.0", "6.2", "6.3", "6.4", "6.5", "6.6", "6.7",
-  "6.8", "7.0+"
+  "6.8", "7.0", "8.0", "9.0", "10.0", "11.0", "12.0", "13.0", "14.0", "15.0+"
 ].map((vol) => (
                           <option key={vol} value={vol}>
                             {vol} լ
@@ -6572,7 +6616,7 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                     className="w-full border border-slate-300 rounded-lg px-2 py-2 focus:outline-none focus:border-blue-500 bg-white text-xs sm:text-sm"
                   >
                     <option value="">Ընտրել...</option>
-                    {vehicleType === "motorcycle" ? (
+                   {vehicleType === "motorcycle" ? (
                       <>
                         <option value="Սպորտբայկ">Սպորտբայկ / Sport</option>
                         <option value="Կրուիզեր">Կրուիզեր / Cruiser</option>
@@ -6581,6 +6625,23 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                         <option value="Սկուտեր / Մոպեդ">Սկուտեր / Scooter</option>
                         <option value="Տուրիստական">Տուրիստական / Touring</option>
                         <option value="Կվադրոցիկլ">Կվադրոցիկլ / ATV</option>
+                      </>
+                    ) : vehicleType === "truck" ? (
+                      <>
+                        <option value="Բեռնատար">Բեռնատար / Truck</option>
+                        <option value="Ինքնաթափ">Ինքնաթափ / Dump Truck</option>
+                        <option value="Քարշակ">Քարշակ / Tractor Unit</option>
+                        <option value="Ֆուրգոն / Բորտային">Ֆուրգոն / Բորտային</option>
+                        <option value="Սառնարան">Սառնարան / Refrigerator</option>
+                        <option value="Էվակուատոր">Էվակուատոր / Tow Truck</option>
+                        <option value="Հատուկ տեխնիկա">Հատուկ տեխնիկա</option>
+                      </>
+                    ) : vehicleType === "bus" ? (
+                      <>
+                        <option value="Ավտոբուս">Ավտոբուս / Bus</option>
+                        <option value="Միկրոավտոբուս">Միկրոավտոբուս / Minibus</option>
+                        <option value="Տուրիստական ավտոբուս">Տուրիստական ավտոբուս</option>
+                        <option value="Քաղաքային ավտոբուս">Քաղաքային ավտոբուս</option>
                       </>
                     ) : (
                       <>
@@ -6594,8 +6655,6 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                         <option value="Պիկապ">Պիկապ</option>
                         <option value="Ֆուրգոն">Ֆուրգոն</option>
                         <option value="Կաբրիոլետ">Կաբրիոլետ</option>
-                        <option value="Բեռնատար">Բեռնատար / Truck</option>
-<option value="Ավտոբուս">Ավտոբուս / Bus</option>
                       </>
                     )}
                   </select>
@@ -6891,23 +6950,54 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
       Լրացուցիչ հարմարություններ
     </label>
     <div className="flex flex-wrap gap-2">
-      {[
-        "Լյուկ",
-        "Պանորամային տանիք",
-        "Կաշվեպատ սրահ",
-        "Կլիմատ-կոնտրոլ",
-        "Օդորակիչ",
-        "Տաքացվող նստատեղեր",
-        "Հետևի տեսադաշտի տեսախցիկ",
-        "Պարկտրոնիկ",
-        "Կրուիզ-կոնտրոլ",
-        "Անբանալի մուտք (Keyless)",
-        "Start/Stop համակարգ",
-        "Անվտանգության բարձիկներ",
-        "ABS / ESP",
-        "Լուսադիոդային (LED) լուսարձակներ",
-        "Ալյումինե սկավառակներ",
-      ].map((feat) => {
+      {(vehicleType === "truck"
+                    ? [
+                        "Ննջատեղ (Spalnik)",
+                        "Ինքնավար ջեռուցիչ (Webasto)",
+                        "Օդորակիչ",
+                        "Կլիմատ-կոնտրոլ",
+                        "Կրուիզ-կոնտրոլ",
+                        "Տախոգրաֆ",
+                        "Ռետարդեր / Ինտարդեր",
+                        "Պնևմոկախոց",
+                        "Հիդրավլիկ բորտ",
+                        "ABS / EBS",
+                        "Հետևի տեսադաշտի տեսախցիկ",
+                        "Տաքացվող նստատեղեր",
+                      ]
+                    : vehicleType === "bus"
+                    ? [
+                        "Օդորակիչ",
+                        "Կլիմատ-կոնտրոլ",
+                        "Ինքնավար ջեռուցիչ (Webasto)",
+                        "Ավտոմատ դռներ",
+                        "Միկրոֆոն / Աուդիո համակարգ",
+                        "Հեռուստացույց / Մոնիտոր",
+                        "Wi-Fi",
+                        "Ուղեբեռային բաժին",
+                        "Տաքացվող նստատեղեր",
+                        "Կրուիզ-կոնտրոլ",
+                        "Հետևի տեսադաշտի տեսախցիկ",
+                        "ABS / ESP",
+                      ]
+                    : [
+                        "Լյուկ",
+                        "Պանորամային տանիք",
+                        "Կաշվեպատ սրահ",
+                        "Կլիմատ-կոնտրոլ",
+                        "Օդորակիչ",
+                        "Տաքացվող նստատեղեր",
+                        "Հետևի տեսադաշտի տեսախցիկ",
+                        "Պարկտրոնիկ",
+                        "Կրուիզ-կոնտրոլ",
+                        "Անբանալի մուտք (Keyless)",
+                        "Start/Stop համակարգ",
+                        "Անվտանգության բարձիկներ",
+                        "ABS / ESP",
+                        "Լուսադիոդային (LED) լուսարձակներ",
+                        "Ալյումինե սկավառակներ",
+                      ]
+                  ).map((feat) => {
         const isSelected = features.includes(feat);
         return (
           <button
