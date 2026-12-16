@@ -2440,7 +2440,7 @@ const handleOpenAddModal = () => {
     setMessages([]);
     setFavoriteIds([]);
     if (viewMode === "my" || viewMode === "favorites") {
-      setViewMode("all");
+      setViewMode("all"); resetFilters();
     }
   };
 
