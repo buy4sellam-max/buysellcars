@@ -6376,9 +6376,9 @@ setSubmitting(true);
 
                 <div className="space-y-2">
                   {[
-                    { days: 7, price: 2500 },
-                    { days: 15, price: 4500 },
-                    { days: 30, price: 7500 },
+                    { days: 7, price: 900 },
+                    { days: 15, price: 1500 },
+                    { days: 30, price: 2500 },
                   ].map((plan) => (
                     <button
                       key={plan.days}
@@ -6418,9 +6418,9 @@ setSubmitting(true);
 
                 <div className="space-y-2">
                   {[
-                    { days: 30, price: 15000 },
-                    { days: 90, price: 39000 },
-                    { days: 365, price: 120000 },
+                    { days: 30, price: 2900 },
+                    { days: 90, price: 6900 },
+                    { days: 365, price: 12900 },
                   ].map((plan) => (
                     <button
                       key={plan.days}
