@@ -2972,6 +2972,7 @@ setSubmitting(true);
       const adImgs = getAdImages(ad);
       const activeImg = adImgs[adTick % Math.max(1, adImgs.length)] || ad.image_url;
 const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null;
+const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : null;
       return (
         <div className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-slate-900 text-white shadow-sm">
           <div className="flex items-center justify-between gap-3 px-2.5 py-2 sm:px-3.5 sm:py-2 md:gap-6 md:px-6 md:py-4">
@@ -3007,7 +3008,18 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                 </p>
               )}
             </div>
-
+{/* Մեջտեղի նկար (միայն համակարգչի համար) */}
+          {centerImg && (
+            <div className="hidden lg:block w-44 h-28 rounded-lg overflow-hidden bg-black/40 shrink-0">
+              {externalUrl ? (
+                <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
+                  <img src={centerImg} alt={ad.title} className="w-full h-full object-contain" />
+                </a>
+              ) : (
+                <img src={centerImg} alt={ad.title} className="w-full h-full object-contain" />
+              )}
+            </div>
+          )}
             {/* Աջ կողմի կոմպակտ կոճակներ */}
             <div className="flex items-center gap-1.5 shrink-0">
               {displayPhone && (
