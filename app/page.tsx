@@ -2974,10 +2974,10 @@ setSubmitting(true);
 const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null;
       return (
         <div className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-slate-900 text-white shadow-sm">
-          <div className="flex items-center justify-between gap-3 px-2.5 py-2 sm:px-3.5 sm:py-2">
+          <div className="flex items-center justify-between gap-3 px-2.5 py-2 sm:px-3.5 sm:py-2 md:gap-6 md:px-6 md:py-4">
             {/* Ձախ կողմի փոքր նկար */}
             {activeImg && (
-              <div className="w-16 h-12 sm:w-24 sm:h-14 rounded-lg overflow-hidden bg-black/40 shrink-0">
+              <div className="w-16 h-12 sm:w-24 sm:h-14 md:w-44 md:h-28 rounded-lg overflow-hidden bg-black/40 shrink-0">
                 {externalUrl ? (
                   <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
                     <img src={activeImg} alt={ad.title} className="w-full h-full object-cover" />
@@ -2998,11 +2998,11 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                   ★ BuySellCars Գործընկեր
                 </span>
               </div>
-              <h3 className="text-xs sm:text-sm font-extrabold text-amber-400 truncate">
+              <h3 className="text-xs sm:text-sm md:text-2xl font-extrabold text-amber-400 truncate">
                 {ad.title}
               </h3>
               {ad.subtitle && (
-                <p className="text-[11px] text-slate-300 truncate">
+                <p className="text-[11px] md:text-sm text-slate-300 truncate md:whitespace-normal md:line-clamp-2">
                   {ad.subtitle}
                 </p>
               )}
@@ -3031,7 +3031,7 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
             </div>
             {/* Աջ կողմի երկրորդ կոմպակտ նկարը */}
           {rightImg && (
-            <div className="hidden md:block w-24 h-14 rounded-lg overflow-hidden bg-black/40 shrink-0">
+            <div className="hidden md:block md:w-44 md:h-28 rounded-lg overflow-hidden bg-black/40 shrink-0">
               {externalUrl ? (
                 <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
                   <img src={rightImg} alt={ad.title} className="w-full h-full object-cover" />
