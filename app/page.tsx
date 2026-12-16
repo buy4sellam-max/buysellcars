@@ -3105,390 +3105,227 @@ setSubmitting(true);
         </section>
       )}
 
-      {/* Վերևի Որոնման վահանակ + 3 Կատեգորիաներ (ձախից) և ԱՄՆ-ից պատվերի 8-նկարանի սլայդեր (աջից) */}
+      {/* List.am ոճի կոմպակտ որոնման վահանակ + 5 կատեգորիա */}
       {viewMode === "all" && (
-        <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-8 px-3 sm:px-6 w-full">
-          <div className="max-w-[1600px] mx-auto">
-            <div className="text-center lg:text-left mb-6">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold mb-1.5">
-                {t.heroTitle}
-              </h1>
-              <p className="text-slate-300 text-xs sm:text-sm lg:text-base">
-                {t.heroSubtitle}
-              </p>
+        <section className="bg-white border-b border-slate-200 py-3 px-3 sm:px-6 lg:px-8">
+          <div className="max-w-[1600px] mx-auto space-y-3">
+            {/* 1. Մեկ կոմպակտ որոնման տող + ֆիլտրեր */}
+            <div className="bg-slate-100/90 p-2 rounded-2xl border border-slate-200/80">
+              <div className="flex flex-col sm:flex-row gap-2">
+                <div className="relative flex-1">
+                  <input
+                    type="text"
+                    placeholder={t.quickSearchPlaceholder}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-3.5 pr-8 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+
+                {/* Արագ ֆիլտրեր (Մակնիշ, Մոդել, Գին, Մաքսազերծում) */}
+                <div className="grid grid-cols-2 sm:flex items-center gap-1.5">
+                  <select
+                    value={selectedMake}
+                    onChange={(e) => handleMakeChange(e.target.value)}
+                    className="px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium"
+                  >
+                    <option value="ALL_MAKES">{t.allMakes}</option>
+                    {searchFilterMakes.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={selectedModel}
+                    onChange={(e) => setSelectedModel(e.target.value)}
+                    disabled={selectedMake === "ALL_MAKES"}
+                    className="px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium disabled:opacity-50"
+                  >
+                    <option value="ALL_MODELS">{t.allModels}</option>
+                    {availableModels.map((mod) => (
+                      <option key={mod} value={mod}>
+                        {mod}
+                      </option>
+                    ))}
+                  </select>
+
+                  <input
+                    type="number"
+                    placeholder={`${t.priceFromLabel} ($)`}
+                    value={priceFrom}
+                    onChange={(e) => setPriceFrom(e.target.value)}
+                    className="w-full sm:w-24 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl"
+                  />
+
+                  <input
+                    type="number"
+                    placeholder={`${t.priceToLabel} ($)`}
+                    value={priceTo}
+                    onChange={(e) => setPriceTo(e.target.value)}
+                    className="w-full sm:w-24 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl"
+                  />
+
+                  <select
+                    value={selectedCustoms}
+                    onChange={(e) => setSelectedCustoms(e.target.value)}
+                    className="col-span-2 sm:col-span-1 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium"
+                  >
+                    <option value="ALL">{t.customsLabel || "Մաքսազերծում"}</option>
+                    <option value="YES">{t.yesCleared}</option>
+                    <option value="NO">{t.noCleared}</option>
+                  </select>
+                </div>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-              {/* ՁԱԽ ՄԱՍ (8 սյունակ)՝ Որոնման ֆիլտրեր + 3 Կատեգորիայի քարտեր */}
-              <div className="lg:col-span-8 flex flex-col justify-between gap-4">
-                <div className="bg-white p-3.5 sm:p-5 rounded-2xl shadow-xl text-left">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                        {t.makeLabel}
-                      </label>
-                      <select
-                        value={selectedMake}
-                        onChange={(e) => handleMakeChange(e.target.value)}
-                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                      >
-                        <option value="ALL_MAKES">{t.allMakes}</option>
-                        {searchFilterMakes.map((m) => (
-                          <option key={m} value={m}>
-                            {m}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+            {/* 2. List.am ոճի 5 կոմպակտ կատեգորիաներ + ԱՄՆ պատվերի կոմպակտ բաններ */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+              {/* ԱՄՆ-ից */}
+              <button
+                type="button"
+                onClick={() => {
+                  const next = selectedCustoms === "NO" ? "ALL" : "NO";
+                  setSelectedCustoms(next);
+                }}
+                className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition cursor-pointer ${
+                  selectedCustoms === "NO"
+                    ? "bg-blue-50 border-blue-400 ring-1 ring-blue-300"
+                    : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
+                }`}
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=200&q=75"
+                  alt="USA"
+                  className="w-11 h-9 rounded-lg object-cover shrink-0"
+                />
+                <span className="font-bold text-xs text-slate-800 leading-tight line-clamp-2">
+                  {t.catUsaTitle}
+                </span>
+              </button>
 
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                        {t.modelLabel}
-                      </label>
-                      <select
-                        value={selectedModel}
-                        onChange={(e) => setSelectedModel(e.target.value)}
-                        disabled={selectedMake === "ALL_MAKES"}
-                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 disabled:opacity-50 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                      >
-                        <option value="ALL_MODELS">{t.allModels}</option>
-                        {availableModels.map((mod) => (
-                          <option key={mod} value={mod}>
-                            {mod}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+              {/* Էլեկտրական */}
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !onlyElectric;
+                  setOnlyElectric(next);
+                  if (next) setSelectedCustoms("ALL");
+                }}
+                className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition cursor-pointer ${
+                  onlyElectric
+                    ? "bg-emerald-50 border-emerald-400 ring-1 ring-emerald-300"
+                    : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
+                }`}
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=200&q=75"
+                  alt="EV"
+                  className="w-11 h-9 rounded-lg object-cover shrink-0"
+                />
+                <span className="font-bold text-xs text-slate-800 leading-tight line-clamp-2">
+                  {t.catElectricTitle || "Էլեկտրական"}
+                </span>
+              </button>
 
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                        {t.yearFromLabel}
-                      </label>
-                      <select
-                        value={yearFrom}
-                        onChange={(e) => setYearFrom(e.target.value)}
-                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                      >
-                        <option value="">{t.anyOption}</option>
-                        {yearsList.map((y) => (
-                          <option key={y} value={y}>
-                            {y}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+              {/* Մոտոցիկլներ */}
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !onlyMoto;
+                  setOnlyMoto(next);
+                  setSelectedMake("ALL_MAKES");
+                  setSelectedModel("ALL_MODELS");
+                }}
+                className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition cursor-pointer ${
+                  onlyMoto
+                    ? "bg-amber-50 border-amber-400 ring-1 ring-amber-300"
+                    : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
+                }`}
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=200&q=75"
+                  alt="Moto"
+                  className="w-11 h-9 rounded-lg object-cover shrink-0"
+                />
+                <span className="font-bold text-xs text-slate-800 leading-tight line-clamp-2">
+                  {t.catMotoTitle || "Մոտոցիկլներ"}
+                </span>
+              </button>
 
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                        {t.yearToLabel}
-                      </label>
-                      <select
-                        value={yearTo}
-                        onChange={(e) => setYearTo(e.target.value)}
-                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                      >
-                        <option value="">{t.anyOption}</option>
-                        {yearsList.map((y) => (
-                          <option key={y} value={y}>
-                            {y}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
+              {/* Բեռնատարներ */}
+              <button
+                type="button"
+                onClick={() => {
+                  setOnlyMoto(false);
+                  setSearchQuery(searchQuery === "Բեռնատար" ? "" : "Բեռնատար");
+                }}
+                className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition cursor-pointer ${
+                  searchQuery === "Բեռնատար"
+                    ? "bg-indigo-50 border-indigo-400 ring-1 ring-indigo-300"
+                    : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
+                }`}
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=200&q=75"
+                  alt="Trucks"
+                  className="w-11 h-9 rounded-lg object-cover shrink-0"
+                />
+                <span className="font-bold text-xs text-slate-800 leading-tight line-clamp-2">
+                  Բեռնատարներ
+                </span>
+              </button>
 
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                        {t.priceFromLabel}
-                      </label>
-                      <input
-                        type="number"
-                        placeholder="5000"
-                        value={priceFrom}
-                        onChange={(e) => setPriceFrom(e.target.value)}
-                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
+              {/* Ավտոբուսներ */}
+              <button
+                type="button"
+                onClick={() => {
+                  setOnlyMoto(false);
+                  setSearchQuery(searchQuery === "Ավտոբուս" ? "" : "Ավտոբուս");
+                }}
+                className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition cursor-pointer ${
+                  searchQuery === "Ավտոբուս"
+                    ? "bg-sky-50 border-sky-400 ring-1 ring-sky-300"
+                    : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
+                }`}
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=200&q=75"
+                  alt="Buses"
+                  className="w-11 h-9 rounded-lg object-cover shrink-0"
+                />
+                <span className="font-bold text-xs text-slate-800 leading-tight line-clamp-2">
+                  Ավտոբուսներ
+                </span>
+              </button>
 
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                        {t.priceToLabel}
-                      </label>
-                      <input
-                        type="number"
-                        placeholder="20000"
-                        value={priceTo}
-                        onChange={(e) => setPriceTo(e.target.value)}
-                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                        {t.steeringLabel}
-                      </label>
-                      <select
-                        value={selectedSteering}
-                        onChange={(e) => setSelectedSteering(e.target.value)}
-                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                      >
-                        <option value="ALL">{t.allOption}</option>
-                        <option value="LEFT">{t.leftSteering}</option>
-                        <option value="RIGHT">{t.rightSteering}</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase">
-                        {t.customsLabel}
-                      </label>
-                      <select
-                        value={selectedCustoms}
-                        onChange={(e) => setSelectedCustoms(e.target.value)}
-                        className="w-full px-3 py-2 text-slate-800 bg-slate-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                      >
-                        <option value="ALL">{t.allOption}</option>
-                        <option value="YES">{t.yesCleared}</option>
-                        <option value="NO">{t.noCleared}</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-100">
-                    <input
-                      type="text"
-                      placeholder={t.quickSearchPlaceholder}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="flex-1 px-3.5 py-2 text-slate-900 bg-slate-50 border border-slate-200 placeholder-slate-400 focus:outline-none focus:border-blue-500 text-sm rounded-xl"
-                    />
-                    {hasActiveFilters && (
-                      <button
-                        type="button"
-                        onClick={resetFilters}
-                        className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium text-xs sm:text-sm rounded-xl transition cursor-pointer whitespace-nowrap"
-                      >
-                        {t.clearFilters}
-                      </button>
-                    )}
-                  </div>
+              {/* ԱՄՆ-ից պատվեր (կոմպակտ քարտ) */}
+              <a
+                href={getUsaOrderWhatsAppUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between gap-2 p-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 transition shadow-sm"
+              >
+                <div className="min-w-0">
+                  <span className="block text-[9px] uppercase font-extrabold text-amber-300 tracking-wide">
+                    Copart / IAAI
+                  </span>
+                  <span className="block font-bold text-xs truncate">
+                    Պատվիրել ԱՄՆ-ից →
+                  </span>
                 </div>
-
-{/* Որոնման պատուհանի տակի 3 արագ կատեգորիաների քարտերը (բարձր/քառակուսի տեսքով) */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 flex-1">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      { const next = selectedCustoms === "NO" ? "ALL" : "NO"; setSelectedCustoms(next); setOnlyElectric(false); setOnlyMoto(false); }
-                    }
-                    className={`rounded-2xl p-3 flex flex-col justify-between text-left transition cursor-pointer shadow-lg border-2 overflow-hidden group ${
-                      selectedCustoms === "NO"
-                        ? "bg-blue-50 border-blue-400 ring-2 ring-blue-300"
-                        : "bg-white hover:bg-slate-50 border-transparent"
-                    }`}
-                  >
-                    <div className="w-full h-28 sm:h-32 rounded-xl overflow-hidden mb-2.5 bg-slate-100 relative">
-                      <img
-                        src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=450&q=80"
-                        alt={t.catUsaTitle}
-                        className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                      />
-                      <span className="absolute top-2 left-2 bg-white/90 backdrop-blur-xs text-slate-900 text-xs font-bold px-2 py-0.5 rounded-lg shadow-xs">
-                        🇺🇸 ԱՄՆ
-                      </span>
-                    </div>
-                    <div>
-                      <h3 className="font-extrabold text-sm sm:text-base text-slate-900 leading-snug">
-                        {t.catUsaTitle}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
-                        {t.catUsaSub}
-                      </p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => { const next = !onlyElectric; setOnlyElectric(next); setSelectedCustoms("ALL"); setOnlyMoto(false); }}
-                    className={`rounded-2xl p-3 flex flex-col justify-between text-left transition cursor-pointer shadow-lg border-2 overflow-hidden group ${
-                      onlyElectric
-                        ? "bg-emerald-50 border-emerald-400 ring-2 ring-emerald-300"
-                        : "bg-white hover:bg-slate-50 border-transparent"
-                    }`}
-                  >
-                    <div className="w-full h-28 sm:h-32 rounded-xl overflow-hidden mb-2.5 bg-slate-100 relative">
-                      <img
-                        src="https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=450&q=80"
-                        alt={t.catElectricTitle}
-                        className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                      />
-                      <span className="absolute top-2 left-2 bg-white/90 backdrop-blur-xs text-emerald-700 text-xs font-bold px-2 py-0.5 rounded-lg shadow-xs">
-                        ⚡ EV / Hybrid
-                      </span>
-                    </div>
-                    <div>
-                      <h3 className="font-extrabold text-sm sm:text-base text-slate-900 leading-snug">
-                        {t.catElectricTitle}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
-                        {t.catElectricSub}
-                      </p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = !onlyMoto; setOnlyMoto(next); setSelectedCustoms("ALL"); setOnlyElectric(false);
-                      setSelectedMake("ALL_MAKES");
-                      setSelectedModel("ALL_MODELS");
-                    }}
-                    className={`rounded-2xl p-3 flex flex-col justify-between text-left transition cursor-pointer shadow-lg border-2 overflow-hidden group ${
-                      onlyMoto
-                        ? "bg-amber-50 border-amber-400 ring-2 ring-amber-300"
-                        : "bg-white hover:bg-slate-50 border-transparent"
-                    }`}
-                  >
-                    <div className="w-full h-28 sm:h-32 rounded-xl overflow-hidden mb-2.5 bg-slate-100 relative">
-                      <img
-                        src="https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=450&q=80"
-                        alt={t.catMotoTitle}
-                        className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                      />
-                      <span className="absolute top-2 left-2 bg-white/90 backdrop-blur-xs text-amber-800 text-xs font-bold px-2 py-0.5 rounded-lg shadow-xs">
-                        🏍️ Moto
-                      </span>
-                    </div>
-                    <div>
-                      <h3 className="font-extrabold text-sm sm:text-base text-slate-900 leading-snug">
-                        {t.catMotoTitle}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
-                        {t.catMotoSub}
-                      </p>
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-              {/* ԱՋ ՄԱՍ (4 սյունակ)՝ Պատվիրել մեքենա ԱՄՆ-ից 8-նկարանի ամբողջական սլայդերով */}
-              <div className="lg:col-span-4">
-                <div className="h-full rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-blue-800 p-5 sm:p-6 shadow-xl border border-blue-400/30 flex flex-col justify-between relative overflow-hidden">
-                  <div className="relative z-10">
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <span className="bg-amber-400 text-slate-950 text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wide shadow-xs">
-                        🇺🇸 {t.usaPromoBadge}
-                      </span>
-                      <span className="text-xs font-bold text-blue-100 bg-white/10 px-2.5 py-0.5 rounded-md">
-                        BuySellCars
-                      </span>
-                    </div>
-
-                    <h2 className="text-xl sm:text-2xl font-black text-white leading-tight">
-                      {t.usaPromoTitle}
-                    </h2>
-                    <p className="text-amber-300 font-bold text-sm sm:text-base mt-0.5">
-                      {t.usaPromoBrand}
-                    </p>
-
-                    <ul className="mt-3.5 space-y-1.5 text-xs sm:text-sm text-blue-50 font-medium">
-                      <li className="flex items-center gap-2">
-                        <span className="text-emerald-300 font-bold">✓</span>
-                        <span>{t.usaPromoBullet1}</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <span className="text-emerald-300 font-bold">✓</span>
-                        <span>{t.usaPromoBullet2}</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <span className="text-emerald-300 font-bold">✓</span>
-                        <span>{t.usaPromoBullet3}</span>
-                      </li>
-                    </ul>
-                  </div>
-
-                  {/* Փուլերի սլայդեր */}
-                  <div className="my-4 relative rounded-xl overflow-hidden shadow-lg border border-white/20 h-52 sm:h-60 bg-slate-950 select-none group">
-                    <img
-                      src={usaPromoSlides[usaSlideIndex].image}
-                      alt=""
-                      aria-hidden="true"
-                      className="absolute inset-0 w-full h-full object-cover blur-xl opacity-55 scale-125 pointer-events-none"
-                    />
-                    <img
-                      src={usaPromoSlides[usaSlideIndex].image}
-                      alt={usaPromoSlides[usaSlideIndex].label}
-                      className="relative z-[1] w-full h-full object-contain transition-all duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent z-[2] pointer-events-none" />
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setUsaSlideIndex((prev) =>
-                          prev === 0 ? usaPromoSlides.length - 1 : prev - 1
-                        )
-                      }
-                      className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/55 hover:bg-black/85 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-base cursor-pointer z-10 transition"
-                    >
-                      ‹
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setUsaSlideIndex(
-                          (prev) => (prev + 1) % usaPromoSlides.length
-                        )
-                      }
-                     className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/55 hover:bg-black/85 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-base cursor-pointer z-10 transition"
-                    >
-                      ›
-                    </button>
-
-                    <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2 z-10">
-                      <span className="text-xs font-bold text-white drop-shadow leading-snug">
-                        {usaPromoSlides[usaSlideIndex].label}
-                      </span>
-                      <div className="flex items-center gap-1 shrink-0 pb-0.5">
-                        {usaPromoSlides.map((_, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => setUsaSlideIndex(idx)}
-                            className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                              usaSlideIndex === idx
-                                ? "w-3.5 bg-amber-400"
-                                : "w-1.5 bg-white/60 hover:bg-white"
-                            }`}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Կապի և պատվերի կոճակներ */}
-                  <div className="grid grid-cols-2 gap-2.5 relative z-10">
-                    <a
-                      href={getUsaOrderWhatsAppUrl()}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 shadow-md"
-                    >
-                      <span>💬</span>
-                      <span>WhatsApp</span>
-                    </a>
-                    <a
-                      href={`tel:${ADMIN_PHONE}`}
-                      className="bg-white hover:bg-blue-50 text-blue-900 font-extrabold text-xs sm:text-sm py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 shadow-md"
-                    >
-                      <span>📞</span>
-                      <span>{t.usaPromoCta}</span>
-                    </a>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              </a>
+            </div>
           </div>
         </section>
       )}
@@ -3757,7 +3594,7 @@ setSubmitting(true);
           )}
         </main>
 
-        <aside className="hidden xl:flex flex-col gap-4 w-60 2xl:w-72 shrink-0 sticky top-20">
+        <aside className="hidden xl:flex flex-col gap-4 w-48 2xl:w-52 shrink-0 sticky top-20">
   {renderSideAdSlot(activeRightAd1, "right_1")}
   {renderSideAdSlot(activeRightAd2, "right_2")}
 </aside>
