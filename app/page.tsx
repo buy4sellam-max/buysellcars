@@ -2513,7 +2513,7 @@ setSubmitting(true);
       const { displayPhone, telHref, externalUrl } = extractAdContact(ad);
       const adImgs = getAdImages(ad);
       const activeImg = adImgs[adTick % Math.max(1, adImgs.length)] || ad.image_url;
-
+const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null;
       return (
         <div className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-slate-900 text-white shadow-sm">
           <div className="flex items-center justify-between gap-3 px-2.5 py-2 sm:px-3.5 sm:py-2">
@@ -2571,6 +2571,18 @@ setSubmitting(true);
                 </a>
               )}
             </div>
+            {/* Աջ կողմի երկրորդ կոմպակտ նկարը */}
+          {rightImg && (
+            <div className="hidden md:block w-24 h-14 rounded-lg overflow-hidden bg-black/40 shrink-0">
+              {externalUrl ? (
+                <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
+                  <img src={rightImg} alt={ad.title} className="w-full h-full object-cover" />
+                </a>
+              ) : (
+                <img src={rightImg} alt={ad.title} className="w-full h-full object-cover" />
+              )}
+            </div>
+          )}
           </div>
         </div>
       );
@@ -3072,7 +3084,7 @@ setSubmitting(true);
                     placeholder={t.quickSearchPlaceholder}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-3.5 pr-8 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500"
+                    className="w-full pl-3.5 pr-20 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500"
                   />
                   {searchQuery && (
                     <button
@@ -3114,7 +3126,34 @@ setSubmitting(true);
                     ✨ AI
                   </button>
                 </div>
-
+<button
+                  type="button"
+                  onClick={async () => {
+                    if (!searchQuery.trim()) return;
+                    try {
+                      const res = await fetch("/api/gemini", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          action: "parse_search",
+                          query: searchQuery,
+                        }),
+                      });
+                      const data = await res.json();
+                      if (data.make) handleMakeChange(data.make);
+                      if (data.priceTo) setPriceTo(String(data.priceTo));
+                      if (data.priceFrom) setPriceFrom(String(data.priceFrom));
+                      if (data.onlyElectric) setOnlyElectric(true);
+                      if (data.customs) setSelectedCustoms(data.customs);
+                      if (data.cleanQuery !== undefined) setSearchQuery(data.cleanQuery);
+                    } catch {
+                      // սովորական որոնումը արդեն աշխատում է
+                    }
+                  }}
+                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition"
+                >
+                  🔍 Որոնել
+                </button>
                 {/* Արագ ֆիլտրեր (Մակնիշ, Մոդել, Գին, Մաքսազերծում) */}
                 <div className="grid grid-cols-2 sm:flex items-center gap-1.5">
                   <select
@@ -3174,7 +3213,7 @@ setSubmitting(true);
             </div>
 
             {/* 2. List.am ոճի 5 կոմպակտ կատեգորիաներ + ԱՄՆ պատվերի կոմպակտ բաններ */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2">
               {/* ԱՄՆ-ից */}
               <button
                 type="button"
@@ -3298,14 +3337,14 @@ setSubmitting(true);
                 href={getUsaOrderWhatsAppUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between gap-2 p-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 transition shadow-sm"
+                className="col-span-2 lg:col-span_2 flex items-center justify-between gap-2 p-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 transition shadow-sm"
               >
                 <div className="min-w-0">
-                  <span className="block text-[9px] uppercase font-extrabold text-amber-300 tracking-wide">
-                    Copart / IAAI
-                  </span>
-                  <span className="block font-bold text-xs truncate">
+                  <span className="block font-extrabold text-xs sm:text-sm leading-tight">
                     Պատվիրել ԱՄՆ-ից →
+                  </span>
+                  <span className="block text-[10px] sm:text-[11px] text-blue-100 truncate mt-0.5">
+                    Copart / IAAI աճուրդ • Ծախսերի հաշվիչ
                   </span>
                 </div>
               </a>
@@ -3323,7 +3362,7 @@ setSubmitting(true);
           </div>
         )}
 
-        <aside className="hidden xl:flex flex-col gap-4 w-60 2xl:w-72 shrink-0 sticky top-20">
+        <aside className="hidden xl:flex flex-col gap-4 w-48 2xl:w-52 shrink-0 sticky top-20">
           {renderSideAdSlot(activeLeftAd1, "left_1")}
           {renderSideAdSlot(activeLeftAd2, "left_2")}
         </aside>
@@ -3444,7 +3483,9 @@ setSubmitting(true);
 
                 {/* Հիմնական բոլոր հայտարարությունների ցուցակ */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5">
-              {filteredCars.map((car, index) => {
+              {filteredCars
+                  .filter((c) => !(c.top_until && new Date(c.top_until).getTime() > Date.now()))
+                  .map((car, index) => {
                 const isOwner = user && car.user_id === user.id;
                 const isFav = Boolean(user) && favoriteIds.includes(car.id);
                 const carImgs = getCarImages(car);
