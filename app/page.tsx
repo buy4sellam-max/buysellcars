@@ -3569,7 +3569,7 @@ setSubmitting(true);
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4">
               {filteredCars.map((car, index) => {
                 const isOwner = user && car.user_id === user.id;
                 const isFav = Boolean(user) && favoriteIds.includes(car.id);
@@ -3599,204 +3599,145 @@ setSubmitting(true);
               <React.Fragment key={car.id}>
                 <div className={cardThemeClass}>
                       <div
-                        className="relative h-48 bg-slate-200 cursor-pointer group select-none"
-                        onClick={() => handleOpenCarDetails(car)}
-                      >
-                        <img
-                          src={carImgs[currentSlide] || carImgs[0]}
-                          alt={`${car.make} ${car.model}`}
-                          className="w-full h-full object-cover"
-                        />
-                        {isTop && (
-<span className="absolute top-3 left-12 z-10 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-md flex items-center gap-1">
-                            🔥 TOP
-                          </span>
-                        )}
+          onClick={() => handleOpenCarDetails(car)}
+          className="relative aspect-[4/3] bg-slate-200 cursor-pointer group select-none overflow-hidden"
+        >
+          <img
+            src={carImgs[currentSlide] || carImgs[0]}
+            alt={`${car.make} ${car.model}`}
+            className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+          />
 
-                        <button
-                          type="button"
-                          onClick={(e) => toggleFavorite(e, car.id)}
-                          className={`absolute top-3 left-3 w-8 h-8 rounded-full flex items-center justify-center shadow transition cursor-pointer z-10 ${
-                            isFav
-                              ? "bg-rose-500 text-white"
-                              : "bg-white/90 hover:bg-white text-slate-600 hover:text-rose-500"
-                          }`}
-                        >
-                          ♥
-                        </button>
+          {isTop && (
+            <span className="absolute top-2 left-2 z-10 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">
+              🔥 TOP
+            </span>
+          )}
 
-                        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
-                          {isMoto && (
-                            <span className="bg-amber-500 text-slate-950 text-[10px] font-extrabold px-2 py-1 rounded-md shadow-xs">
-                              🏍️ {t.motoBadge}
-                            </span>
-                          )}
-                          <span className="bg-slate-900/80 text-white text-xs font-semibold px-2.5 py-1 rounded-md">
-                            {car.year}
-                          </span>
-                        </div>
+          <button
+            type="button"
+            onClick={(e) => toggleFavorite(e, car.id)}
+            className={`absolute top-2 right-2 z-10 w-7 h-7 rounded-full flex items-center justify-center shadow transition ${
+              isFav
+                ? "bg-rose-500 text-white"
+                : "bg-white/85 hover:bg-white text-slate-700"
+            }`}
+          >
+            ♥
+          </button>
 
-                        {carImgs.length > 1 && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={(e) =>
-                                handleCardSlide(e, car.id, carImgs.length, "prev")
-                              }
-                              className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/85 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-base cursor-pointer z-10 shadow"
-                            >
-                              ‹
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) =>
-                                handleCardSlide(e, car.id, carImgs.length, "next")
-                              }
-                              className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/85 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold text-base cursor-pointer z-10 shadow"
-                            >
-                              ›
-                            </button>
-                            <span className="absolute bottom-2.5 right-2.5 bg-black/75 text-white text-[11px] font-medium px-2 py-0.5 rounded-md z-10">
-                              {currentSlide + 1}/{carImgs.length}
-                            </span>
-                          </>
-                        )}
+          {carImgs.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => handleCardSlide(e, car.id, carImgs.length, "prev")}
+                className="hidden sm:flex absolute left-1.5 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/75 text-white w-6 h-6 rounded-full items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                onClick={(e) => handleCardSlide(e, car.id, carImgs.length, "next")}
+                className="hidden sm:flex absolute right-1.5 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/75 text-white w-6 h-6 rounded-full items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition"
+              >
+                ›
+              </button>
+              <span className="absolute bottom-1.5 right-1.5 bg-black/65 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded">
+                {currentSlide + 1}/{carImgs.length}
+              </span>
+            </>
+          )}
 
-                        <div className="absolute bottom-2.5 left-2.5 flex flex-wrap gap-1 z-10">
-                          {car.customs_cleared === false && (
-                            <span className="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded">
-                              {t.notCustomsCleared}
-                            </span>
-                          )}
-                          {car.exchange && (
-                            <span className="bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded">
-                              🔄 {t.exchangeBadge}
-                            </span>
-                          )}
-                        </div>
-                      </div>
+          <div className="absolute bottom-1.5 left-1.5 flex flex-wrap gap-1 z-10">
+            {car.customs_cleared === false && (
+              <span className="bg-amber-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
+                {t.notCustomsCleared}
+              </span>
+            )}
+            {car.exchange && (
+              <span className="bg-emerald-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
+                {t.exchangeBadge || "Փոխանակում"}
+              </span>
+            )}
+          </div>
+        </div>
 
-                      <div className="p-4 flex-1 flex flex-col justify-between">
-                        <div>
-                          <h3
-                            onClick={() => handleOpenCarDetails(car)}
-                            className="font-bold text-base text-slate-900 mb-1 hover:text-blue-600 cursor-pointer"
-                          >
-                            {car.make} {car.model}
-                          </h3>
-                          <div className="flex items-center justify-between gap-2 mb-3">
-                            <p className="text-blue-600 font-extrabold text-xl">
-                              ${car.price.toLocaleString()}
-                            </p>
-                            {car.vin && (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                                ✓ VIN առկա է
-                              </span>
-                            )}
-                          </div>
-                          <div className="space-y-1 text-xs text-slate-500 border-t border-slate-100 pt-3">
-                            <div className="flex justify-between">
-                              <span>{t.mileageLabel}</span>
-                              <span className="font-medium text-slate-700">
-                                {car.mileage.toLocaleString()} {car.mileage_unit || "կմ"}
-                              </span>
-                            </div>
-                            <div className="flex justify-between">
-  <span>👁 Դիտումներ</span>
-  <span className="font-semibold text-slate-700">
-    {(car.clicks_count ?? 0).toLocaleString()}
-  </span>
-</div>
-                            <div className="flex justify-between">
-                              <span>{t.engineSteeringLabel}</span>
-                              <span className="font-medium text-slate-700">
-                                {car.fuel}
-                                {car.engine_volume
-                                  ? ` (${car.engine_volume})`
-                                  : ""}
-                                {!isMoto ? ` • ${car.steering || "Ձախ"}` : ""}
-                              </span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span>{t.locationLabel}</span>
-                              <span className="font-medium text-slate-700">
-                                {car.location}
-                                {car.color ? ` • ${car.color}` : ""}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
+        {/* Կոմպակտ List.am ոճի ինֆո բլոկ */}
+        <div className="p-2 sm:p-2.5 flex flex-col justify-between flex-1">
+          <div onClick={() => handleOpenCarDetails(car)} className="cursor-pointer">
+            {/* Գին + VIN */}
+            <div className="flex items-center justify-between gap-1">
+              <p className="text-slate-900 font-extrabold text-sm sm:text-base leading-tight">
+                ${car.price.toLocaleString()}
+              </p>
+              {car.vin && (
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded">
+                  VIN ✓
+                </span>
+              )}
+            </div>
 
-                        <div className="mt-4 space-y-2">
-                          <button
-                            onClick={() => handleOpenCarDetails(car)}
-                            className="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2 rounded-lg text-xs transition cursor-pointer"
-                          >
-                            {t.viewDetailsBtn}
-                          </button>
+            {/* Մակնիշ, մոդել, տարի */}
+            <h3 className="font-medium text-xs sm:text-[13px] text-slate-800 hover:text-blue-600 line-clamp-1 mt-0.5">
+              {car.make} {car.model}, {car.year} թ.
+            </h3>
 
-                          <button
-                            type="button"
-                            onClick={(e) => handleOpenSellerPage(e, car)}
-                            className="w-full bg-blue-50/80 hover:bg-blue-100 text-blue-700 font-medium py-1.5 px-2.5 rounded-lg text-xs transition cursor-pointer flex items-center justify-between gap-2"
-                          >
-                            <span className="flex items-center gap-1.5 truncate">
-                              {car.seller_avatar ? (
-                                <img
-                                  src={car.seller_avatar}
-                                  alt=""
-                                  className="w-4 h-4 rounded-full object-cover shrink-0"
-                                />
-                              ) : (
-                                <span className="w-4 h-4 rounded-full bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center shrink-0">
-                                  {getInitials(sellerName)}
-                                </span>
-                              )}
-                              <span className="truncate">{sellerName}</span>
-                              {sellerType === "dealer" && (
-                                <span
-                                  title="Պաշտոնական դիլեր"
-                                  className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px]"
-                                >
-                                  ✓
-                                </span>
-                              )}
-                            </span>
-                            <span className="shrink-0 font-semibold">
-                              ({sellerCount}) →
-                            </span>
-                          </button>
+            {/* 1 տող մանր տվյալներ */}
+            <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
+              {[
+                car.mileage ? `${Number(car.mileage).toLocaleString()} կմ` : null,
+                car.fuel || null,
+                car.engine_volume ? `${car.engine_volume}` : null,
+              ]
+                .filter(Boolean)
+                .join(", ")}
+            </p>
+          </div>
 
-                          {isOwner && (
-                            <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100">
-                              <button
-                                type="button"
-                                onClick={() => handleTopButtonClick(car)}
-                                className={`font-medium py-1.5 rounded-lg text-xs transition cursor-pointer ${
-                                  isTop
-                                    ? "bg-orange-500 text-white hover:bg-orange-600"
-                                    : "bg-orange-50 hover:bg-orange-100 text-orange-700"
-                                }`}
-                              >
-                                {isTop ? "🔥 TOP ✓" : "🔥 TOP"}
-                              </button>
-                              <button
-                                onClick={() => handleOpenEditModal(car)}
-                                className="bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium py-1.5 rounded-lg text-xs transition cursor-pointer"
-                              >
-                                {t.editBtn}
-                              </button>
-                              <button
-                                onClick={() => handleDeleteCar(car.id)}
-                                className="bg-red-50 hover:bg-red-100 text-red-600 font-medium py-1.5 rounded-lg text-xs transition cursor-pointer"
-                              >
-                                {t.deleteBtn}
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+          {/* Քաղաք + Վաճառողի պիտակ */}
+          <div className="flex items-center justify-between gap-1 mt-1.5 pt-1 border-t border-slate-100 text-[10px] sm:text-[11px] text-slate-400">
+            <span className="truncate">{car.location}</span>
+            <button
+              type="button"
+              onClick={(e) => handleOpenSellerPage(e, car)}
+              className="truncate max-w-[95px] text-blue-600 hover:underline font-medium text-right"
+            >
+              {sellerName} ({sellerCount})
+            </button>
+          </div>
+
+          {/* Տիրոջ կոճակներ (TOP, Խմբագրել, Ջնջել) */}
+          {isOwner && (
+            <div className="grid grid-cols-3 gap-1 pt-1.5 mt-1.5 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => handleTopButtonClick(car)}
+                className={`font-medium py-1 rounded text-[10px] transition cursor-pointer ${
+                  isTop
+                    ? "bg-orange-500 text-white hover:bg-orange-600"
+                    : "bg-orange-50 hover:bg-orange-100 text-orange-700"
+                }`}
+              >
+                {isTop ? "🔥 TOP ✓" : "🔥 TOP"}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleOpenEditModal(car)}
+                className="bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium py-1 rounded text-[10px] transition cursor-pointer"
+              >
+                {t.editBtn}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDeleteCar(car.id)}
+                className="bg-red-50 hover:bg-red-100 text-red-600 font-medium py-1 rounded text-[10px] transition cursor-pointer"
+              >
+                {t.deleteBtn}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
 
                     {index === 2 && (
                       <div className="col-span-full">
