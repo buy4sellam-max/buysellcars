@@ -7811,35 +7811,55 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                       <button
                         type="button"
                         onClick={() => {
-                          const d = new Date();
-                          d.setDate(d.getDate() + 30);
+                          const input = prompt("Քանի՞ օրով տալ / երկարացնել VIP կարգավիճակը:", "30");
+                          if (!input) return;
+                          const days = Number(input);
+                          if (isNaN(days) || days <= 0) return;
+
+                          const now = new Date();
+                          const currentUntil = u.vip_or_dealer_until
+                            ? new Date(u.vip_or_dealer_until)
+                            : now;
+                          const baseDate = currentUntil > now ? currentUntil : now;
+                          baseDate.setDate(baseDate.getDate() + days);
+
                           updateUserProfile(u.id, {
                             account_type: "vip",
                             max_ads: 10,
                             free_tops_left: (Number(u.free_tops_left) || 0) + 10,
-                            vip_or_dealer_until: d.toISOString(),
+                            vip_or_dealer_until: baseDate.toISOString(),
                           });
                         }}
                         className="px-2.5 py-1 rounded-lg bg-amber-500 text-white text-xs font-semibold"
                       >
-                        VIP (30 օր)
+                        VIP (+ օր)
                       </button>
 
                       <button
                         type="button"
                         onClick={() => {
-                          const d = new Date();
-                          d.setDate(d.getDate() + 30);
+                          const input = prompt("Քանի՞ օրով տալ / երկարացնել Dealer կարգավիճակը:", "30");
+                          if (!input) return;
+                          const days = Number(input);
+                          if (isNaN(days) || days <= 0) return;
+
+                          const now = new Date();
+                          const currentUntil = u.vip_or_dealer_until
+                            ? new Date(u.vip_or_dealer_until)
+                            : now;
+                          const baseDate = currentUntil > now ? currentUntil : now;
+                          baseDate.setDate(baseDate.getDate() + days);
+
                           updateUserProfile(u.id, {
                             account_type: "dealer",
                             max_ads: 100,
                             free_tops_left: (Number(u.free_tops_left) || 0) + 30,
-                            vip_or_dealer_until: d.toISOString(),
+                            vip_or_dealer_until: baseDate.toISOString(),
                           });
                         }}
                         className="px-2.5 py-1 rounded-lg bg-purple-600 text-white text-xs font-semibold"
                       >
-                        Dealer (30 օր)
+                        Dealer (+ օր)
                       </button>
 
                       <button
