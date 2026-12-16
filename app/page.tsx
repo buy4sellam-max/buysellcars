@@ -2959,37 +2959,54 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
     }
 
     return (
-      <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-sm">📢</span>
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-slate-800 truncate">{t.adPlaceholderTitle}</p>
-            <p className="text-[10px] text-slate-500 truncate">{t.adPlaceholderSub}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => {
-                setAdPlacement(placement);
-                setIsAdsModalOpen(true);
-              }}
-              className="bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg"
-            >
-              +
-            </button>
-          )}
-          <a
-            href={`tel:${ADMIN_PHONE}`}
-            className="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg"
-          >
-            📞 {ADMIN_PHONE_DISPLAY}
-          </a>
+    <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="flex items-center gap-2 min-w-0">
+        <span className="text-sm shrink-0">📢</span>
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-slate-800 truncate">{t.adPlaceholderTitle}</p>
+          <p className="text-[10px] text-slate-500 truncate">{t.adPlaceholderSub}</p>
         </div>
       </div>
-    );
-  };
+
+      <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => {
+              setAdPlacement(placement);
+              setIsAdsModalOpen(true);
+            }}
+            className="bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer"
+          >
+            +
+          </button>
+        )}
+        <a
+          href="https://t.me/buysellcars_am"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="bg-sky-500 hover:bg-sky-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg transition"
+        >
+          Telegram
+        </a>
+        <a
+          href="https://wa.me/37433412444?text=%D4%B2%D5%A1%D6%80%D6%87%20%D5%B1%D5%A5%D5%A6%2C%20%D5%B8%D6%82%D5%A6%D5%B8%D6%82%D5%B4%20%D5%A5%D5%B4%20%D5%A3%D5%B8%D5%BE%D5%A1%D5%A6%D5%A4%20%D5%BF%D5%A5%D5%B2%D5%A1%D5%A4%D6%80%D5%A5%D5%AC%20BuySellCars.am-%D5%B8%D6%82%D5%B4"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg transition"
+        >
+          WhatsApp
+        </a>
+        <a
+          href="mailto:buy4sell.am@gmail.com?subject=%D4%B3%D5%B8%D5%BE%D5%A1%D5%A6%D5%A4%20BuySellCars.am-%D5%B8%D6%82%D5%B4"
+          className="bg-slate-700 hover:bg-slate-800 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg transition"
+        >
+          Mail
+        </a>
+      </div>
+    </div>
+  );
+};
 
   const renderSideAdSlot = (
     ad: AdBanner | undefined,
@@ -3066,27 +3083,56 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
     }
 
     return (
-      <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white/90 p-4 text-center space-y-2.5">
-        <div className="w-9 h-9 mx-auto rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-base font-bold">
-          📢
-        </div>
-        <p className="text-xs font-bold text-slate-800">{t.adPlaceholderTitle}</p>
-        <p className="text-[11px] text-slate-500">{t.adPlaceholderSub}</p>
-        {isAdmin && (
-          <button
-            type="button"
-            onClick={() => {
-              setAdPlacement(placement);
-              setIsAdsModalOpen(true);
-            }}
-            className="w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold py-2 rounded-xl transition cursor-pointer"
-          >
-            + Տեղադրել գովազդ
-          </button>
-        )}
+    <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white/95 p-4 text-center space-y-2.5 shadow-sm">
+      <div className="w-9 h-9 mx-auto rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg">
+        📢
       </div>
-    );
-  };
+      <div>
+        <p className="text-xs font-bold text-slate-800">{t.adPlaceholderTitle}</p>
+        <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">{t.adPlaceholderSub}</p>
+      </div>
+
+      {/* Կապի կոճակներ՝ Telegram, WhatsApp, Mail */}
+      <div className="grid grid-cols-3 gap-1.5 pt-1">
+        <a
+          href="https://t.me/buysellcars_am"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center justify-center py-1.5 px-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-[11px] font-bold transition"
+        >
+          Telegram
+        </a>
+        <a
+          href="https://wa.me/37433412444?text=%D4%B2%D5%A1%D6%80%D6%87%20%D5%B1%D5%A5%D5%A6%2C%20%D5%B8%D6%82%D5%A6%D5%B8%D6%82%D5%B4%20%D5%A5%D5%B4%20%D5%A3%D5%B8%D5%BE%D5%A1%D5%A6%D5%A4%20%D5%BF%D5%A5%D5%B2%D5%A1%D5%A4%D6%80%D5%A5%D5%AC%20BuySellCars.am-%D5%B8%D6%82%D5%B4"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center justify-center py-1.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold transition"
+        >
+          WhatsApp
+        </a>
+        <a
+          href="mailto:buy4sell.am@gmail.com?subject=%D4%B3%D5%B8%D5%BE%D5%A1%D5%A6%D5%A4%20BuySellCars.am-%D5%B8%D6%82%D5%B4"
+          className="flex items-center justify-center py-1.5 px-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-[11px] font-bold transition"
+        >
+          Mail
+        </a>
+      </div>
+
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={() => {
+            setAdPlacement(placement);
+            setIsAdsModalOpen(true);
+          }}
+          className="w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold py-2 rounded-xl transition cursor-pointer mt-1"
+        >
+          + Տեղադրել գովազդ
+        </button>
+      )}
+    </div>
+  );
+};
 
   const activeThreadObj =
     conversationThreads.find((t) => t.key === activeThreadKey) || draftThread;
