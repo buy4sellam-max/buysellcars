@@ -84,6 +84,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3249362613673340"
           crossOrigin="anonymous"
         ></script>
+        {/* Yandex Autoplacement 20676469 */}
+<script src="https://yandex.ru/ads/system/context.js" async></script>
+<script
+  data-page-id="20676469"
+  src="https://yandex.ru/ads/system/ap-loader.js"
+  async
+></script>
       </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
