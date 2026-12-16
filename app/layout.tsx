@@ -15,11 +15,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL("https://buysellcars.am"),
   icons: {
-    icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-    ],
-    shortcut: "/favicon.svg",
-    apple: "/favicon.svg",
+    icon: "/bs-icon.jpg?v=3",
+    shortcut: "/bs-icon.jpg?v=3",
+    apple: "/bs-icon.jpg?v=3",
   },
   title: {
     default: "BuySellCars.am — Ավտոմեքենաների առք ու վաճառք Հայաստանում",
