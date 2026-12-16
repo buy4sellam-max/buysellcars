@@ -3694,45 +3694,34 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                 </span>
               </button>
 
-              {/* ԱՄՆ-ից պատվեր (կոմպակտ քարտ) */}
-              <a
-                href={getUsaOrderWhatsAppUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="col-span-2 lg:col-span_2 flex items-center justify-between gap-2 p-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 transition shadow-sm"
-              >
-                <div className="min-w-0">
-                  <span className="block font-extrabold text-xs sm:text-sm leading-tight">
-                    Պատվիրել ԱՄՆ-ից →
-                  </span>
-                  <span className="block text-[10px] sm:text-[11px] text-blue-100 truncate mt-0.5">
-                    Copart / IAAI աճուրդ • Ծախսերի հաշվիչ
-                  </span>
-                </div>
-              </a>
+              
             </div>
           </div>
         </section>
       )}
 
       {/* Հիմնական բովանդակություն */}
-      <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-6 flex-1 w-full flex flex-col xl:flex-row items-stretch xl:items-start gap-5">
-        {/* Mobile-ում ձախ (և մյուս կողային) գովազդները տեսանելի են */}
-        {mobileSideAdsList.length > 0 && (
-          <div className="xl:hidden space-y-3">
-            {renderHorizontalAdSlot(mobileSideAdsList, "left_1")}
-          </div>
-        )}
+<div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-6 flex-1 w-full flex flex-col xl:flex-row gap-6 items-start">
+  {/* Mobile-ում ձախ (և մյուս կողային) գովազդները տեսանելի են */}
+  {mobileSideAdsList.length > 0 && (
+    <div className="xl:hidden space-y-3 w-full">
+      {renderHorizontalAdSlot(mobileSideAdsList, "left_1")}
+    </div>
+  )}
 
-        <aside className="hidden xl:flex flex-col gap-4 w-48 2xl:w-52 shrink-0 sticky top-20">
-          {renderSideAdSlot(activeLeftAd1, "left_1")}
-          {renderSideAdSlot(activeLeftAd2, "left_2")}
-        </aside>
+  {/* Ձախ հատված՝ վերևում լայն հորիզոնական գովազդ, ներքևում՝ ձախ սյուն + հայտարարություններ */}
+  <div className="flex-1 min-w-0 w-full flex flex-col gap-6">
+    <div className="w-full">
+      {renderHorizontalAdSlot(topAdsList, "top")}
+    </div>
 
-        <main className="flex-1 min-w-0">
-          <div className="mb-6">
-            {renderHorizontalAdSlot(topAdsList, "top")}
-          </div>
+    <div className="flex flex-col xl:flex-row gap-6 items-start">
+      <aside className="hidden xl:flex flex-col gap-4 w-48 2xl:w-52 shrink-0 sticky top-20">
+        {renderSideAdSlot(activeLeftAd1, "left_1")}
+        {renderSideAdSlot(activeLeftAd2, "left_2")}
+      </aside>
+
+      <main className="flex-1 min-w-0 w-full">
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div className="flex items-center gap-3">
@@ -4046,8 +4035,45 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
             </>
           )}
           </main>
+    </div>
+  </div>
 
-        <aside className="hidden xl:flex flex-col gap-4 w-48 2xl:w-52 shrink-0 sticky top-20">
+  {/* Աջ սյունակ՝ վերևում մեծ ԱՄՆ պատվերի/հաշվիչի վահանակ, տակը՝ աջ գովազդներ */}
+  <aside className="w-full xl:w-64 2xl:w-72 shrink-0 flex flex-col gap-4 xl:sticky xl:top-20">
+    <a
+     href={getUsaOrderWhatsAppUrl()}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 p-4 text-white shadow-lg shadow-blue-600/20 hover:shadow-xl hover:shadow-blue-600/30 transition-all border border-blue-400/30 flex flex-col justify-between"
+    >
+      <div className="relative z-10">
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-sm text-[11px] font-bold tracking-wide mb-2">
+          <span>🇺🇸</span>
+          <span>COPART • IAAI</span>
+        </div>
+        <h3 className="text-base sm:text-lg font-extrabold leading-snug">
+          Պատվիրել ԱՄՆ-ից
+        </h3>
+        <p className="text-xs text-blue-100 mt-1 leading-relaxed">
+          Աճուրդի մեքենաներ և մաքսազերծման ու տեղափոխման ծախսերի հաշվիչ
+        </p>
+      </div>
+
+      <div className="relative my-3 rounded-xl overflow-hidden border border-white/20 h-28 bg-blue-950/40">
+        <img
+          src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=600&q=80"
+          alt="USA Auction Cars"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-blue-950/70 via-transparent to-transparent" />
+      </div>
+
+      <div className="relative z-10 flex items-center justify-between gap-2 pt-1">
+        <span className="w-full text-center py-2 px-3 rounded-xl bg-white text-blue-700 font-extrabold text-xs sm:text-sm shadow-sm group-hover:bg-blue-50 transition-colors">
+          Հաշվել և պատվիրել →
+        </span>
+      </div>
+    </a>
   {renderSideAdSlot(activeRightAd1, "right_1")}
   {renderSideAdSlot(activeRightAd2, "right_2")}
 </aside>
