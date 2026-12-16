@@ -1000,9 +1000,9 @@ const handleBuyAccountPlan = async (
   const [cardImageIndexes, setCardImageIndexes] = useState<Record<number, number>>({});
 
   // Որոնման ֆիլտրեր
+  const [aiMatchedIds, setAiMatchedIds] = useState<(string | number)[] | null>(null);
+const [aiSearching, setAiSearching] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [aiMatchedIds, setAiMatchedIds] = useState<number[] | null>(null);
-  const [aiSearching, setAiSearching] = useState(false);
   const [selectedMake, setSelectedMake] = useState("ALL_MAKES");
   const [selectedModel, setSelectedModel] = useState("ALL_MODELS");
   const [yearFrom, setYearFrom] = useState("");
@@ -2096,7 +2096,6 @@ const threadKey = `${car.id}_${car.user_id}`;
     setExchange(false);
     setTransmission("");
     setBodyType("");
-    setFeatures([]);
     setSteering("Ձախ");
     setCustomsCleared(true);
     setLocation("");
@@ -2442,7 +2441,7 @@ const handleOpenAddModal = () => {
     setMessages([]);
     setFavoriteIds([]);
     if (viewMode === "my" || viewMode === "favorites") {
-      setViewMode("all"); resetFilters();
+      setViewMode("all");
     }
   };
 
@@ -2556,7 +2555,6 @@ const handleOpenAddModal = () => {
 
   const resetFilters = () => {
     setSearchQuery("");
-    setAiMatchedIds(null);
     setSelectedMake("ALL_MAKES");
     setSelectedModel("ALL_MODELS");
     setYearFrom("");
@@ -2583,9 +2581,7 @@ const handleOpenAddModal = () => {
       if (viewMode === "seller" && selectedSeller) {
         if (!isSameSeller(car, selectedSeller)) return false;
       }
-
-      if (aiMatchedIds !== null && !aiMatchedIds.includes(car.id)) return false;
-
+if (aiMatchedIds !== null && !aiMatchedIds.map(String).includes(String(car.id))) return false;
       const matchesSearch = aiMatchedIds !== null ||
         !searchQuery.trim() ||
         car.make.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -2812,6 +2808,7 @@ setSubmitting(true);
         has_viber: hasViber,
         seller_name: currentUserName,
         seller_avatar: currentUserAvatar,
+        features,
       };
 
       if (editingCar) {
@@ -3455,7 +3452,7 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                     type="text"
                     placeholder={t.quickSearchPlaceholder}
                     value={searchQuery}
-                    onChange={(e) => { setSearchQuery(e.target.value); if (aiMatchedIds !== null) setAiMatchedIds(null); }}
+                    onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full pl-3.5 pr-20 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500"
                   />
                   {searchQuery && (
@@ -3471,44 +3468,27 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                     type="button"
                     disabled={!searchQuery.trim()}
                     onClick={async () => {
-                    if (!searchQuery.trim()) return;
-                    setAiSearching(true);
-                    try {
-                      const catalog = cars.map((c) => ({
-                        id: c.id,
-                        make: c.make,
-                        model: c.model,
-                        year: c.year,
-                        price: c.price,
-                        color: c.color,
-                        body_type: c.body_type,
-                        transmission: c.transmission,
-                        fuel: c.fuel,
-                        customs_cleared: c.customs_cleared,
-                        location: c.location,
-                        description: (c.description || "").slice(0, 120),
-                      }));
-                      const res = await fetch("/api/gemini", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                          action: "parse_search",
-                          query: searchQuery,
-                          cars: catalog,
-                        }),
-                      });
-                      const data = await res.json();
-                      if (Array.isArray(data.matchedIds)) {
-                        setAiMatchedIds(data.matchedIds);
-                      } else if (data.error) {
-                        alert("AI ????: " + data.error);
+                      if (!searchQuery.trim()) return;
+                      try {
+                        const res = await fetch("/api/gemini", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            action: "parse_search",
+                            query: searchQuery,
+                          }),
+                        });
+                        const data = await res.json();
+                        if (data.make) handleMakeChange(data.make);
+                        if (data.priceTo) setPriceTo(String(data.priceTo));
+                        if (data.priceFrom) setPriceFrom(String(data.priceFrom));
+                        if (data.onlyElectric) setOnlyElectric(true);
+                        if (data.customs) setSelectedCustoms(data.customs);
+                        if (data.cleanQuery !== undefined) setSearchQuery(data.cleanQuery);
+                      } catch {
+                        // սովորական որոնումը արդեն աշխատում է
                       }
-                    } catch {
-                      alert("AI connection error");
-                    } finally {
-                      setAiSearching(false);
-                    }
-                  }}
+                    }}
                     title="Խելացի որոնում Gemini AI-ով"
                     className="absolute right-8 top-1/2 -translate-y-1/2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-40 text-white text-[11px] font-bold px-2 py-1 rounded-lg flex items-center gap-1 cursor-pointer"
                   >
@@ -3519,41 +3499,24 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                   type="button"
                   onClick={async () => {
                     if (!searchQuery.trim()) return;
-                    setAiSearching(true);
                     try {
-                      const catalog = cars.map((c) => ({
-                        id: c.id,
-                        make: c.make,
-                        model: c.model,
-                        year: c.year,
-                        price: c.price,
-                        color: c.color,
-                        body_type: c.body_type,
-                        transmission: c.transmission,
-                        fuel: c.fuel,
-                        customs_cleared: c.customs_cleared,
-                        location: c.location,
-                        description: (c.description || "").slice(0, 120),
-                      }));
                       const res = await fetch("/api/gemini", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
                           action: "parse_search",
                           query: searchQuery,
-                          cars: catalog,
                         }),
                       });
                       const data = await res.json();
-                      if (Array.isArray(data.matchedIds)) {
-                        setAiMatchedIds(data.matchedIds);
-                      } else if (data.error) {
-                        alert("AI ????: " + data.error);
-                      }
+                      if (data.make) handleMakeChange(data.make);
+                      if (data.priceTo) setPriceTo(String(data.priceTo));
+                      if (data.priceFrom) setPriceFrom(String(data.priceFrom));
+                      if (data.onlyElectric) setOnlyElectric(true);
+                      if (data.customs) setSelectedCustoms(data.customs);
+                      if (data.cleanQuery !== undefined) setSearchQuery(data.cleanQuery);
                     } catch {
-                      alert("???? ???? AI-? ???");
-                    } finally {
-                      setAiSearching(false);
+                      // սովորական որոնումը արդեն աշխատում է
                     }
                   }}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition"
