@@ -32,23 +32,27 @@ export async function POST(req: Request) {
 
 Վերադարձրու միայն պատրաստի նկարագրության տեքստը՝ առանց ավելորդ նախաբանի։`;
       parts.push({ text: prompt });
-    } else if (action === 'parse_search') {
-      prompt = `You are the smart AI car consultant for BuySellCars.am (Armenian car marketplace).
-User search query: "${query || ''}".
-The query may be in Armenian, Russian, English, or Latin transliteration of Armenian (e.g., "chanaparhic", "jip", "axjka hamar avto", "ejan avto", "karmir meqena", "avtomat").
+   } else if (action === 'parse_search') {
+      prompt = `You are a smart, friendly Armenian automotive consultant for BuySellCars.am.
+User typed (may be partial word, translit Armenian, Armenian, Russian, or English): "${query || ''}"
+Cars catalog JSON: ${JSON.stringify(cars || [])}
 
-Available cars catalog in JSON:
-${JSON.stringify(cars || [])}
+1. Transliterate & normalize ("cleanQuery"):
+- Convert Latin-script Armenian (translit) or partial words into clean, proper Armenian (or proper brand/model name if it's a car brand like BMW, Toyota, Hyundai).
+- Examples: "chanaparh" / "chanaparhin e" -> "Ճանապարհին", "jip" -> "Ջիպ", "axjka" -> "Աղջկա մեքենա", "rastamozh" -> "Մաքսազերծված", "elant" -> "Hyundai Elantra", "bm" -> "BMW".
 
-Analyze the user's intent and select ALL matching cars from the catalog:
-- If "chanaparhic", "ճանապարհից", or "ԱՄՆ-ից" -> select cars where customs_cleared is false OR location/description mentions USA, auction, Copart, IAAI, or in transit (ճանապարհին).
-- If "jip", "ջիպ", "ամենագնաց", or "SUV" -> inspect make and model (e.g., Nissan Armada, Toyota Prado, RAV4, BMW X5, Lexus RX/GX/LX, Mercedes ML/GL/GLE, Jeep, Hyundai Tucson/Santa Fe, Kia Sportage/Sorento, etc.) and select all SUVs/crossovers.
-- If "axjka hamar", "աղջկա համար" -> select compact sedans/hatchbacks/crossovers, automatic transmission, or stylish/bright colors (red, white, silver, blue, etc.).
-- If price, make, color, fuel, or transmission is mentioned -> match all criteria.
+2. Understand partial words & slang to match cars:
+- "chanaparh", "usa", "amerik", "ճանապարհ" -> cars in transit / not customs cleared (customs_cleared === false, or mention of USA/transit/ճանապարհին).
+- "rastamozh", "maqs", "մաքս" -> customs_cleared === true (unless "chmaqs", "aranc", "չմաքս" -> false).
+- "jip", "ջիպ", "suv" -> SUVs & crossovers only (not sedans).
+- "axjka", "աղջկա", "poqr", "փոքր" -> compact city cars, automatic.
+- "ekonom", "էկոնոմ", "gaz", "գազ", "hybrid", "հիբրիդ", "el" -> fuel-efficient, gas, hybrid, or electric.
+- Partial brands/models/prices ("bm", "toy", "minchev 10") -> closest matching cars.
 
-IMPORTANT: Return the EXACT same id values as in the provided JSON (number or string unchanged).
-Respond ONLY with raw JSON (no markdown):
-{"matchedIds": [...]}`;
+3. Write a short, helpful 1-2 sentence suggestion in Armenian ("suggestion") for the buyer.
+
+Return ONLY valid raw JSON (no markdown):
+{"matchedIds": [...], "cleanQuery": "...", "suggestion": "..."}`;
       parts.push({ text: prompt });
     } else if (action === 'moderate') {
       prompt = `Դու BuySellCars.am ավտոհայտարարությունների հարթակի խիստ AI մոդերատորն ես։

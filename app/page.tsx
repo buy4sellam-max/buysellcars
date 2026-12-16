@@ -1002,6 +1002,7 @@ const handleBuyAccountPlan = async (
   // Որոնման ֆիլտրեր
   const [aiMatchedIds, setAiMatchedIds] = useState<(string | number)[] | null>(null);
 const [aiSearching, setAiSearching] = useState(false);
+const [aiSuggestion, setAiSuggestion] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMake, setSelectedMake] = useState("ALL_MAKES");
   const [selectedModel, setSelectedModel] = useState("ALL_MODELS");
@@ -3486,11 +3487,9 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
     });
     const data = await res.json();
     if (Array.isArray(data.matchedIds)) {
-      if (data.matchedIds.length === 0) {
-        alert("AI-ն համապատասխան մեքենա չգտավ");
-      } else {
-        setAiMatchedIds(data.matchedIds);
-      }
+  if (data.cleanQuery) setSearchQuery(data.cleanQuery);
+  setAiSuggestion(data.suggestion || "");
+  setAiMatchedIds(data.matchedIds.length > 0 ? data.matchedIds : null);
     } else if (data.error) {
       alert("AI error: " + data.error);
     }
@@ -3792,6 +3791,18 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
             </div>
           ) : (
               <>
+              {aiSuggestion && (
+  <div className="mb-4 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-sm flex items-center justify-between gap-3">
+    <span>✨ <strong>AI խորհրդատու.</strong> {aiSuggestion}</span>
+    <button
+      type="button"
+      onClick={() => { setAiSuggestion(""); setAiMatchedIds(null); }}
+      className="text-xs text-blue-600 hover:underline shrink-0"
+    >
+      Փակել
+    </button>
+  </div>
+)}
                 {/* Առանձին դաշտ միայն TOP հայտարարությունների համար */}
                 {(() => {
                   const topCarsList = filteredCars.filter(
