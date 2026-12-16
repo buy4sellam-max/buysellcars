@@ -23,6 +23,9 @@ interface Car {
   wheels?: string;
   exchange?: boolean;
   transmission: string;
+  currency?: "$" | "֏";
+  gas_equipment?: string;
+  drivetrain?: string;
   location: string;
   image_url: string;
   images?: string[];
@@ -126,6 +129,25 @@ const INTERIOR_COLORS = [
   "Շագանակագույն",
   "Կարմիր",
 ];
+
+const COLOR_HEX_MAP: Record<string, string> = {
+  "Սև": "#111827",
+  "Սպիտակ": "#FFFFFF",
+  "Արծաթագույն": "#CBD5E1",
+  "Մոխրագույն": "#64748B",
+  "Կապույտ": "#2563EB",
+  "Երկնագույն": "#38BDF8",
+  "Կարմիր": "#DC2626",
+  "Բորդո": "#7F1D1D",
+  "Կանաչ": "#16A34A",
+  "Շագանակագույն": "#78350F",
+  "Բեժ": "#E7D5B8",
+  "Ոսկեգույն": "#D97706",
+  "Դեղին": "#EAB308",
+  "Նարնջագույն": "#EA580C",
+  "Մանուշակագույն": "#7C3AED",
+  "Համակցված": "linear-gradient(135deg, #111827 50%, #DC2626 50%)",
+};
 
 const HEADLIGHT_TYPES = ["LED", "Քսենոն", "Հալոգեն", "Լազերային"];
 
@@ -691,6 +713,116 @@ useEffect(() => {
   const [vin, setVin] = useState("");
   const [description, setDescription] = useState("");
   const [aiGenerating, setAiGenerating] = useState(false);
+
+  const [currency, setCurrency] = useState<"$" | "֏">("$");
+  const [gasEquipment, setGasEquipment] = useState("Չկա");
+  const [drivetrain, setDrivetrain] = useState("Առջևի");
+  const [vinLoading, setVinLoading] = useState(false);
+  const [vinStatus, setVinStatus] = useState("");
+  const [showColorDropdown, setShowColorDropdown] = useState(false);
+  const [showInteriorColorDropdown, setShowInteriorColorDropdown] = useState(false);
+
+  useEffect(() => {
+    const clean = vin.trim().toUpperCase();
+    if (clean.length !== 17) {
+      setVinStatus("");
+      return;
+    }
+    let cancelled = false;
+    const decodeVin = async () => {
+      setVinLoading(true);
+      setVinStatus("Ստուգվում է VIN-ը...");
+      try {
+        const res = await fetch(
+          `https://vpic.nhtsa.dot.gov/api/vehicles/decodevinvaluesextended/${clean}?format=json`
+        );
+        const json = await res.json();
+        const item = json?.Results?.[0];
+        if (!cancelled && item && item.Make) {
+          const formattedMake =
+            item.Make.charAt(0).toUpperCase() + item.Make.slice(1).toLowerCase();
+          setMake(
+            ["BMW", "GMC", "BYD"].includes(item.Make.toUpperCase())
+              ? item.Make.toUpperCase()
+              : formattedMake
+          );
+          if (item.Model) setModel(item.Model);
+          if (item.ModelYear) setYear(Number(item.ModelYear));
+
+          if (item.DisplacementL) {
+            setEngineVolume(Number(item.DisplacementL).toFixed(1));
+          }
+
+          const fuelRaw = (item.FuelTypePrimary || "").toLowerCase();
+          const elecRaw = (item.ElectrificationLevel || "").toLowerCase();
+          if (elecRaw.includes("bev") || fuelRaw === "electric") {
+            setFuel("Էլեկտրական");
+          } else if (
+            elecRaw.includes("hybrid") ||
+            elecRaw.includes("phev") ||
+            fuelRaw.includes("hybrid")
+          ) {
+            setFuel("Հիբրիդ");
+          } else if (fuelRaw.includes("diesel")) {
+            setFuel("Դիզել");
+          } else if (fuelRaw.includes("gas") && !fuelRaw.includes("gasoline")) {
+            setFuel("Գազ");
+          } else if (fuelRaw.includes("gasoline")) {
+            setFuel("Բենզին");
+          }
+
+          const transRaw = (item.TransmissionStyle || "").toLowerCase();
+          if (transRaw.includes("cvt")) setTransmission("Վարիատոր");
+          else if (transRaw.includes("dual") || transRaw.includes("dct")) setTransmission("Ռոբոտ");
+          else if (transRaw.includes("manual")) setTransmission("Մեխանիկական");
+          else if (transRaw.includes("auto")) setTransmission("Ավտոմատ");
+
+          const bodyRaw = (item.BodyClass || "").toLowerCase();
+          if (bodyRaw.includes("sedan")) setBodyType("Սեդան");
+          else if (bodyRaw.includes("sport utility") || bodyRaw.includes("suv"))
+            setBodyType("Ամենագնաց");
+          else if (bodyRaw.includes("crossover")) setBodyType("Քրոսովեր");
+          else if (bodyRaw.includes("hatchback")) setBodyType("Հեթչբեք");
+          else if (bodyRaw.includes("coupe")) setBodyType("Կուպե");
+          else if (bodyRaw.includes("wagon")) setBodyType("Ունիվերսալ");
+          else if (bodyRaw.includes("minivan") || bodyRaw.includes("van"))
+            setBodyType("Մինիվեն");
+          else if (bodyRaw.includes("pickup")) setBodyType("Պիկապ");
+          else if (bodyRaw.includes("convertible")) setBodyType("Կաբրիոլետ");
+
+          const driveRaw = (item.DriveType || "").toLowerCase();
+          if (
+            driveRaw.includes("awd") ||
+            driveRaw.includes("4wd") ||
+            driveRaw.includes("all-wheel") ||
+            driveRaw.includes("4-wheel")
+          ) {
+            setDrivetrain("Լիաքարշ");
+          } else if (driveRaw.includes("rwd") || driveRaw.includes("rear")) {
+            setDrivetrain("Հետևի");
+          } else if (driveRaw.includes("fwd") || driveRaw.includes("front")) {
+            setDrivetrain("Առջևի");
+          }
+
+          const steerRaw = (item.SteeringLocation || "").toLowerCase();
+          if (steerRaw.includes("right")) setSteering("Աջ");
+          else setSteering("Ձախ");
+
+          setVinStatus(`✓ Գտնվեց՝ ${item.ModelYear || ""} ${formattedMake} ${item.Model || ""}`);
+        } else if (!cancelled) {
+          setVinStatus("VIN-ը ստուգված է (լրացրեք մնացածը ձեռքով)");
+        }
+      } catch {
+        if (!cancelled) setVinStatus("");
+      } finally {
+        if (!cancelled) setVinLoading(false);
+      }
+    };
+    decodeVin();
+    return () => {
+      cancelled = true;
+    };
+  }, [vin]);
 
   const handleGenerateDescription = async () => {
     if (!make && !model) {
@@ -1530,6 +1662,10 @@ const threadKey = `${car.id}_${car.user_id}`;
     setCustomsCleared(true);
     setLocation("");
     setVin("");
+    setCurrency("$");
+    setGasEquipment("Չկա");
+    setDrivetrain("Առջևի");
+    setVinStatus("");
     setDescription("");
     setExistingImages([]);
     setImageFiles([]);
@@ -1585,6 +1721,9 @@ const handleOpenAddModal = () => {
         (car.vehicle_type === "motorcycle" ? "Սպորտբայկ" : "Սեդան")
     );
     setSteering(car.steering || "Ձախ");
+    setCurrency(car.currency === "֏" ? "֏" : "$");
+    setGasEquipment(car.gas_equipment || "Չկա");
+    setDrivetrain(car.drivetrain || "Առջևի");
     setCustomsCleared(car.customs_cleared !== false);
     setLocation(car.location || "Երևան");
     setVin(car.vin || "");
@@ -2220,6 +2359,9 @@ setSubmitting(true);
         customs_cleared: customsCleared,
         location: location.trim() || "Երևան",
         vin: vin.trim().toUpperCase(),
+        currency,
+      gas_equipment: gasEquipment,
+      drivetrain,
         image_url: mainImageUrl,
         images: finalImages,
         description: description.trim(),
@@ -4470,6 +4612,18 @@ setSubmitting(true);
                     </span>
                   </div>
                 )}
+                {selectedCar.drivetrain && (
+                <div>
+                  <span className="text-slate-400 block text-xs">Քարշակ</span>
+                  <span className="font-semibold">{selectedCar.drivetrain}</span>
+                </div>
+              )}
+              {selectedCar.gas_equipment && selectedCar.gas_equipment !== "Չկա" && (
+                <div>
+                  <span className="text-slate-400 block text-xs">Գազի սարքավորումներ</span>
+                  <span className="font-semibold">{selectedCar.gas_equipment}</span>
+                </div>
+              )}
                 {selectedCar.headlights && (
                   <div>
                     <span className="text-slate-400 block text-xs">
@@ -5286,16 +5440,26 @@ setSubmitting(true);
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Գին ($) *
+                    Գին *
                   </label>
-                  <input
-                    type="number"
-                    required
-                    placeholder="Օրինակ՝ 15000"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
-                  />
+                  <div className="flex">
+                    <input
+                      type="number"
+                      required
+                      placeholder={currency === "$" ? "Օրինակ՝ 15000" : "Օրինակ՝ 6000000"}
+                      value={price}
+                      onChange={(e) => setPrice(e.target.value)}
+                      className="w-full border border-slate-300 rounded-l-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                    />
+                    <select
+                      value={currency}
+                      onChange={(e) => setCurrency(e.target.value as "$" | "֏")}
+                      className="border border-l-0 border-slate-300 rounded-r-lg px-2.5 py-2 bg-slate-50 font-semibold text-slate-700"
+                    >
+                      <option value="$">$</option>
+                      <option value="֏">֏</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
@@ -5373,32 +5537,54 @@ setSubmitting(true);
                   </select>
                 </div>
 
-                <div>
+                <div className="relative">
                   <label className="block font-medium text-slate-700 mb-1">
                     {t.colorLabel}
                   </label>
-                  <select
-                    value={color}
-                    onChange={(e) => setColor(e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-2.5 py-2 focus:outline-none focus:border-blue-500 bg-white"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowColorDropdown((p) => !p);
+                      setShowInteriorColorDropdown(false);
+                    }}
+                    className="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white flex items-center justify-between text-left"
                   >
-                    <option value="">Ընտրել...</option>
-                    <option value="Սև">Սև</option>
-                    <option value="Սպիտակ">Սպիտակ</option>
-                    <option value="Արծաթագույն">Արծաթագույն</option>
-                    <option value="Մոխրագույն">Մոխրագույն</option>
-                    <option value="Կապույտ">Կապույտ</option>
-                    <option value="Երկնագույն">Երկնագույն</option>
-                    <option value="Կարմիր">Կարմիր</option>
-                    <option value="Բորդո">Բորդո</option>
-                    <option value="Կանաչ">Կանաչ</option>
-                    <option value="Շագանակագույն">Շագանակագույն</option>
-                    <option value="Բեժ">Բեժ</option>
-                    <option value="Ոսկեգույն">Ոսկեգույն</option>
-                    <option value="Դեղին">Դեղին</option>
-                    <option value="Նարնջագույն">Նարնջագույն</option>
-                    <option value="Մանուշակագույն">Մանուշակագույն</option>
-                  </select>
+                    <span className="flex items-center gap-2 truncate">
+                      {color && (
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0"
+                          style={{ background: COLOR_HEX_MAP[color] || "#CBD5E1" }}
+                        />
+                      )}
+                      <span>{color || "Ընտրել..."}</span>
+                    </span>
+                    <span className="text-slate-400 text-xs">▼</span>
+                  </button>
+                  {showColorDropdown && (
+                    <div className="absolute z-30 mt-1 w-full max-h-52 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg py-1">
+                      {[
+                        "Սև", "Սպիտակ", "Արծաթագույն", "Մոխրագույն", "Կապույտ",
+                        "Երկնագույն", "Կարմիր", "Բորդո", "Կանաչ", "Շագանակագույն",
+                        "Բեժ", "Ոսկեգույն", "Դեղին", "Նարնջագույն", "Մանուշակագույն",
+                      ].map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => {
+                            setColor(c);
+                            setShowColorDropdown(false);
+                          }}
+                          className="w-full px-3 py-1.5 text-left text-xs hover:bg-blue-50 flex items-center gap-2"
+                        >
+                          <span
+                            className="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0"
+                            style={{ background: COLOR_HEX_MAP[c] }}
+                          />
+                          <span>{c}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               
                 <div>
@@ -5408,19 +5594,48 @@ setSubmitting(true);
                   <select
                     value={fuel}
                     onChange={(e) => setFuel(e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500 bg-white"
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
                   >
                     <option value="">Ընտրել...</option>
-                    <option value="Բենզին">Բենզին / Petrol</option>
-                    <option value="Բենզին / Գազ">Բենզին / Գազ (Իտալական)</option>
-                    <option value="Բենզին / Հեղուկ գազ">Բենզին / Հեղուկ գազ (Պրոպան)</option>
-                    <option value="Բենզին / Օդագազ">Բենզին / Օդագազ (Մեթան)</option>
-                    <option value="Դիզել">Դիզել / Diesel</option>
-                    <option value="Հիբրիդ">Հիբրիդ / Hybrid</option>
-                    <option value="Plug-in Հիբրիդ">Plug-in Հիբրիդ</option>
-                    <option value="Էլեկտրական">Էլեկտրական / Electric</option>
+                    <option value="Բենզին">Բենզին</option>
+                    <option value="Գազ">Գազ</option>
+                    <option value="Դիզել">Դիզել</option>
+                    <option value="Էլեկտրական">Էլեկտրական</option>
+                    <option value="Հիբրիդ">Հիբրիդ</option>
                   </select>
                 </div>
+
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">
+                    Գազի սարքավորումներ
+                  </label>
+                  <select
+                    value={gasEquipment}
+                    onChange={(e) => setGasEquipment(e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                  >
+                    <option value="Չկա">Չկա</option>
+                    <option value="Հեղուկ գազ">Հեղուկ գազ</option>
+                    <option value="Օդ գազ">Օդ գազ</option>
+                  </select>
+                </div>
+
+                {vehicleType !== "motorcycle" && (
+                  <div>
+                    <label className="block font-medium text-slate-700 mb-1">
+                      Քարշակ
+                    </label>
+                    <select
+                      value={drivetrain}
+                      onChange={(e) => setDrivetrain(e.target.value)}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
+                    >
+                      <option value="Առջևի">Առջևի</option>
+                      <option value="Հետևի">Հետևի</option>
+                      <option value="Լիաքարշ">Լիաքարշ</option>
+                    </select>
+                  </div>
+                )}
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
                     Փոխանցման տուփ
@@ -5508,25 +5723,53 @@ setSubmitting(true);
                   </select>
                 </div>
               
-                  <div>
-                    <label className="block font-medium text-slate-700 mb-1">
-                      Սրահի գույն
-                    </label>
-                    <select
-                      value={interiorColor}
-                      onChange={(e) => setInteriorColor(e.target.value)}
-                      className="w-full border border-slate-300 rounded-lg px-2 py-2 focus:outline-none focus:border-blue-500 bg-white text-xs sm:text-sm"
-                    >
-                      <option value="">Ընտրել...</option>
-                      <option value="Սև">Սև</option>
-                      <option value="Բեժ">Բեժ</option>
-                      <option value="Մոխրագույն">Մոխրագույն</option>
-                      <option value="Շագանակագույն">Շագանակագույն</option>
-                      <option value="Կարմիր">Կարմիր</option>
-                      <option value="Սպիտակ">Սպիտակ</option>
-                      <option value="Համակցված">Համակցված</option>
-                    </select>
-                  </div>
+                 <div className="relative">
+                  <label className="block font-medium text-slate-700 mb-1">
+                    Սրահի գույն
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowInteriorColorDropdown((p) => !p);
+                      setShowColorDropdown(false);
+                    }}
+                    className="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white flex items-center justify-between text-left"
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      {interiorColor && (
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0"
+                          style={{ background: COLOR_HEX_MAP[interiorColor] || "#CBD5E1" }}
+                        />
+                      )}
+                      <span>{interiorColor || "Ընտրել..."}</span>
+                    </span>
+                    <span className="text-slate-400 text-xs">▼</span>
+                  </button>
+                  {showInteriorColorDropdown && (
+                    <div className="absolute z-30 mt-1 w-full max-h-52 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg py-1">
+                      {["Սև", "Բեժ", "Մոխրագույն", "Շագանակագույն", "Կարմիր", "Սպիտակ", "Համակցված"].map(
+                        (ic) => (
+                          <button
+                            key={ic}
+                            type="button"
+                            onClick={() => {
+                              setInteriorColor(ic);
+                              setShowInteriorColorDropdown(false);
+                            }}
+                            className="w-full px-3 py-1.5 text-left text-xs hover:bg-blue-50 flex items-center gap-2"
+                          >
+                            <span
+                              className="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0"
+                              style={{ background: COLOR_HEX_MAP[ic] }}
+                            />
+                            <span>{ic}</span>
+                          </button>
+                        )
+                      )}
+                    </div>
+                  )}
+                </div>
 
                   <div>
                     <label className="block font-medium text-slate-700 mb-1">
@@ -5569,7 +5812,7 @@ setSubmitting(true);
             {/* Տեղադրություն, VIN, Հեռախոս */}
             <div>
               <label className="block font-medium text-slate-700 mb-1">
-                Տեղադրություն
+                Գտնվելու վայրը
                   </label>
                   <select
                     value={location}
@@ -5609,6 +5852,11 @@ setSubmitting(true);
                     onChange={(e) => setVin(e.target.value.toUpperCase())}
                     className="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono uppercase focus:outline-none focus:border-blue-500"
                   />
+                  {vinStatus && (
+                    <p className={`text-[11px] mt-1 font-medium ${vinLoading ? "text-blue-600" : "text-emerald-600"}`}>
+                      {vinStatus}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
