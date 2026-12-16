@@ -364,6 +364,12 @@ export default function Home() {
   const [topupSubmitting, setTopupSubmitting] = useState(false);
   const [topModalCar, setTopModalCar] = useState<Car | null>(null);
   const [buyingTop, setBuyingTop] = useState(false);
+  const [userAccountType, setUserAccountType] = useState<string>("regular");
+  const [userVipDealerUntil, setUserVipDealerUntil] = useState<string | null>(null);
+  const [isServicesModalOpen, setIsServicesModalOpen] = useState(false);
+  const [serviceTab, setServiceTab] = useState<"top" | "vip" | "dealer">("top");
+  const [selectedTopCarId, setSelectedTopCarId] = useState<number | null>(null);
+  const [buyingService, setBuyingService] = useState(false);
 const fileInputRef = useRef<HTMLInputElement | null>(null);
   // Բեռնում ենք օգտատիրոջ բալանսը, free_tops_left-ը և TOP սակագները
   const fetchWalletAndPackages = async (uid: string) => {
@@ -382,11 +388,13 @@ const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     const { data: profileData } = await supabase
       .from("profiles")
-      .select("free_tops_left")
+      .select("free_tops_left, account_type, vip_or_dealer_until")
       .eq("id", uid)
       .maybeSingle();
 
     setFreeTopsLeft(profileData?.free_tops_left ?? 0);
+    setUserAccountType(profileData?.account_type || "regular");
+    setUserVipDealerUntil(profileData?.vip_or_dealer_until || null);
 
     const { data: pkgData } = await supabase
       .from("top_packages")
@@ -522,7 +530,68 @@ const fileInputRef = useRef<HTMLInputElement | null>(null);
       alert(`Շնորհավորում ենք։ Հայտարարությունը դարձավ 🔥 TOP ${pkg.days} օրով։`);
     }
   };
+const handleBuyAccountPlan = async (
+    planType: "vip" | "dealer",
+    days: number,
+    price: number
+  ) => {
+    if (!walletUser) {
+      alert("Խնդրում ենք նախ մուտք գործել համակարգ");
+      return;
+    }
+    if (walletBalance < price) {
+      setIsServicesModalOpen(false);
+      setTopupAmount(price);
+      setIsTopupModalOpen(true);
+      return;
+    }
 
+    setBuyingService(true);
+    const newBalance = walletBalance - price;
+    const baseTime =
+      userAccountType === planType &&
+      userVipDealerUntil &&
+      new Date(userVipDealerUntil).getTime() > Date.now()
+        ? new Date(userVipDealerUntil).getTime()
+        : Date.now();
+    const untilDate = new Date(baseTime + days * 24 * 60 * 60 * 1000).toISOString();
+    const maxAds = planType === "dealer" ? 4444 : 10;
+
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        balance: newBalance,
+        account_type: planType,
+        max_ads: maxAds,
+        vip_or_dealer_until: untilDate,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", walletUser.id);
+
+    setBuyingService(false);
+
+    if (error) {
+      alert("Սխալ՝ " + error.message);
+      return;
+    }
+
+    setWalletBalance(newBalance);
+    setUserAccountType(planType);
+    setUserVipDealerUntil(untilDate);
+    setUserProfiles((prev) => ({
+      ...prev,
+      [walletUser.id]: {
+        ...(prev[walletUser.id] || {}),
+        account_type: planType,
+      },
+    }));
+    setIsServicesModalOpen(false);
+    alert(
+      planType === "vip"
+        ? `👑 Շնորհավորում ենք․ Ձեր հաշիվը ստացավ VIP կարգավիճակ (${days} օրով)`
+        : `🏢 Շնորհավորում ենք․ Ձեր հաշիվը ստացավ Դիլեր կարգավիճակ (${days} օրով)`
+    );
+  };
   const [cars, setCars] = useState<Car[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -2785,7 +2854,19 @@ setSubmitting(true);
               <span>🌐</span>
               <span className="uppercase">{lang === "hy" ? "ՀԱՅ" : lang === "ru" ? "РУС" : "ENG"}</span>
             </button>
-
+<button
+                type="button"
+                onClick={() => {
+                  const firstOwnCar = cars.find((c) => walletUser && c.user_id === walletUser.id);
+                  if (firstOwnCar) setSelectedTopCarId(firstOwnCar.id);
+                  setIsServicesModalOpen(true);
+                }}
+                className="flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs sm:text-sm font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg shadow-sm transition cursor-pointer"
+                title="TOP, VIP և Դիլեր ծառայություններ"
+              >
+                <span>✨</span>
+                <span className="hidden md:inline">Ծառայություններ</span>
+              </button>
             {isAdmin && (
               <button
                 type="button"
@@ -3498,15 +3579,25 @@ setSubmitting(true);
                 const sellerName = getSellerDisplayName(car);
                 const isMoto = car.vehicle_type === "motorcycle";
                 const sellerType = car.user_id
-                  ? userProfiles[car.user_id]?.account_type
-                  : undefined;
-                const isTop = car.top_until
-                  ? new Date(car.top_until).getTime() > Date.now()
-                  : false;
+              ? userProfiles[car.user_id]?.account_type
+              : undefined;
+            const isTop = car.top_until
+              ? new Date(car.top_until).getTime() > Date.now()
+              : false;
+            const isVipSeller = sellerType === "vip";
+            const isDealerSeller = sellerType === "dealer";
 
-                return (
-                  <React.Fragment key={car.id}>
-<div className={isTop ? "rounded-xl overflow-hidden transition flex flex-col bg-gradient-to-b from-amber-50 via-orange-50/40 to-white border-2 border-amber-400 ring-2 ring-amber-400/30 shadow-md shadow-amber-500/15" : "bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"}>
+            const cardThemeClass = isTop
+              ? "rounded-xl overflow-hidden transition flex flex-col border-2 border-amber-400 bg-gradient-to-br from-amber-50 via-yellow-50/70 to-amber-100/40 shadow-md shadow-amber-200/50"
+              : isDealerSeller
+              ? "rounded-xl overflow-hidden transition flex flex-col border-2 border-sky-400 bg-gradient-to-br from-sky-50 via-blue-50/70 to-sky-100/40 shadow-md shadow-sky-200/50"
+              : isVipSeller
+              ? "rounded-xl overflow-hidden transition flex flex-col border-2 border-purple-400 bg-gradient-to-br from-purple-50 via-violet-50/70 to-purple-100/40 shadow-md shadow-purple-200/50"
+              : "rounded-xl overflow-hidden transition flex flex-col border border-slate-200 bg-white shadow-sm hover:shadow-md";
+
+            return (
+              <React.Fragment key={car.id}>
+                <div className={cardThemeClass}>
                       <div
                         className="relative h-48 bg-slate-200 cursor-pointer group select-none"
                         onClick={() => handleOpenCarDetails(car)}
@@ -6090,7 +6181,273 @@ setSubmitting(true);
       </div>
     </div>
   )}
+{isServicesModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4"
+          onClick={() => setIsServicesModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Վերնագիր */}
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+              <div>
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900">
+                  ✨ Ծառայություններ և սակագներ
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                  Վաճառեք ավելի արագ՝ ակտիվացնելով առաջխաղացման փաթեթները դրամապանակից
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsServicesModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 text-lg"
+              >
+                ✕
+              </button>
+            </div>
 
+            {/* Բալանս և ընթացիկ կարգավիճակ */}
+            <div className="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+              <div className="flex items-center gap-2">
+                <span className="text-slate-600">Ձեր կարգավիճակը՝</span>
+                {userAccountType === "dealer" ? (
+                  <span className="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold">
+                    🏢 Դիլեր
+                  </span>
+                ) : userAccountType === "vip" ? (
+                  <span className="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 font-bold">
+                    👑 VIP
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 font-semibold">
+                    Ստանդարտ
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-slate-600">Բալանս՝</span>
+                <strong className="text-emerald-600">
+                  {walletBalance.toLocaleString()} ֏
+                </strong>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsServicesModalOpen(false);
+                    setIsTopupModalOpen(true);
+                  }}
+                  className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-1 rounded-md font-medium"
+                >
+                  + Լիցքավորել
+                </button>
+              </div>
+            </div>
+
+            {/* 3 ներդիրներ (Tabs) */}
+            <div className="grid grid-cols-3 gap-2 mt-4">
+              <button
+                type="button"
+                onClick={() => setServiceTab("top")}
+                className={`p-2.5 sm:p-3 rounded-xl border-2 text-left transition cursor-pointer ${
+                  serviceTab === "top"
+                    ? "border-amber-400 bg-amber-50/80"
+                    : "border-slate-200 hover:border-amber-300"
+                }`}
+              >
+                <div className="text-sm sm:text-base font-bold text-slate-900">🔥 TOP</div>
+                <div className="text-[11px] sm:text-xs text-slate-500">1 հայտարարություն</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setServiceTab("vip")}
+                className={`p-2.5 sm:p-3 rounded-xl border-2 text-left transition cursor-pointer ${
+                  serviceTab === "vip"
+                    ? "border-purple-400 bg-purple-50/80"
+                    : "border-slate-200 hover:border-purple-300"
+                }`}
+              >
+                <div className="text-sm sm:text-base font-bold text-slate-900">👑 VIP</div>
+                <div className="text-[11px] sm:text-xs text-slate-500">Մինչև 10 մեքենա</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setServiceTab("dealer")}
+                className={`p-2.5 sm:p-3 rounded-xl border-2 text-left transition cursor-pointer ${
+                  serviceTab === "dealer"
+                    ? "border-sky-400 bg-sky-50/80"
+                    : "border-slate-200 hover:border-sky-300"
+                }`}
+              >
+                <div className="text-sm sm:text-base font-bold text-slate-900">🏢 Դիլեր</div>
+                <div className="text-[11px] sm:text-xs text-slate-500">Անսահմանափակ</div>
+              </button>
+            </div>
+
+            {/* 1. TOP բաժին */}
+            {serviceTab === "top" && (
+              <div className="mt-4 space-y-3">
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-950 space-y-1">
+                  <div className="font-bold">Ի՞նչ է տալիս 🔥 TOP հայտարարությունը․</div>
+                  <ul className="list-disc list-inside space-y-0.5 text-amber-900">
+                    <li>Հայտարարությունը միշտ ցուցադրվում է ցուցակի ամենավերևում</li>
+                    <li>Ստանում է ոսկեգույն ֆոն, շրջանակ և 🔥 TOP պիտակ</li>
+                    <li>Ապահովում է մինչև 5 անգամ ավելի շատ դիտումներ</li>
+                  </ul>
+                </div>
+
+                {!walletUser ? (
+                  <p className="text-sm text-center text-slate-500 py-3">
+                    TOP ակտիվացնելու համար խնդրում ենք մուտք գործել Ձեր հաշիվ։
+                  </p>
+                ) : (
+                  <>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Ընտրեք Ձեր հայտարարությունը․
+                      </label>
+                      <select
+                        value={selectedTopCarId ?? ""}
+                        onChange={(e) => setSelectedTopCarId(Number(e.target.value))}
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+                      >
+                        <option value="">-- Ընտրել մեքենան --</option>
+                        {cars
+                          .filter((c) => c.user_id === walletUser.id)
+                          .map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.make} {c.model} ({c.year}) — {c.price.toLocaleString()} $
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+
+                    <div className="space-y-2">
+                      {topPackages.map((pkg) => (
+                        <button
+                          key={pkg.id}
+                          type="button"
+                          disabled={buyingTop}
+                          onClick={() => {
+                            const chosen = cars.find((c) => c.id === selectedTopCarId);
+                            if (!chosen) {
+                              alert("Խնդրում ենք նախ ընտրել մեքենան ցուցակից");
+                              return;
+                            }
+                            setTopModalCar(chosen);
+                            setIsServicesModalOpen(false);
+                            setTimeout(() => handleBuyTopPackage(pkg), 50);
+                          }}
+                          className="w-full flex items-center justify-between p-3 rounded-xl border border-amber-200 hover:border-amber-400 hover:bg-amber-50/60 transition text-left"
+                        >
+                          <div>
+                            <div className="font-bold text-slate-900 text-sm">
+                              {pkg.days} օր TOP-ում
+                            </div>
+                            <div className="text-xs text-slate-500">
+                              Ցուցակի ամենավերևում + 🔥 պիտակ
+                            </div>
+                          </div>
+                          <span className="font-bold text-amber-700 bg-amber-100 px-3 py-1 rounded-lg text-sm">
+                            {pkg.price.toLocaleString()} ֏
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* 2. VIP բաժին */}
+            {serviceTab === "vip" && (
+              <div className="mt-4 space-y-3">
+                <div className="p-3.5 rounded-xl bg-purple-50 border border-purple-200 text-xs sm:text-sm text-purple-950 space-y-1">
+                  <div className="font-bold">Ի՞նչ է տալիս 👑 VIP կարգավիճակը․</div>
+                  <ul className="list-disc list-inside space-y-0.5 text-purple-900">
+                    <li>Մինչև <strong>10 ակտիվ հայտարարություն</strong> միաժամանակ (3-ի փոխարեն)</li>
+                    <li>Ձեր բոլոր քարտերը ստանում են <strong>մանուշակագույն ֆոն և շրջանակ</strong></li>
+                    <li>👑 VIP նշան Ձեր անվան և հայտարարությունների կողքին</li>
+                  </ul>
+                </div>
+
+                <div className="space-y-2">
+                  {[
+                    { days: 7, price: 2500 },
+                    { days: 15, price: 4500 },
+                    { days: 30, price: 7500 },
+                  ].map((plan) => (
+                    <button
+                      key={plan.days}
+                      type="button"
+                      disabled={buyingService}
+                      onClick={() => handleBuyAccountPlan("vip", plan.days, plan.price)}
+                      className="w-full flex items-center justify-between p-3 rounded-xl border border-purple-200 hover:border-purple-400 hover:bg-purple-50/60 transition text-left"
+                    >
+                      <div>
+                        <div className="font-bold text-slate-900 text-sm">
+                          👑 VIP փաթեթ — {plan.days} օր
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          Մինչև 10 հայտարարություն + մանուշակագույն դիզայն
+                        </div>
+                      </div>
+                      <span className="font-bold text-purple-700 bg-purple-100 px-3 py-1 rounded-lg text-sm">
+                        {plan.price.toLocaleString()} ֏
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 3. Դիլեր բաժին */}
+            {serviceTab === "dealer" && (
+              <div className="mt-4 space-y-3">
+                <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs sm:text-sm text-sky-950 space-y-1">
+                  <div className="font-bold">Ի՞նչ է տալիս 🏢 Դիլեր փաթեթը․</div>
+                  <ul className="list-disc list-inside space-y-0.5 text-sky-900">
+                    <li><strong>Անսահմանափակ</strong> քանակությամբ հայտարարություններ</li>
+                    <li>Ձեր բոլոր քարտերը ստանում են <strong>կապույտ ֆոն և շրջանակ</strong></li>
+                    <li>Պաշտոնական <strong>Դիլեր ✓</strong> նշան և առանձին վաճառողի էջ</li>
+                  </ul>
+                </div>
+
+                <div className="space-y-2">
+                  {[
+                    { days: 30, price: 15000 },
+                    { days: 90, price: 39000 },
+                    { days: 365, price: 120000 },
+                  ].map((plan) => (
+                    <button
+                      key={plan.days}
+                      type="button"
+                      disabled={buyingService}
+                      onClick={() => handleBuyAccountPlan("dealer", plan.days, plan.price)}
+                      className="w-full flex items-center justify-between p-3 rounded-xl border border-sky-200 hover:border-sky-400 hover:bg-sky-50/60 transition text-left"
+                    >
+                      <div>
+                        <div className="font-bold text-slate-900 text-sm">
+                          🏢 Դիլեր փաթեթ — {plan.days} օր
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          Անսահմանափակ հայտարարություններ + կապույտ դիզայն
+                        </div>
+                      </div>
+                      <span className="font-bold text-sky-700 bg-sky-100 px-3 py-1 rounded-lg text-sm">
+                        {plan.price.toLocaleString()} ֏
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       {/* === TELCELL / EVOCABANK ԲԱԼԱՆՍԻ ԼԻՑՔԱՎՈՐՄԱՆ ՊԱՏՈՒՀԱՆ === */}
       {isTopupModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
