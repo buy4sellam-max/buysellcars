@@ -2513,116 +2513,79 @@ setSubmitting(true);
       const { displayPhone, telHref, externalUrl } = extractAdContact(ad);
       const adImgs = getAdImages(ad);
       const activeImg = adImgs[adTick % Math.max(1, adImgs.length)] || ad.image_url;
-      const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : activeImg;
 
       return (
-        <div className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-r from-slate-950 via-zinc-900 to-slate-900 text-white shadow-md hover:shadow-lg transition">
-          <span className="absolute top-3 right-3 bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold px-2.5 py-0.5 rounded-md z-10">
-            {t.adBadge}
-          </span>
-<div className="grid grid-cols-1 sm:grid-cols-[220px_1fr_220px] md:grid-cols-[280px_1fr_280px] sm:h-[220px]">
-  {/* Ձախ կողմի նկար */}
-  <div className="bg-black/50 relative overflow-hidden h-28 sm:h-full">
-    {activeImg && (
-      externalUrl ? (
-        <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full group">
-          <img
-            src={activeImg}
-            alt={ad.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
-        </a>
-      ) : (
-        <img
-          src={activeImg}
-          alt={ad.title}
-          className="w-full h-full object-cover"
-        />
-      )
-    )}
-  </div>
+        <div className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-slate-900 text-white shadow-sm">
+          <div className="flex items-center justify-between gap-3 px-2.5 py-2 sm:px-3.5 sm:py-2">
+            {/* Ձախ կողմի փոքր նկար */}
+            {activeImg && (
+              <div className="w-16 h-12 sm:w-24 sm:h-14 rounded-lg overflow-hidden bg-black/40 shrink-0">
+                {externalUrl ? (
+                  <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
+                    <img src={activeImg} alt={ad.title} className="w-full h-full object-cover" />
+                  </a>
+                ) : (
+                  <img src={activeImg} alt={ad.title} className="w-full h-full object-cover" />
+                )}
+              </div>
+            )}
 
-  {/* Մեջտեղի ֆիքսված տեքստ և կոճակներ */}
-  <div className="p-3 sm:p-6 flex flex-col justify-center items-center text-center">
-    <div className="inline-flex items-center gap-1.5 text-amber-400 text-[11px] font-bold uppercase tracking-wider mb-1">
-      <span>★</span>
-      <span>BuySellCars Գործընկեր</span>
-    </div>
+            {/* Մեջտեղի կոմպակտ տեքստ */}
+            <div className="flex-1 min-w-0 text-left">
+              <div className="flex items-center gap-1.5 mb-0.5">
+                <span className="bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[9px] font-bold px-1.5 py-0.2 rounded">
+                  {t.adBadge}
+                </span>
+                <span className="text-[10px] text-amber-400/90 font-semibold truncate">
+                  ★ BuySellCars Գործընկեր
+                </span>
+              </div>
+              <h3 className="text-xs sm:text-sm font-extrabold text-amber-400 truncate">
+                {ad.title}
+              </h3>
+              {ad.subtitle && (
+                <p className="text-[11px] text-slate-300 truncate">
+                  {ad.subtitle}
+                </p>
+              )}
+            </div>
 
-    <h3 className="text-base sm:text-2xl font-black text-amber-400 leading-tight">
-      {ad.title}
-    </h3>
-
-    {ad.subtitle && (
-      <p className="text-slate-300 text-xs sm:text-sm mt-2 leading-relaxed max-w-md">
-        {ad.subtitle}
-      </p>
-    )}
-
-    <div className="flex flex-wrap items-center justify-center gap-2.5 mt-4">
-      {displayPhone && (
-        <a
-          href={telHref}
-          className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors inline-flex items-center gap-1.5"
-        >
-          <span>📞</span>
-          <span>{displayPhone}</span>
-        </a>
-      )}
-      {externalUrl && (
-        <a
-          href={externalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl transition-colors inline-flex items-center gap-1.5"
-        >
-          <span>Դիտել</span>
-          <span>↗</span>
-        </a>
-      )}
-    </div>
-  </div>
-
-  {/* Աջ կողմի նկար */}
-  <div className="hidden sm:block bg-black/50 relative overflow-hidden sm:h-full">
-    {rightImg && (
-      externalUrl ? (
-        <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full group">
-          <img
-            src={rightImg}
-            alt={ad.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
-        </a>
-      ) : (
-        <img
-          src={rightImg}
-          alt={ad.title}
-          className="w-full h-full object-cover"
-        />
-      )
-    )}
-  </div>
-</div>
-</div>
-  );
-}
-    return (
-     <div className="rounded-xl sm:rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/80 p-3 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-base sm:text-lg shrink-0">
-            📢
-          </div>
-          <div>
-            <p className="text-xs sm:text-sm font-bold text-slate-800">
-              {t.adPlaceholderTitle}
-            </p>
-            <p className="text-[11px] sm:text-xs text-slate-500">
-              {t.adPlaceholderSub}
-            </p>
+            {/* Աջ կողմի կոմպակտ կոճակներ */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {displayPhone && (
+                <a
+                  href={telHref}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg whitespace-nowrap"
+                >
+                  📞 <span className="hidden sm:inline">{displayPhone}</span>
+                </a>
+              )}
+              {externalUrl && (
+                <a
+                  href={externalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] px-2.5 py-1.5 rounded-lg whitespace-nowrap"
+                >
+                  Դիտել ↗
+                </a>
+              )}
+            </div>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+      );
+    }
+
+    return (
+      <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-sm">📢</span>
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-slate-800 truncate">{t.adPlaceholderTitle}</p>
+            <p className="text-[10px] text-slate-500 truncate">{t.adPlaceholderSub}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
           {isAdmin && (
             <button
               type="button"
@@ -2630,25 +2593,16 @@ setSubmitting(true);
                 setAdPlacement(placement);
                 setIsAdsModalOpen(true);
               }}
-              className="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer"
+              className="bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg"
             >
               +
             </button>
           )}
           <a
             href={`tel:${ADMIN_PHONE}`}
-            className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl transition whitespace-nowrap"
+            className="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg"
           >
             📞 {ADMIN_PHONE_DISPLAY}
-          </a>
-          <a
-            href={`mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(
-              "Ad on BuySellCars"
-            )}`}
-            className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg transition whitespace-nowrap"
-          >
-            ✉️ <span className="sm:hidden">Email</span>
-            <span className="hidden sm:inline">{ADMIN_EMAIL}</span>
           </a>
         </div>
       </div>
@@ -3129,6 +3083,36 @@ setSubmitting(true);
                       ✕
                     </button>
                   )}
+                  <button
+                    type="button"
+                    disabled={!searchQuery.trim()}
+                    onClick={async () => {
+                      if (!searchQuery.trim()) return;
+                      try {
+                        const res = await fetch("/api/gemini", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            action: "parse_search",
+                            query: searchQuery,
+                          }),
+                        });
+                        const data = await res.json();
+                        if (data.make) handleMakeChange(data.make);
+                        if (data.priceTo) setPriceTo(String(data.priceTo));
+                        if (data.priceFrom) setPriceFrom(String(data.priceFrom));
+                        if (data.onlyElectric) setOnlyElectric(true);
+                        if (data.customs) setSelectedCustoms(data.customs);
+                        if (data.cleanQuery !== undefined) setSearchQuery(data.cleanQuery);
+                      } catch {
+                        // սովորական որոնումը արդեն աշխատում է
+                      }
+                    }}
+                    title="Խելացի որոնում Gemini AI-ով"
+                    className="absolute right-8 top-1/2 -translate-y-1/2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-40 text-white text-[11px] font-bold px-2 py-1 rounded-lg flex items-center gap-1 cursor-pointer"
+                  >
+                    ✨ AI
+                  </button>
                 </div>
 
                 {/* Արագ ֆիլտրեր (Մակնիշ, Մոդել, Գին, Մաքսազերծում) */}
@@ -3406,7 +3390,60 @@ setSubmitting(true);
               </div>
             </div>
           ) : (
-           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4">
+              <>
+                {/* Առանձին դաշտ միայն TOP հայտարարությունների համար */}
+                {(() => {
+                  const topCarsList = filteredCars.filter(
+                    (c) => c.top_until && new Date(c.top_until).getTime() > Date.now()
+                  );
+                  if (topCarsList.length === 0) return null;
+                  return (
+                    <div className="mb-5 bg-amber-50/80 border border-amber-200 rounded-2xl p-2.5 sm:p-3.5">
+                      <div className="flex items-center justify-between mb-2.5">
+                        <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-900">
+                          🔥 TOP հայտարարություններ
+                          <span className="bg-amber-500 text-white text-[10px] px-1.5 py-0.5 rounded-full">
+                            {topCarsList.length}
+                          </span>
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5">
+                        {topCarsList.map((car) => {
+                          const imgs = getCarImages(car);
+                          return (
+                            <div
+                              key={`top-${car.id}`}
+                              onClick={() => handleOpenCarDetails(car)}
+                              className="group bg-white rounded-xl border border-amber-300/80 overflow-hidden shadow-xs hover:shadow-md transition cursor-pointer"
+                            >
+                              <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+                                <img
+                                  src={imgs[0] || "/placeholder-car.jpg"}
+                                  alt={`${car.make} ${car.model}`}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                />
+                                <span className="absolute top-1.5 left-1.5 bg-amber-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded">
+                                  TOP
+                                </span>
+                              </div>
+                              <div className="p-2">
+                                <p className="text-slate-900 font-extrabold text-xs sm:text-sm">
+                                  ${car.price.toLocaleString()}
+                                </p>
+                                <p className="text-[11px] sm:text-xs font-medium text-slate-800 truncate">
+                                  {car.make} {car.model}, {car.year} թ.
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Հիմնական բոլոր հայտարարությունների ցուցակ */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5">
               {filteredCars.map((car, index) => {
                 const isOwner = user && car.user_id === user.id;
                 const isFav = Boolean(user) && favoriteIds.includes(car.id);
@@ -3590,9 +3627,10 @@ setSubmitting(true);
                   </React.Fragment>
                 );
               })}
-            </div>
+              </div>
+            </>
           )}
-        </main>
+          </main>
 
         <aside className="hidden xl:flex flex-col gap-4 w-48 2xl:w-52 shrink-0 sticky top-20">
   {renderSideAdSlot(activeRightAd1, "right_1")}
