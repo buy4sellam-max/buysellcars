@@ -4040,40 +4040,111 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
 
   {/* Աջ սյունակ՝ վերևում մեծ ԱՄՆ պատվերի/հաշվիչի վահանակ, տակը՝ աջ գովազդներ */}
   <aside className="w-full xl:w-64 2xl:w-72 shrink-0 flex flex-col gap-4 xl:sticky xl:top-20">
-    <a
-     href={getUsaOrderWhatsAppUrl()}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 p-4 text-white shadow-lg shadow-blue-600/20 hover:shadow-xl hover:shadow-blue-600/30 transition-all border border-blue-400/30 flex flex-col justify-between"
-    >
-      <div className="relative z-10">
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-sm text-[11px] font-bold tracking-wide mb-2">
-          <span>🇺🇸</span>
-          <span>COPART • IAAI</span>
-        </div>
-        <h3 className="text-base sm:text-lg font-extrabold leading-snug">
-          Պատվիրել ԱՄՆ-ից
-        </h3>
-        <p className="text-xs text-blue-100 mt-1 leading-relaxed">
-          Աճուրդի մեքենաներ և մաքսազերծման ու տեղափոխման ծախսերի հաշվիչ
-        </p>
-      </div>
-
-      <div className="relative my-3 rounded-xl overflow-hidden border border-white/20 h-28 bg-blue-950/40">
-        <img
-          src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=600&q=80"
-          alt="USA Auction Cars"
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-blue-950/70 via-transparent to-transparent" />
-      </div>
-
-      <div className="relative z-10 flex items-center justify-between gap-2 pt-1">
-        <span className="w-full text-center py-2 px-3 rounded-xl bg-white text-blue-700 font-extrabold text-xs sm:text-sm shadow-sm group-hover:bg-blue-50 transition-colors">
-          Հաշվել և պատվիրել →
+   {/* ԱՄՆ աճուրդի 8-սլայդանոց կարուսել */}
+    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 p-3.5 text-white shadow-lg shadow-blue-600/20 border border-blue-400/30">
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold tracking-wide">
+          🇺🇸 ԱՃՈՒՐԴԻՑ ՈՒՂԻՂ
+        </span>
+        <span className="px-2 py-0.5 rounded-md bg-white/15 text-[10px] font-bold">
+          BuySellCars
         </span>
       </div>
-    </a>
+
+      <h3 className="text-sm 2xl:text-base font-extrabold leading-snug">
+        Պատվիրեք մեքենա ԱՄՆ-ից
+      </h3>
+      <p className="text-[11px] text-amber-300 font-bold mb-2">
+        BuySellCars-ի օգնությամբ
+      </p>
+
+      <ul className="space-y-1 text-[11px] text-blue-50 mb-2.5">
+        <li className="flex items-center gap-1.5">
+          <span className="text-amber-300 font-bold">✓</span>
+          <span>Copart և IAAI աճուրդներ</span>
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="text-amber-300 font-bold">✓</span>
+          <span>Ապահով առաքում մինչև Երևան</span>
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="text-amber-300 font-bold">✓</span>
+          <span>Մաքսազերծման աջակցություն</span>
+        </li>
+      </ul>
+
+      {/* Սլայդերի նկարների հատված (8 նկար) */}
+      <div className="relative rounded-xl overflow-hidden border border-white/20 h-40 bg-slate-900 mb-2.5 group">
+        <img
+          src={usaPromoSlides[usaSlideIndex]?.image}
+          alt={usaPromoSlides[usaSlideIndex]?.label}
+          className="w-full h-full object-cover transition-all duration-500"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+
+        {/* Ձախ սլաք */}
+        <button
+          type="button"
+          onClick={() =>
+            setUsaSlideIndex((prev) => (prev - 1 + usaPromoSlides.length) % usaPromoSlides.length)
+          }
+          className="absolute left-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center text-xs font-bold transition cursor-pointer"
+          aria-label="Previous slide"
+        >
+          ‹
+        </button>
+
+        {/* Աջ սլաք */}
+        <button
+          type="button"
+          onClick={() =>
+            setUsaSlideIndex((prev) => (prev + 1) % usaPromoSlides.length)
+          }
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center text-xs font-bold transition cursor-pointer"
+          aria-label="Next slide"
+        >
+          ›
+        </button>
+
+        {/* Ներքևի տեքստը և 8 կետիկները */}
+        <div className="absolute bottom-1.5 left-2 right-2 flex items-end justify-between gap-1.5">
+          <span className="text-[10px] font-bold text-white leading-tight line-clamp-2">
+            {usaPromoSlides[usaSlideIndex]?.label}
+          </span>
+          <div className="flex items-center gap-1 shrink-0 pb-0.5">
+            {usaPromoSlides.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setUsaSlideIndex(idx)}
+                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                  idx === usaSlideIndex ? "w-3 bg-amber-400" : "w-1.5 bg-white/50"
+                }`}
+                aria-label={`Slide ${idx + 1}`}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* WhatsApp և Պատվիրել հիմա կոճակներ */}
+      <div className="grid grid-cols-2 gap-1.5">
+        <a
+          href={getUsaOrderWhatsAppUrl()}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-[11px] shadow-sm transition"
+        >
+          <span>WhatsApp</span>
+        </a>
+        <a
+          href="tel:+37400000000"
+          className="flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-white hover:bg-blue-50 text-slate-900 font-bold text-[11px] shadow-sm transition"
+        >
+          <span>📞 Պատվիրել</span>
+        </a>
+      </div>
+    </div>
   {renderSideAdSlot(activeRightAd1, "right_1")}
   {renderSideAdSlot(activeRightAd2, "right_2")}
 </aside>
