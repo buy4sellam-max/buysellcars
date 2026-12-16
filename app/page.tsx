@@ -2980,10 +2980,10 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
               <div className="w-16 h-12 sm:w-24 sm:h-14 md:w-44 md:h-28 rounded-lg overflow-hidden bg-black/40 shrink-0">
                 {externalUrl ? (
                   <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
-                    <img src={activeImg} alt={ad.title} className="w-full h-full object-cover" />
+                   <img src={activeImg} alt={ad.title} className="w-full h-full object-contain" />
                   </a>
                 ) : (
-                  <img src={activeImg} alt={ad.title} className="w-full h-full object-cover" />
+                  <img src={activeImg} alt={ad.title} className="w-full h-full object-contain" />
                 )}
               </div>
             )}
