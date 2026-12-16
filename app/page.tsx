@@ -2555,7 +2555,7 @@ const handleOpenAddModal = () => {
   };
 
   const resetFilters = () => {
-    setSearchQuery(""); setAiMatchedIds(null);
+    setSearchQuery(""); setAiMatchedIds(null);setAiSuggestion("");
     setSelectedMake("ALL_MAKES");
     setSelectedModel("ALL_MODELS");
     setYearFrom("");
@@ -3166,10 +3166,11 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
       <header className="bg-white border-b border-slate-200 sticky top-0 z-50 w-full">
         <div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
           <button
-            onClick={() => {
-              setSelectedSeller(null);
-              setViewMode("all");
-            }}
+ onClick={() => {
+  setSelectedSeller(null);
+  setViewMode("all");
+  resetFilters();
+}}
             className="flex items-center gap-2 shrink-0 cursor-pointer"
           >
             <div className="w-8 h-8 sm:w-9 sm:h-9 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-base sm:text-lg">
