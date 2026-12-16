@@ -14,6 +14,7 @@ export async function POST(req: Request) {
     const { action, data } = body;
 
     let prompt = '';
+    const parts: Array<Record<string, unknown>> = [];
 
     if (action === 'generate_description') {
       prompt = `Դու պրոֆեսիոնալ ավտոփորձագետ և քոփիրայթեր ես BuySellCars.am հայտարարությունների կայքի համար։
@@ -30,15 +31,43 @@ export async function POST(req: Request) {
 - Վիճակ / Լրացուցիչ՝ ${data.notes || ''}
 
 Վերադարձրու միայն պատրաստի նկարագրության տեքստը՝ առանց ավելորդ նախաբանի։`;
+      parts.push({ text: prompt });
     } else if (action === 'moderate') {
-      prompt = `Ստուգիր BuySellCars.am կայքում ավտոմեքենայի վաճառքի հայտարարության տեքստը սպամի, խարդախության, անպարկեշտ բառապաշարի, վիրավորանքների, արգելված ապրանքների կամ անիմաստ սիմվոլների առկայության համար։
+      prompt = `Դու BuySellCars.am ավտոհայտարարությունների հարթակի խիստ AI մոդերատորն ես։
+Ստուգիր հայտարարության Ե՛Վ տեքստը, Ե՛Վ կցված նկարը (եթե նկար կցված է)։
+
+Մերժիր հայտարարությունը ("approved": false), եթե՝
+1. Նկարում պատկերված ՉԷ ավտոմեքենա, մոտոցիկլետ, բեռնատար, ավտոբուս կամ դրանց սրահը/պահեստամասը (օրինակ՝ եթե նկարում մոմ է, կահույք, սնունդ, կենդանի, սելֆի, գովազդային բաններ կամ պատահական առարկա՝ անմիջապես մերժիր)։
+2. Նկարում կան կողմնակի կայքերի մեծ ջրանիշներ (watermarks), հեռախոսահամարներ կամ անպարկեշտ բովանդակություն։
+3. Տեքստում կա սպամ, խարդախություն, անպարկեշտ բառապաշար, վիրավորանք, արգելված ապրանք կամ անիմաստ սիմվոլներ։
 
 Ստուգվող տեքստը՝
 Վերնագիր՝ ${data.title || ''}
 Նկարագրություն՝ ${data.description || ''}
 
 Պատասխանիր ԽԻՍՏ JSON ֆորմատով՝ առանց markdown-ի՝
-{"approved": true կամ false, "reason": "կարճ պատճառը հայերենով, եթե approved: false է, հակառակ դեպքում դատարկ տող"}`;
+{"approved": true կամ false, "reason": "կարճ և հստակ պատճառը հայերենով, եթե approved: false է, հակառակ դեպքում դատարկ տող"}`;
+
+      parts.push({ text: prompt });
+
+      if (data.imageUrl && typeof data.imageUrl === 'string') {
+        try {
+          const imgRes = await fetch(data.imageUrl);
+          if (imgRes.ok) {
+            const arrayBuffer = await imgRes.arrayBuffer();
+            const base64Data = Buffer.from(arrayBuffer).toString('base64');
+            const mimeType = imgRes.headers.get('content-type') || 'image/jpeg';
+            parts.push({
+              inline_data: {
+                mime_type: mimeType,
+                data: base64Data,
+              },
+            });
+          }
+        } catch {
+          // Եթե նկարը հնարավոր չեղավ բեռնել, ստուգում ենք առնվազն տեքստը
+        }
+      }
     } else {
       return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
     }
@@ -49,7 +78,7 @@ export async function POST(req: Request) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
+          contents: [{ parts }],
         }),
       }
     );
@@ -71,7 +100,10 @@ export async function POST(req: Request) {
         const parsed = JSON.parse(cleaned);
         return NextResponse.json(parsed);
       } catch {
-        return NextResponse.json({ approved: true, reason: '' });
+        return NextResponse.json({
+          approved: false,
+          reason: 'Չհաջողվեց ստուգել հայտարարությունը, փորձեք կրկին',
+        });
       }
     }
 
@@ -84,3 +116,4 @@ export async function POST(req: Request) {
     );
   }
 }
+    

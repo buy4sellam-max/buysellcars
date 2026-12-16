@@ -24,6 +24,7 @@ interface Car {
   exchange?: boolean;
   transmission: string;
   currency?: "$" | "֏";
+  features?: string[];
   gas_equipment?: string;
   drivetrain?: string;
   location: string;
@@ -99,10 +100,13 @@ const ADMIN_PHONE = "+37433412444";
 const ADMIN_PHONE_DISPLAY = "+37433412444";
 
 const ENGINE_VOLUMES = [
-  "0.8", "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9",
-  "2.0", "2.2", "2.3", "2.4", "2.5", "2.7", "2.8", "3.0", "3.2", "3.3", "3.5",
-  "3.6", "3.7", "3.8", "4.0", "4.2", "4.4", "4.5", "4.6", "4.7", "4.8", "5.0",
-  "5.2", "5.4", "5.5", "5.7", "6.0", "6.2", "6.3", "6.5", "Էլեկտրական"
+  "0.1", "0.2", "0.25", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9",
+  "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9",
+  "2.0", "2.1", "2.2", "2.3", "2.4", "2.5", "2.6", "2.7", "2.8", "2.9",
+  "3.0", "3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8", "3.9",
+  "4.0", "4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8", "4.9",
+  "5.0", "5.2", "5.3", "5.4", "5.5", "5.6", "5.7", "5.8", "6.0", "6.2",
+  "6.3", "6.4", "6.5", "6.6", "6.7", "6.8", "7.0+", "Էլեկտրական"
 ];
 
 const EXTERIOR_COLORS = [
@@ -153,69 +157,432 @@ const HEADLIGHT_TYPES = ["LED", "Քսենոն", "Հալոգեն", "Լազերա�
 
 const WHEEL_SIZES = ["R14", "R15", "R16", "R17", "R18", "R19", "R20", "R21", "R22"];
 
+const CAR_FEATURES = [
+  "Լյուկ",
+  "Պանորամային տանիք",
+  "Կաշվեպատ սրահ",
+  "Նստատեղերի տաքացում",
+  "Նստատեղերի հովացում",
+  "Հետևի տեսախցիկ",
+  "360° տեսախցիկ",
+  "Պարկտրոնիկ",
+  "Կրուիզ կոնտրոլ",
+  "Անբանալի մուտք (Start/Stop)",
+];
+
 const CAR_MODELS_BY_MAKE: Record<string, string[]> = {
-  Toyota: ["Camry", "Corolla", "RAV4", "Prius", "Land Cruiser", "Prado", "Highlander", "C-HR", "Avalon", "Yaris", "Sienna", "Tacoma", "Tundra", "4Runner", "Venza", "Sequoia", "bZ4X"],
-  Nissan: ["Altima", "Kicks", "Rogue", "Sentra", "Pathfinder", "Juke", "Versa", "Maxima", "Murano", "X-Trail", "Tiida", "Teana", "Qashqai", "Note", "Patrol", "Leaf", "Armada", "Frontier"],
-  BMW: ["1 Series", "2 Series", "3 Series", "4 Series", "5 Series", "6 Series", "7 Series", "8 Series", "X1", "X2", "X3", "X4", "X5", "X6", "X7", "XM", "i3", "i4", "i5", "i7", "iX", "M2", "M3", "M4", "M5", "Z4"],
-  "Mercedes-Benz": ["A-Class", "B-Class", "C-Class", "E-Class", "S-Class", "CLA", "CLS", "GLA", "GLB", "GLC", "GLE", "GLS", "G-Class", "EQA", "EQB", "EQC", "EQE", "EQS", "Sprinter", "Vito", "V-Class"],
-  Hyundai: ["Elantra", "Sonata", "Tucson", "Santa Fe", "Accent", "Kona", "Palisade", "Veloster", "Ioniq", "Ioniq 5", "Ioniq 6", "Creta", "Solaris", "Venue", "Azera"],
-  Kia: ["Rio", "Optima", "K5", "K3", "K7", "K8", "Sportage", "Sorento", "Forte", "Soul", "Seltos", "Cerato", "Ceed", "Carnival", "Stinger", "Telluride", "Niro", "EV6", "EV9"],
-  Honda: ["Civic", "Accord", "CR-V", "HR-V", "Pilot", "Fit", "Odyssey", "Insight", "Ridgeline", "Passport", "Crosstour", "e:NS1"],
-  Ford: ["Focus", "Fusion", "Mustang", "Mustang Mach-E", "Escape", "Explorer", "Edge", "F-150", "Ranger", "Bronco", "Fiesta", "Mondeo", "Transit", "Taurus", "Expedition"],
-  Chevrolet: ["Cruze", "Malibu", "Equinox", "Camaro", "Tahoe", "Trax", "Impala", "Spark", "Aveo", "Suburban", "Volt", "Bolt EV", "Traverse", "Blazer", "Silverado"],
-  Lexus: ["ES", "IS", "GS", "LS", "RX", "NX", "UX", "GX", "LX", "CT", "RC", "LC", "RZ"],
-  Audi: ["A3", "A4", "A5", "A6", "A7", "A8", "Q3", "Q4 e-tron", "Q5", "Q7", "Q8", "TT", "R8", "e-tron", "e-tron GT"],
-  Volkswagen: ["Jetta", "Passat", "Golf", "Tiguan", "Touareg", "Polo", "Arteon", "Atlas", "Taos", "Caddy", "ID.3", "ID.4", "ID.6"],
-  Mazda: ["Mazda 2", "Mazda 3", "Mazda 6", "CX-3", "CX-30", "CX-5", "CX-50", "CX-7", "CX-9", "CX-90", "MX-5"],
-  Subaru: ["Impreza", "Legacy", "Forester", "Outback", "Crosstrek", "XV", "WRX", "Ascent", "BRZ"],
-  Mitsubishi: ["Lancer", "Outlander", "ASX", "Pajero", "Pajero Sport", "Eclipse Cross", "Galant", "Montero", "L200"],
-  Infiniti: ["Q30", "Q50", "Q60", "Q70", "QX30", "QX50", "QX55", "QX60", "QX70", "QX80", "FX35", "FX37"],
-  Porsche: ["Cayenne", "Macan", "Panamera", "911", "Taycan", "718 Boxster", "718 Cayman"],
-  "Land Rover": ["Range Rover", "Range Rover Sport", "Range Rover Evoque", "Range Rover Velar", "Discovery", "Discovery Sport", "Defender"],
-  Jeep: ["Grand Cherokee", "Cherokee", "Wrangler", "Compass", "Renegade", "Gladiator", "Patriot"],
-  Tesla: ["Model 3", "Model Y", "Model S", "Model X", "Cybertruck"],
-  BYD: ["Song Plus", "Song Pro", "Han", "Tang", "Seal", "Dolphin", "Yuan Plus", "Atto 3", "Qin Plus", "Chazor", "Seagull", "Leopard 5"],
-  Zeekr: ["001", "007", "009", "X", "7X"],
-  "Li Auto": ["L6", "L7", "L8", "L9", "Mega"],
-  Geely: ["Coolray", "Monjaro", "Tugella", "Atlas", "Emgrand", "Geometry C", "Okavango", "Preface"],
-  Changan: ["UNI-K", "UNI-T", "UNI-V", "CS35 Plus", "CS55 Plus", "CS75 Plus", "Deepal S7", "Deepal SL03"],
-  Hongqi: ["E-HS9", "H5", "H9", "HS5", "E-QM5"],
-  Voyah: ["Free", "Dream", "Passion"],
-  Xiaomi: ["SU7"],
-  Dodge: ["Charger", "Challenger", "Durango", "Journey", "Ram 1500", "Dart", "Hornet"],
-  Chrysler: ["300", "200", "Pacifica", "Town & Country"],
-  Cadillac: ["Escalade", "XT4", "XT5", "XT6", "CT4", "CT5", "ATS", "CTS", "Lyriq"],
-  GMC: ["Yukon", "Terrain", "Acadia", "Sierra 1500", "Hummer EV"],
-  Acura: ["MDX", "RDX", "TLX", "ILX", "Integra"],
-  Genesis: ["G70", "G80", "G90", "GV60", "GV70", "GV80"],
-  Volvo: ["S60", "S90", "XC40", "XC60", "XC90", "V60", "V90", "C40"],
-  Skoda: ["Octavia", "Superb", "Kodiaq", "Karoq", "Rapid", "Fabia", "Enyaq"],
-  Renault: ["Duster", "Logan", "Sandero", "Megane", "Arkana", "Kaptur", "Koleos", "Clio", "Zoe"],
-  Peugeot: ["208", "308", "408", "508", "2008", "3008", "5008", "Partner"],
-  Opel: ["Astra", "Vectra", "Zafira", "Corsa", "Insignia", "Mokka", "Grandland"],
-  Suzuki: ["Vitara", "Grand Vitara", "SX4", "Jimny", "Swift", "Baleno"],
-  Mini: ["Cooper", "Countryman", "Clubman"],
-  Jaguar: ["F-Pace", "E-Pace", "XE", "XF", "XJ", "I-Pace"],
-  Lincoln: ["Navigator", "Aviator", "Corsair", "Nautilus", "MKZ"],
-  Lada: ["Niva", "Niva Travel", "Vesta", "Granta", "Priora", "Largus", "2107"],
-  GAZ: ["Gazelle", "Volga", "Sobol"],
-  UAZ: ["Patriot", "Hunter", "Bukhanka"],
+  Toyota: [
+    "Camry", "Corolla", "RAV4", "Prius", "Prius C", "Prius V", "Land Cruiser",
+    "Land Cruiser Prado", "Highlander", "C-HR", "Avalon", "Yaris", "Sienna",
+    "Tacoma", "Tundra", "4Runner", "Venza", "Sequoia", "bZ4X", "Supra",
+    "GR86", "GT86", "Celica", "Matrix", "FJ Cruiser", "Alphard", "Vellfire",
+    "Hilux", "Fortuner", "Crown", "Mark II", "Chaser", "Estima", "Noah",
+    "Voxy", "Auris", "Avensis", "Corolla Cross", "Grand Highlander", "Mirai"
+  ],
+  Nissan: [
+    "Altima", "Sentra", "Versa", "Maxima", "Rogue", "Rogue Sport", "Kicks",
+    "Murano", "Pathfinder", "Armada", "Juke", "Qashqai", "X-Trail", "Tiida",
+    "Teana", "Note", "Patrol", "Leaf", "Ariya", "Frontier", "Titan",
+    "Skyline", "GT-R", "350Z", "370Z", "Z", "Almera", "Primera", "Micra",
+    "Terrano", "Navara", "Elgrand", "Serena", "Cube", "Quest", "NV200"
+  ],
+  BMW: [
+    "1 Series", "2 Series", "3 Series", "4 Series", "5 Series", "6 Series",
+    "7 Series", "8 Series", "X1", "X2", "X3", "X4", "X5", "X6", "X7", "XM",
+    "i3", "i4", "i5", "i7", "i8", "iX", "iX1", "iX3", "M2", "M3", "M4",
+    "M5", "M6", "M8", "Z3", "Z4"
+  ],
+  "Mercedes-Benz": [
+    "A-Class", "B-Class", "C-Class", "E-Class", "S-Class", "CLA", "CLS",
+    "CLK", "CL-Class", "GLA", "GLB", "GLC", "GLE", "GLS", "GL-Class",
+    "ML-Class", "G-Class", "GLK", "EQA", "EQB", "EQC", "EQE", "EQS", "EQV",
+    "SL", "SLC", "SLK", "AMG GT", "Maybach S-Class", "Maybach GLS",
+    "Sprinter", "Vito", "V-Class", "Viano", "Citan", "X-Class",
+    "Actros", "Atego", "Axor", "Arocs", "Vario", "Tourismo", "Travego", "Citaro"
+  ],
+  Hyundai: [
+    "Elantra", "Sonata", "Tucson", "Santa Fe", "Santa Cruz", "Accent",
+    "Kona", "Palisade", "Veloster", "Ioniq", "Ioniq 5", "Ioniq 6", "Creta",
+    "Solaris", "Venue", "Azera", "Genesis", "i10", "i20", "i30", "i40",
+    "ix35", "ix55", "Getz", "Matrix", "Staria", "H-1", "Starex", "Grandeur",
+    "Porter", "HD65", "HD72", "HD78", "HD120", "Mighty", "County", "Universe", "Aero Town"
+  ],
+  Kia: [
+    "Rio", "Optima", "K5", "K3", "K7", "K8", "K9", "Sportage", "Sorento",
+    "Forte", "Soul", "Seltos", "Cerato", "Ceed", "ProCeed", "Carnival",
+    "Sedona", "Stinger", "Telluride", "Niro", "EV6", "EV9", "Picanto",
+    "Mohave", "Cadenza", "Carens", "Bongo"
+  ],
+  Honda: [
+    "Civic", "Accord", "CR-V", "HR-V", "Pilot", "Fit", "Jazz", "Odyssey",
+    "Insight", "Ridgeline", "Passport", "Crosstour", "Clarity", "Element",
+    "CR-Z", "S2000", "Prelude", "Stepwgn", "Freed", "e:NS1", "e:NP1", "Prologue"
+  ],
+  Ford: [
+    "Focus", "Fusion", "Mustang", "Mustang Mach-E", "Escape", "Explorer",
+    "Edge", "F-150", "F-250", "F-350", "F-450", "Ranger", "Maverick", "Bronco",
+    "Bronco Sport", "Fiesta", "Mondeo", "Transit", "Transit Connect", "Tourneo",
+    "E-Series", "Taurus", "Expedition", "EcoSport", "Flex", "C-Max", "Kuga", "Galaxy", "S-Max"
+  ],
+  Chevrolet: [
+    "Cruze", "Malibu", "Equinox", "Camaro", "Corvette", "Tahoe", "Trax",
+    "Trailblazer", "Impala", "Spark", "Aveo", "Sonic", "Suburban", "Volt",
+    "Bolt EV", "Bolt EUV", "Traverse", "Blazer", "Silverado", "Colorado",
+    "Captiva", "Epica", "Lacetti", "Niva", "Express"
+  ],
+  Lexus: [
+    "ES", "IS", "GS", "LS", "RX", "NX", "UX", "GX", "LX", "CT", "RC", "LC",
+    "RZ", "TX", "SC", "HS"
+  ],
+  Audi: [
+    "A1", "A3", "A4", "A5", "A6", "A7", "A8", "S3", "S4", "S5", "S6", "S7",
+    "S8", "RS3", "RS4", "RS5", "RS6", "RS7", "RS Q8", "Q2", "Q3",
+    "Q4 e-tron", "Q5", "Q7", "Q8", "TT", "R8", "e-tron", "e-tron GT", "Allroad"
+  ],
+  Volkswagen: [
+    "Jetta", "Passat", "Passat CC", "CC", "Golf", "Tiguan", "Touareg",
+    "Polo", "Arteon", "Atlas", "Atlas Cross Sport", "Taos", "Caddy",
+    "Transporter", "Caravelle", "Multivan", "Crafter", "LT", "Scirocco", "Beetle",
+    "Phaeton", "Sharan", "Touran", "T-Roc", "T-Cross", "Amarok",
+    "ID.3", "ID.4", "ID.5", "ID.6", "ID.7", "ID. Buzz"
+  ],
+  Mazda: [
+    "Mazda 2", "Mazda 3", "Mazda 5", "Mazda 6", "CX-3", "CX-30", "CX-5",
+    "CX-50", "CX-60", "CX-7", "CX-70", "CX-8", "CX-9", "CX-90", "MX-5",
+    "MX-30", "RX-7", "RX-8", "Tribute", "BT-50"
+  ],
+  Subaru: [
+    "Impreza", "Legacy", "Forester", "Outback", "Crosstrek", "XV", "WRX",
+    "WRX STI", "Ascent", "BRZ", "Levorg", "Tribeca", "Solterra", "Baja"
+  ],
+  Mitsubishi: [
+    "Lancer", "Lancer Evolution", "Outlander", "Outlander Sport", "ASX",
+    "Pajero", "Pajero Sport", "Pajero Mini", "Montero", "Montero Sport",
+    "Eclipse", "Eclipse Cross", "Galant", "Colt", "L200", "Triton",
+    "Grandis", "Space Star", "Delica", "Mirage"
+  ],
+  Infiniti: [
+    "Q30", "Q40", "Q45", "Q50", "Q60", "Q70", "QX30", "QX50", "QX55",
+    "QX56", "QX60", "QX70", "QX80", "G25", "G35", "G37", "M35", "M37",
+    "M45", "M56", "EX35", "EX37", "FX35", "FX37", "FX45", "FX50", "JX35"
+  ],
+  Porsche: [
+    "Cayenne", "Macan", "Panamera", "911", "Taycan", "718 Boxster",
+    "718 Cayman", "Boxster", "Cayman", "918 Spyder"
+  ],
+  "Land Rover": [
+    "Range Rover", "Range Rover Sport", "Range Rover Evoque",
+    "Range Rover Velar", "Discovery", "Discovery Sport", "Defender", "Freelander"
+  ],
+  Jeep: [
+    "Grand Cherokee", "Cherokee", "Wrangler", "Compass", "Renegade",
+    "Gladiator", "Patriot", "Liberty", "Commander", "Wagoneer", "Grand Wagoneer"
+  ],
+  Tesla: [
+    "Model 3", "Model Y", "Model S", "Model X", "Cybertruck", "Roadster"
+  ],
+  Polestar: [
+    "Polestar 1", "Polestar 2", "Polestar 3", "Polestar 4"
+  ],
+  Rivian: [
+    "R1T", "R1S"
+  ],
+  Lucid: [
+    "Air", "Gravity"
+  ],
+  BYD: [
+    "Song Plus", "Song Pro", "Song L", "Han", "Tang", "Seal", "Seal U",
+    "Dolphin", "Yuan Plus", "Yuan Up", "Atto 3", "Qin Plus", "Qin L",
+    "Chazor", "Destroyer 05", "Seagull", "Leopard 5", "Leopard 8", "Denza D9"
+  ],
+  Zeekr: [
+    "001", "007", "009", "X", "7X", "Mix"
+  ],
+  "Li Auto": [
+    "L6", "L7", "L8", "L9", "Mega", "One"
+  ],
+  Geely: [
+    "Coolray", "Monjaro", "Tugella", "Atlas", "Atlas Pro", "Emgrand",
+    "Geometry C", "Geometry E", "Okavango", "Preface", "Starray", "Galaxy L7", "Galaxy E8"
+  ],
+  Changan: [
+    "UNI-K", "UNI-T", "UNI-V", "UNI-Z", "CS35 Plus", "CS55 Plus", "CS75 Plus",
+    "CS85", "CS95", "Deepal S7", "Deepal SL03", "Deepal G318", "Alsvin", "Eado", "Hunter"
+  ],
+  Chery: [
+    "Tiggo 2", "Tiggo 3", "Tiggo 4 Pro", "Tiggo 7 Pro", "Tiggo 8 Pro",
+    "Tiggo 8 Pro Max", "Tiggo 9", "Arrizo 5", "Arrizo 6", "Arrizo 8", "Omoda C5", "Jaecoo J7"
+  ],
+  Haval: [
+    "Jolion", "F7", "F7x", "H6", "H9", "Dargo", "M6", "Poer"
+  ],
+  Tank: [
+    "300", "400", "500", "700"
+  ],
+  Jetour: [
+    "Dashing", "X70", "X70 Plus", "X90 Plus", "T2", "Traveler"
+  ],
+  Hongqi: [
+    "E-HS9", "H5", "H6", "H9", "HS3", "HS5", "HS7", "E-QM5"
+  ],
+  Voyah: [
+    "Free", "Dream", "Passion"
+  ],
+  Nio: [
+    "ES6", "ES7", "ES8", "EC6", "EC7", "ET5", "ET7", "ET9"
+  ],
+  XPeng: [
+    "P7", "P5", "G6", "G9", "X9"
+  ],
+  Leapmotor: [
+    "C10", "C11", "C01", "T03"
+  ],
+  Avatr: [
+    "11", "12", "07"
+  ],
+  Xiaomi: [
+    "SU7", "SU7 Max", "YU7"
+  ],
+  Dongfeng: [
+    "Shine", "Mage", "Huge", "Forthing T5 EVO", "Forthing M4", "Rich 6"
+  ],
+  GAC: [
+    "GS3", "GS4", "GS8", "Empow", "Emkoo", "Aion S", "Aion Y", "Aion V"
+  ],
+  JAC: [
+    "JS4", "JS6", "J7", "T6", "T8 Pro"
+  ],
+  Dodge: [
+    "Charger", "Challenger", "Durango", "Journey", "Ram 1500", "Dart",
+    "Hornet", "Caliber", "Avenger", "Nitro", "Grand Caravan", "Viper"
+  ],
+  RAM: [
+    "1500", "2500", "3500", "ProMaster", "ProMaster City"
+  ],
+  Chrysler: [
+    "300", "300C", "200", "Pacifica", "Town & Country", "Sebring", "PT Cruiser", "Voyager"
+  ],
+  Cadillac: [
+    "Escalade", "Escalade ESV", "XT4", "XT5", "XT6", "CT4", "CT5", "CT6",
+    "ATS", "CTS", "STS", "SRX", "XTS", "Lyriq"
+  ],
+  GMC: [
+    "Yukon", "Yukon XL", "Terrain", "Acadia", "Sierra 1500", "Sierra 2500",
+    "Canyon", "Savana", "Hummer EV"
+  ],
+  Buick: [
+    "Encore", "Encore GX", "Envision", "Enclave", "LaCrosse", "Regal", "Verano"
+  ],
+  Acura: [
+    "MDX", "RDX", "TLX", "ILX", "Integra", "TL", "TSX", "RL", "RLX", "ZDX", "NSX"
+  ],
+  Genesis: [
+    "G70", "G80", "G90", "GV60", "GV70", "GV80", "Coupe"
+  ],
+  Volvo: [
+    "S40", "S60", "S80", "S90", "XC40", "XC60", "XC70", "XC90", "V40",
+    "V60", "V70", "V90", "C30", "C40", "EX30", "EX90"
+  ],
+  Skoda: [
+    "Octavia", "Superb", "Kodiaq", "Karoq", "Kamiq", "Rapid", "Fabia",
+    "Scala", "Yeti", "Enyaq"
+  ],
+  Renault: [
+    "Duster", "Logan", "Sandero", "Stepway", "Megane", "Arkana", "Kaptur",
+    "Koleos", "Clio", "Fluence", "Scenic", "Laguna", "Talisman", "Kangoo",
+    "Trafic", "Master", "Zoe", "Twizy"
+  ],
+  Peugeot: [
+    "107", "206", "207", "208", "301", "307", "308", "407", "408", "508",
+    "2008", "3008", "4007", "5008", "Partner", "Rifter", "Boxer", "Expert"
+  ],
+  Citroen: [
+    "C1", "C3", "C4", "C4 Cactus", "C5", "C5 Aircross", "Berlingo", "Jumper", "Jumpy", "DS3", "DS4", "DS5"
+  ],
+  Opel: [
+    "Astra", "Vectra", "Zafira", "Corsa", "Insignia", "Mokka", "Grandland",
+    "Crossland", "Meriva", "Omega", "Frontera", "Vivaro", "Movano", "Combo"
+  ],
+  Suzuki: [
+    "Vitara", "Grand Vitara", "SX4", "S-Cross", "Jimny", "Swift", "Baleno",
+    "Ignis", "Kizashi", "XL7", "Alto", "Samurai"
+  ],
+  Mini: [
+    "Cooper", "Cooper S", "Countryman", "Clubman", "Paceman", "Roadster"
+  ],
+  Jaguar: [
+    "F-Pace", "E-Pace", "XE", "XF", "XJ", "F-Type", "I-Pace", "S-Type", "X-Type"
+  ],
+  Lincoln: [
+    "Navigator", "Aviator", "Corsair", "Nautilus", "MKZ", "MKX", "MKC", "MKS", "Continental", "Town Car"
+  ],
+  Fiat: [
+    "500", "500X", "500L", "Tipo", "Punto", "Panda", "Doblo", "Ducato", "124 Spider"
+  ],
+  "Alfa Romeo": [
+    "Giulia", "Stelvio", "Tonale", "Giulietta", "159", "Brera", "4C"
+  ],
+  Maserati: [
+    "Ghibli", "Levante", "Quattroporte", "Grecale", "GranTurismo", "MC20"
+  ],
+  Bentley: [
+    "Continental GT", "Flying Spur", "Bentayga", "Mulsanne"
+  ],
+  "Rolls-Royce": [
+    "Ghost", "Phantom", "Cullinan", "Wraith", "Dawn", "Spectre"
+  ],
+  Ferrari: [
+    "458", "488", "F8", "296 GTB", "SF90", "Roma", "Portofino", "California", "812", "Purosangue"
+  ],
+  Lamborghini: [
+    "Urus", "Huracan", "Aventador", "Revuelto", "Gallardo"
+  ],
+  Seat: [
+    "Leon", "Ibiza", "Ateca", "Arona", "Tarraco", "Altea", "Toledo"
+  ],
+  Lada: [
+    "Niva", "Niva Legend", "Niva Travel", "Vesta", "Granta", "Priora",
+    "Kalina", "Largus", "XRAY", "2107", "2106", "2109", "2110", "2114", "2115"
+  ],
+  GAZ: [
+    "Gazelle", "Gazelle Next", "Gazelle Business", "Sobol", "Valdai",
+    "Gazon Next", "3307", "3309", "Sadko", "Vector Next", "Volga", "3110", "31105"
+  ],
+  UAZ: [
+    "Patriot", "Hunter", "Bukhanka", "Pickup", "Profi"
+  ],
+  MAN: [
+    "TGX", "TGS", "TGM", "TGL", "TGA", "Lion's Coach", "Lion's City", "Lion's Regio"
+  ],
+  Scania: [
+    "R-Series", "S-Series", "G-Series", "P-Series", "L-Series", "Touring", "Irizar"
+  ],
+  "Volvo Trucks / Bus": [
+    "FH", "FH16", "FM", "FMX", "FE", "FL", "VNL", "VNR", "9700", "9900", "7900"
+  ],
+  DAF: [
+    "XF", "XG", "XG+", "CF", "LF", "XD"
+  ],
+  Iveco: [
+    "Daily", "Eurocargo", "Stralis", "S-Way", "Trakker", "Crossway", "Magelys"
+  ],
+  "Renault Trucks": [
+    "T-Series", "C-Series", "K-Series", "D-Series", "Magnum", "Premium", "Midlum", "Master", "Trafic"
+  ],
+  Isuzu: [
+    "NPR", "NQR", "NLR", "NMR", "FVR", "FSR", "Giga", "Forward", "Elf", "D-Max", "MU-X", "Turquoise"
+  ],
+  "Mitsubishi Fuso": [
+    "Canter", "Fighter", "Super Great", "Rosa"
+  ],
+  Kamaz: [
+    "5490", "54901", "65115", "6520", "5320", "43118", "Compass"
+  ],
+  MAZ: [
+    "5440", "6430", "5340", "4371", "203", "206", "251"
+  ],
+  PAZ: [
+    "3205", "3204", "4234", "Vector"
+  ],
+  Setra: [
+    "S 415", "S 416", "S 417", "S 515", "S 516", "S 517", "S 431 DT", "S 531 DT"
+  ],
+  Neoplan: [
+    "Tourliner", "Cityliner", "Skyliner", "Starliner"
+  ],
+  Yutong: [
+    "ZK6122H9", "ZK6128H", "ZK6119HA", "ZK6938HB", "ZK6852HG", "T12", "T13"
+  ],
+  Higer: [
+    "KLQ6129", "KLQ6119", "KLQ6885", "KLQ6928"
+  ],
+  "King Long": [
+    "XMQ6127", "XMQ6119", "XMQ6900"
+  ],
+  Bogdan: [
+    "A092", "A201", "Isuzu"
+  ],
+  "Other / Այլ": [
+    "Այլ մոդել"
+  ]
 };
 
 const MOTO_MODELS_BY_MAKE: Record<string, string[]> = {
-  Yamaha: ["YZF-R1", "YZF-R6", "YZF-R3", "MT-07", "MT-09", "MT-10", "MT-03", "FZ6", "FZ8", "TMAX", "XMAX", "Tenere 700", "WR450F", "YZ250F"],
-  Honda: ["CBR1000RR", "CBR600RR", "CBR500R", "CB650R", "CB500F", "Africa Twin", "Gold Wing", "Rebel 500", "Rebel 1100", "PCX 150", "Forza 350", "CRF450R"],
-  Kawasaki: ["Ninja ZX-10R", "Ninja ZX-6R", "Ninja 400", "Ninja 650", "Ninja H2", "Z900", "Z650", "Z1000", "Versys 650", "Vulcan S", "KX450"],
-  Suzuki: ["GSX-R1000", "GSX-R750", "GSX-R600", "Hayabusa", "GSX-S750", "V-Strom 650", "V-Strom 1050", "Boulevard M109R", "Burgman 400", "RM-Z450"],
-  "BMW Motorrad": ["S 1000 RR", "S 1000 R", "R 1250 GS", "R 1300 GS", "F 850 GS", "F 900 R", "G 310 R", "G 310 GS", "K 1600 GTL", "R nineT"],
-  Ducati: ["Panigale V4", "Panigale V2", "Monster", "Multistrada V4", "Diavel", "Scrambler", "Streetfighter V4", "Hypermotard"],
-  KTM: ["Duke 390", "Duke 790", "Duke 890", "1290 Super Duke R", "390 Adventure", "890 Adventure", "EXC 300", "SX-F 450"],
-  "Harley-Davidson": ["Sportster 883", "Sportster S", "Iron 883", "Fat Boy", "Street Glide", "Road Glide", "Breakout", "Nightster", "Pan America 1250"],
-  Aprilia: ["RSV4", "RS 660", "Tuono V4", "Tuono 660", "SR GT 200"],
-  Triumph: ["Street Triple", "Speed Triple", "Bonneville T120", "Tiger 900", "Rocket 3", "Trident 660"],
-  CFMoto: ["450SR", "300NK", "650NK", "800MT", "CForce 625"],
-  Bajaj: ["Pulsar NS200", "Dominar 400", "Boxer 150"],
-  Vespa: ["GTS 300", "Primavera 150", "Sprint 150"],
+  Yamaha: [
+    "YZF-R1", "YZF-R6", "YZF-R3", "YZF-R7", "YZF-R125", "MT-07", "MT-09",
+    "MT-10", "MT-03", "MT-125", "FZ6", "FZ8", "FZ1", "FJR1300", "TMAX",
+    "XMAX", "NMAX", "Tenere 700", "Super Tenere 1200", "Tracer 9", "Tracer 7",
+    "WR450F", "WR250F", "YZ250F", "YZ450F", "V-Star", "Bolt", "XSR700", "XSR900"
+  ],
+  Honda: [
+    "CBR1000RR", "CBR600RR", "CBR650R", "CBR500R", "CBR300R", "CB1000R",
+    "CB650R", "CB500F", "CB500X", "CB300R", "Hornet 750", "Africa Twin",
+    "Transalp 750", "Gold Wing", "Rebel 300", "Rebel 500", "Rebel 1100",
+    "Shadow 750", "VTX 1300", "VTX 1800", "NC750X", "PCX 150", "Forza 350",
+    "X-ADV 750", "CRF450R", "CRF250R", "CRF300L", "Grom"
+  ],
+  Kawasaki: [
+    "Ninja ZX-10R", "Ninja ZX-6R", "Ninja ZX-4RR", "Ninja 400", "Ninja 500",
+    "Ninja 650", "Ninja 1000SX", "Ninja H2", "Z900", "Z650", "Z400", "Z1000",
+    "Z H2", "Versys 650", "Versys 1000", "Vulcan S", "Vulcan 900", "KLR 650",
+    "KX450", "KX250"
+  ],
+  Suzuki: [
+    "GSX-R1000", "GSX-R750", "GSX-R600", "Hayabusa", "GSX-S1000", "GSX-S750",
+    "GSX-8S", "SV650", "V-Strom 650", "V-Strom 800", "V-Strom 1050",
+    "Boulevard M109R", "Boulevard C50", "Burgman 400", "Burgman 650",
+    "DR-Z400", "RM-Z450", "RM-Z250"
+  ],
+  "BMW Motorrad": [
+    "S 1000 RR", "S 1000 R", "S 1000 XR", "M 1000 RR", "R 1250 GS",
+    "R 1300 GS", "R 1250 RT", "F 850 GS", "F 900 GS", "F 900 R", "F 900 XR",
+    "F 750 GS", "G 310 R", "G 310 GS", "K 1600 GTL", "K 1600 B", "R nineT", "R 18", "CE 04"
+  ],
+  Ducati: [
+    "Panigale V4", "Panigale V2", "Monster", "Multistrada V4", "Multistrada V2",
+    "Diavel V4", "XDiavel", "Scrambler", "Streetfighter V4", "Streetfighter V2",
+    "Hypermotard 950", "SuperSport 950", "DesertX"
+  ],
+  KTM: [
+    "Duke 125", "Duke 250", "Duke 390", "Duke 790", "Duke 890", "Duke 990",
+    "1290 Super Duke R", "1390 Super Duke R", "390 Adventure", "790 Adventure",
+    "890 Adventure", "1290 Super Adventure", "EXC 300", "EXC-F 350", "SX-F 450", "RC 390"
+  ],
+  "Harley-Davidson": [
+    "Sportster 883", "Sportster 1200", "Sportster S", "Iron 883", "Forty-Eight",
+    "Fat Boy", "Fat Bob", "Street Bob", "Low Rider S", "Breakout",
+    "Street Glide", "Road Glide", "Road King", "Electra Glide", "Nightster",
+    "Pan America 1250", "V-Rod", "LiveWire"
+  ],
+  Aprilia: [
+    "RSV4", "RS 660", "RS 457", "Tuono V4", "Tuono 660", "Tuareg 660", "SR GT 200", "Shiver 900"
+  ],
+  Triumph: [
+    "Street Triple", "Speed Triple", "Bonneville T100", "Bonneville T120",
+    "Tiger 660", "Tiger 900", "Tiger 1200", "Rocket 3", "Trident 660",
+    "Scrambler 900", "Scrambler 1200", "Daytona 660"
+  ],
+  Husqvarna: [
+    "Svartpilen 401", "Vitpilen 401", "Norden 901", "701 Supermoto", "701 Enduro", "FE 350", "TE 300"
+  ],
+  "Royal Enfield": [
+    "Classic 350", "Meteor 350", "Hunter 350", "Himalayan 450", "Interceptor 650", "Continental GT 650", "Super Meteor 650"
+  ],
+  CFMoto: [
+    "450SR", "450NK", "300NK", "650NK", "700CL-X", "800NK", "800MT", "450MT", "CForce 625", "CForce 1000"
+  ],
+  Benelli: [
+    "TNT 300", "TNT 600", "TRK 502", "TRK 702", "Leoncino 500", "752S"
+  ],
+  Bajaj: [
+    "Pulsar NS200", "Pulsar N250", "Dominar 400", "Avenger 220", "Boxer 150"
+  ],
+  Vespa: [
+    "GTS 300", "Primavera 150", "Sprint 150", "LX 150"
+  ],
+  "Other / Այլ": [
+    "Այլ մոդել"
+  ]
 };
 
 const DEFAULT_CAR_IMAGE =
@@ -352,7 +719,7 @@ const extractAdContact = (ad: AdBanner) => {
 export default function Home() {
   const [lang, setLang] = useState<Language>("hy");
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
-  const t = TRANSLATIONS[lang];
+  const t = TRANSLATIONS[lang];const [features, setFeatures] = useState<string[]>([]);
 
   // === ԴՐԱՄԱՊԱՆԱԿ (WALLET) ԵՎ TOP ՓԱԹԵԹՆԵՐ ===
   const [walletUser, setWalletUser] = useState<{ id: string; email?: string } | null>(null);
@@ -1727,6 +2094,7 @@ const threadKey = `${car.id}_${car.user_id}`;
     setExchange(false);
     setTransmission("");
     setBodyType("");
+    setFeatures([]);
     setSteering("Ձախ");
     setCustomsCleared(true);
     setLocation("");
@@ -2463,10 +2831,9 @@ setSubmitting(true);
       throw new Error(msg);
     }
 
-    const { error: insertError } = await supabase
-      .from("cars")
-      .insert([{ ...carPayload, user_id: user.id }]);
-
+  const { error: insertError } = await supabase
+        .from("cars")
+        .insert([{ ...carPayload, user_id: user.id, status: "pending" }]);
     if (insertError) {
       throw new Error("Բազայում պահպանելու սխալ: " + insertError.message);
     }
@@ -5396,7 +5763,13 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                       required
                       placeholder={currency === "$" ? "Օրինակ՝ 15000" : "Օրինակ՝ 6000000"}
                       value={price}
-                      onChange={(e) => setPrice(e.target.value)}
+                     onChange={(e) => {
+  const val = e.target.value;
+  setPrice(val);
+  if (Number(val) >= 500000 && currency === "$") {
+    setCurrency("֏");
+  }
+}}
                       className="w-full border border-slate-300 rounded-l-lg px-3 py-2 focus:outline-none focus:border-blue-500"
                     />
                     <select
@@ -5470,12 +5843,15 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                       <>
                         <option value="Էլեկտրական">Էլեկտրական (EV)</option>
                         {[
-                          "0.8", "1.0", "1.2", "1.3", "1.4", "1.5", "1.6",
-                          "1.8", "2.0", "2.2", "2.4", "2.5", "2.7", "2.8",
-                          "3.0", "3.2", "3.3", "3.5", "3.6", "3.8", "4.0",
-                          "4.2", "4.4", "4.6", "4.7", "4.8", "5.0", "5.2",
-                          "5.5", "5.7", "6.0", "6.2", "6.5+"
-                        ].map((vol) => (
+  "0.8", "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6",
+  "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3", "2.4",
+  "2.5", "2.6", "2.7", "2.8", "2.9", "3.0", "3.1", "3.2",
+  "3.3", "3.4", "3.5", "3.6", "3.7", "3.8", "3.9", "4.0",
+  "4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8",
+  "4.9", "5.0", "5.2", "5.3", "5.4", "5.5", "5.6", "5.7",
+  "5.8", "6.0", "6.2", "6.3", "6.4", "6.5", "6.6", "6.7",
+  "6.8", "7.0+"
+].map((vol) => (
                           <option key={vol} value={vol}>
                             {vol} լ
                           </option>
@@ -5634,6 +6010,8 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                         <option value="Պիկապ">Պիկապ</option>
                         <option value="Ֆուրգոն">Ֆուրգոն</option>
                         <option value="Կաբրիոլետ">Կաբրիոլետ</option>
+                        <option value="Բեռնատար">Բեռնատար / Truck</option>
+<option value="Ավտոբուս">Ավտոբուս / Bus</option>
                       </>
                     )}
                   </select>
@@ -5857,7 +6235,54 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                   <span>Viber</span>
                 </label>
               </div>
-
+{/* Լրացուցիչ հարմարություններ (Լյուկ, Կաշվեպատ սրահ և այլն) */}
+{vehicleType !== "motorcycle" && (
+  <div>
+    <label className="block font-medium text-slate-700 mb-1.5">
+      Լրացուցիչ հարմարություններ
+    </label>
+    <div className="flex flex-wrap gap-2">
+      {[
+        "Լյուկ",
+        "Պանորամային տանիք",
+        "Կաշվեպատ սրահ",
+        "Կլիմատ-կոնտրոլ",
+        "Օդորակիչ",
+        "Տաքացվող նստատեղեր",
+        "Հետևի տեսադաշտի տեսախցիկ",
+        "Պարկտրոնիկ",
+        "Կրուիզ-կոնտրոլ",
+        "Անբանալի մուտք (Keyless)",
+        "Start/Stop համակարգ",
+        "Անվտանգության բարձիկներ",
+        "ABS / ESP",
+        "Լուսադիոդային (LED) լուսարձակներ",
+        "Ալյումինե սկավառակներ",
+      ].map((feat) => {
+        const isSelected = features.includes(feat);
+        return (
+          <button
+            key={feat}
+            type="button"
+            onClick={() =>
+              setFeatures((prev) =>
+                isSelected ? prev.filter((f) => f !== feat) : [...prev, feat]
+              )
+            }
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
+              isSelected
+                ? "bg-blue-600 text-white border-blue-600 shadow-sm"
+                : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
+            }`}
+          >
+            {isSelected ? "✓ " : "+ "}
+            {feat}
+          </button>
+        );
+      })}
+    </div>
+  </div>
+)}
               {/* Նկարներ՝ նախադիտումով, գլխավոր դարձնելու և ջնջելու հնարավորությամբ */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
