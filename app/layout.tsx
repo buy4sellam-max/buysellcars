@@ -78,6 +78,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="hy"
       className={[geistSans.variable, geistMono.variable, "h-full antialiased"].join(" ")}
     >
+      <head>
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3249362613673340"
+          crossOrigin="anonymous"
+        ></script>
+      </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
