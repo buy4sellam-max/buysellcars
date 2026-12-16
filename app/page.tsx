@@ -767,6 +767,41 @@ export default function Home() {
   const [serviceTab, setServiceTab] = useState<"top" | "vip" | "dealer">("top");
   const [selectedTopCarId, setSelectedTopCarId] = useState<number | null>(null);
   const [buyingService, setBuyingService] = useState(false);
+  // === ԱԴՄԻՆ ԿԱՌԱՎԱՐՈՒՄ (ՄԻԱՅՆ ԻՄ ԷՋԻ ՀԱՄԱՐ) ===
+  const [showAdminModal, setShowAdminModal] = useState(false);
+  const [adminProfiles, setAdminProfiles] = useState<any[]>([]);
+  const [adminSearch, setAdminSearch] = useState("");
+  const [adminLoading, setAdminLoading] = useState(false);
+
+  const fetchAdminProfiles = async () => {
+    if (!isAdmin) return;
+    setAdminLoading(true);
+    const { data } = await supabase
+      .from("profiles")
+      .select("id, full_name, phone, email, account_type, max_ads, vip_or_dealer_until, free_tops_left, balance")
+      .order("updated_at", { ascending: false });
+    if (data) setAdminProfiles(data);
+    setAdminLoading(false);
+  };
+
+  const updateUserProfile = async (id: string, updates: Record<string, any>) => {
+    const { error } = await supabase.from("profiles").update(updates).eq("id", id);
+    if (error) {
+      alert("Սխալ՝ " + error.message);
+    } else {
+      setAdminProfiles((prev) => prev.map((u) => (u.id === id ? { ...u, ...updates } : u)));
+    }
+  };
+
+  const filteredUsers = adminProfiles.filter((u) => {
+    const q = adminSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (u.full_name || "").toLowerCase().includes(q) ||
+      (u.phone || "").toLowerCase().includes(q) ||
+      (u.email || "").toLowerCase().includes(q)
+    );
+  });
 const fileInputRef = useRef<HTMLInputElement | null>(null);
   // Բեռնում ենք օգտատիրոջ բալանսը, free_tops_left-ը և TOP սակագները
   const fetchWalletAndPackages = async (uid: string) => {
@@ -3313,7 +3348,20 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                 <span className="hidden md:inline">{t.adsBtn}</span>
               </button>
             )}
-
+{isAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowAdminModal(true);
+                fetchAdminProfiles();
+              }}
+              className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-amber-400 border border-amber-500/40 font-bold px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm transition"
+              title="Օգտատերերի կառավարում"
+            >
+              <span>⚙️</span>
+              <span className="hidden md:inline">Կառավարում</span>
+            </button>
+          )}
             {user && (
               <button
                 type="button"
@@ -7670,6 +7718,148 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                 + Լիցքավորել բալանսը ({walletBalance} ֏)
               </button>
             )}
+          </div>
+        </div>
+      )}
+      {isAdmin && showAdminModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-2 sm:p-4">
+          <div className="bg-white w-full max-w-3xl max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+            <div className="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+              <span className="font-bold text-amber-400">
+                Կառավարում ({adminProfiles.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowAdminModal(false)}
+                className="px-3 py-1 rounded-lg bg-slate-700 text-sm font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-3 bg-slate-50 border-b">
+              <input
+                type="text"
+                value={adminSearch}
+                onChange={(e) => setAdminSearch(e.target.value)}
+                placeholder="Որոնել անունով, հեռախոսով կամ email-ով..."
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              />
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 space-y-2.5 bg-slate-100">
+              {adminLoading ? (
+                <p className="text-center text-sm text-slate-500 py-6">Բեռնվում է...</p>
+              ) : (
+                filteredUsers.map((u) => (
+                  <div
+                    key={u.id}
+                    className="bg-white rounded-xl p-3 border border-slate-200 space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-bold text-sm text-slate-900">
+                          {u.full_name || "Անանուն"}
+                        </p>
+                        <p className="text-xs text-slate-600">
+                          {u.phone} • {u.email}
+                        </p>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold uppercase bg-amber-100 text-amber-800">
+                        {u.account_type || "regular"}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-3 text-xs bg-slate-50 px-2.5 py-1.5 rounded-lg">
+                      <span>
+                        Բալանս՝{" "}
+                        <b className="text-emerald-700">
+                          {Number(u.balance || 0).toLocaleString()} ֏
+                        </b>
+                      </span>
+                      <span>
+                        Max հայտ.՝ <b>{u.max_ads ?? 3}</b>
+                      </span>
+                      <span>
+                        TOP՝ <b>{u.free_tops_left ?? 0}</b>
+                      </span>
+                      <span>
+                        Մինչև՝{" "}
+                        <b>
+                          {u.vip_or_dealer_until
+                            ? new Date(u.vip_or_dealer_until).toLocaleDateString("hy-AM")
+                            : "—"}
+                        </b>
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const add = prompt("Գումար (դրամ)՝", "1000");
+                          if (!add || isNaN(Number(add))) return;
+                          updateUserProfile(u.id, {
+                            balance: Math.max(0, Number(u.balance || 0) + Number(add)),
+                          });
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold"
+                      >
+                        + Լիցքավորել
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const d = new Date();
+                          d.setDate(d.getDate() + 30);
+                          updateUserProfile(u.id, {
+                            account_type: "vip",
+                            max_ads: 10,
+                            free_tops_left: (Number(u.free_tops_left) || 0) + 10,
+                            vip_or_dealer_until: d.toISOString(),
+                          });
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-amber-500 text-white text-xs font-semibold"
+                      >
+                        VIP (30 օր)
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const d = new Date();
+                          d.setDate(d.getDate() + 30);
+                          updateUserProfile(u.id, {
+                            account_type: "dealer",
+                            max_ads: 100,
+                            free_tops_left: (Number(u.free_tops_left) || 0) + 30,
+                            vip_or_dealer_until: d.toISOString(),
+                          });
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-purple-600 text-white text-xs font-semibold"
+                      >
+                        Dealer (30 օր)
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateUserProfile(u.id, {
+                            account_type: "regular",
+                            max_ads: 3,
+                            vip_or_dealer_until: null,
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 text-xs font-semibold"
+                      >
+                        Regular
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}
