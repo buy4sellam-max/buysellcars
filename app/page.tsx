@@ -1130,7 +1130,7 @@ useEffect(() => {
   const [profileError, setProfileError] = useState("");
 
   // Հայտարարության դաշտեր
-  const [vehicleType, setVehicleType] = useState<"car" | "motorcycle">("car");
+  const [vehicleType, setVehicleType] = useState<"car" | "motorcycle" | "truck" | "bus">("car");
   const [make, setMake] = useState("");
   const [showMakeDropdown, setShowMakeDropdown] = useState(false);
   const [model, setModel] = useState("");
@@ -6143,11 +6143,11 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
 
             <form onSubmit={handleSaveCar} className="space-y-3.5 text-sm">
               {/* Տրանսպորտի տեսակի ընտրություն՝ Ավտոմեքենա թե Մոտոցիկլ */}
-              <div>
+             <div>
                 <label className="block font-medium text-slate-700 mb-1.5">
                   {t.vehicleTypeLabel} *
                 </label>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -6156,7 +6156,7 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                       setModel("");
                       setBodyType("Սեդան");
                     }}
-                    className={`py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-2 ${
+                    className={`py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1.5 ${
                       vehicleType === "car"
                         ? "border-blue-600 bg-blue-50 text-blue-700"
                         : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
@@ -6165,6 +6165,7 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                     <span>🚗</span>
                     <span>{t.vehicleCar}</span>
                   </button>
+
                   <button
                     type="button"
                     onClick={() => {
@@ -6173,7 +6174,7 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                       setModel("");
                       setBodyType("Սպորտբայկ");
                     }}
-                    className={`py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-2 ${
+                    className={`py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1.5 ${
                       vehicleType === "motorcycle"
                         ? "border-amber-500 bg-amber-50 text-amber-800"
                         : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
@@ -6181,6 +6182,42 @@ const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null
                   >
                     <span>🏍️</span>
                     <span>{t.vehicleMoto}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVehicleType("truck");
+                      setMake("");
+                      setModel("");
+                      setBodyType("Բեռնատար");
+                    }}
+                    className={`py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                      vehicleType === "truck"
+                        ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                    }`}
+                  >
+                    <span>🚚</span>
+                    <span>Բեռնատար</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVehicleType("bus");
+                      setMake("");
+                      setModel("");
+                      setBodyType("Ավտոբուս");
+                    }}
+                    className={`py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                      vehicleType === "bus"
+                        ? "border-purple-600 bg-purple-50 text-purple-800"
+                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                    }`}
+                  >
+                    <span>🚌</span>
+                    <span>Ավտոբուս</span>
                   </button>
                 </div>
               </div>
