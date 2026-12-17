@@ -2156,22 +2156,28 @@ const threadKey = `${car.id}_${car.user_id}`;
       setProfileSaving(false);
     }
   };
-const handleSaveDraft = () => {
-  const newDraft = {
-    make: make || "Անանուն մեքենա",
-    model: model || "",
-    year: year ? String(year) : "",
-    price: price || "",
-    description: description || "",
-    // կարող ես այստեղ ավելացնել նաև մնացած դաշտերը, օր.՝ mileage, color, fuel
-  };
+const handleSaveDraft = async () => {
+  if (!user) return;
 
-  setDraftCars((prev) => {
-    const updated = [...prev, newDraft];
-    localStorage.setItem("draftCars", JSON.stringify(updated));
-    return updated;
-  });
+  const { data, error } = await supabase
+    .from("drafts")
+    .insert({
+      user_id: user.id,
+      make: make || "Անանուն մեքենա",
+      model: model || "",
+      year: year ? String(year) : "",
+      price: price || "",
+      description: description || "",
+    })
+    .select()
+    .single();
 
+  if (error) {
+    console.error("Error saving draft:", error);
+    return;
+  }
+
+  setDraftCars((prev) => [data, ...prev]);
   setIsFormModalOpen(false);
   setViewMode("my");
   setDashboardTab("ads");
