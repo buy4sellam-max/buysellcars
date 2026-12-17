@@ -4428,37 +4428,76 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
                 {draftCars.map((draft, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-xl border border-slate-200 p-4 flex items-center justify-between gap-3"
-                  >
-                    <div>
-                      <div className="font-bold text-sm text-slate-900">
-                        {draft.make || "Անանուն մեքենա"} {draft.model || ""} {draft.year || ""}
-                      </div>
-                      <div className="text-xs text-slate-500">
-                        Սևագիր • Չհրապարակված
-                      </div>
-                    </div>
-                    <button
-  type="button"
- onClick={() => {
-  setMake(draft.make || "");
-  setModel(draft.model || "");
-  setYear(draft.year ? Number(draft.year) : new Date().getFullYear());
-  setPrice(draft.price || "");
-  setDescription(draft.description || "");
-  setExistingImages(draft.images || []);
-  setImageFiles([]);
-  setActiveDraftId(draft.id);
-  setEditingCar(null);
-  setIsFormModalOpen(true);
-}}
-  className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold cursor-pointer"
+                 <div
+  key={draft.id || idx}
+  className="rounded-xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
 >
-  Շարունակել
-</button>
-                  </div>
+  <div className="flex items-center gap-3 min-w-0">
+    <img
+      src={
+        Array.isArray(draft.images) && draft.images.length > 0
+          ? draft.images[0]
+          : DEFAULT_CAR_IMAGE
+      }
+      alt={draft.make || "Անանուն մեքենա"}
+      className="w-20 h-14 rounded-lg object-cover border border-slate-200 shrink-0 bg-white"
+    />
+    <div className="min-w-0">
+      <div className="font-bold text-sm text-slate-900 truncate">
+        {draft.make || "Անանուն մեքենա"} {draft.model || ""} {draft.year || ""}
+      </div>
+      <div className="text-xs text-slate-500">Սևագիր • Չհրապարակված</div>
+    </div>
+  </div>
+
+  <div className="flex items-center gap-2 shrink-0">
+    <button
+      type="button"
+      onClick={async () => {
+        const ok = window.confirm("Ջնջե՞լ այս սևագիրը։");
+        if (!ok) return;
+
+        const { error } = await supabase
+          .from("drafts")
+          .delete()
+          .eq("id", draft.id);
+
+        if (error) {
+          console.error("Error deleting draft:", error);
+          alert("Սևագիրը ջնջելու սխալ");
+          return;
+        }
+
+        setDraftCars((prev) => prev.filter((d) => d.id !== draft.id));
+        if (activeDraftId === draft.id) {
+          setActiveDraftId(null);
+        }
+      }}
+      className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 text-xs font-bold cursor-pointer"
+    >
+      Ջնջել
+    </button>
+
+    <button
+      type="button"
+      onClick={() => {
+        setMake(draft.make || "");
+        setModel(draft.model || "");
+        setYear(draft.year ? Number(draft.year) : new Date().getFullYear());
+        setPrice(draft.price || "");
+        setDescription(draft.description || "");
+        setExistingImages(draft.images || []);
+        setImageFiles([]);
+        setActiveDraftId(draft.id);
+        setEditingCar(null);
+        setIsFormModalOpen(true);
+      }}
+      className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold cursor-pointer"
+    >
+      Շարունակել
+    </button>
+  </div>
+</div>
                 ))}
               </div>
             )}
