@@ -3482,7 +3482,82 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
           </div>
         </div>
       </header>
+{/* Մոբայլի ներքևի ֆիքսված մենյու */}
+      <nav className="fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around bg-white border-t border-slate-200 py-2 px-1 md:hidden shadow-[0_-2px_10px_rgba(0,0,0,0.08)]">
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedSeller(null);
+            setViewMode("all");
+            resetFilters();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          className={`flex flex-col items-center text-[11px] font-medium ${
+            viewMode === "all" ? "text-blue-600" : "text-slate-500"
+          }`}
+        >
+          <span className="text-lg">🏠</span>
+          <span>Գլխավոր</span>
+        </button>
 
+        <button
+          type="button"
+          onClick={handleOpenFavoritesTab}
+          className={`flex flex-col items-center text-[11px] font-medium ${
+            viewMode === "favorites" ? "text-rose-600" : "text-slate-500"
+          }`}
+        >
+          <span className="text-lg">♥</span>
+          <span>Ընտրված</span>
+        </button>
+
+        {/* Կենտրոնական վառ «Ավելացնել» կոճակ */}
+        <button
+          type="button"
+          onClick={handleOpenAddModal}
+          className="flex flex-col items-center text-[11px] font-bold text-blue-600 -mt-5"
+        >
+          <div className="bg-blue-600 text-white w-11 h-11 rounded-full flex items-center justify-center shadow-lg text-2xl leading-none">
+            +
+          </div>
+          <span className="mt-0.5">Ավելացնել</span>
+        </button>
+
+        {user ? (
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedSeller(null);
+              setViewMode(viewMode === "my" ? "all" : "my");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className={`flex flex-col items-center text-[11px] font-medium ${
+              viewMode === "my" ? "text-blue-600" : "text-slate-500"
+            }`}
+          >
+            <span className="text-lg">👤</span>
+            <span>Իմ էջը</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setAuthMode("login");
+              setAuthReasonMessage("");
+              setPendingActionAfterAuth(null);
+              setPendingFavoriteCarId(null);
+              setAuthError("");
+              setVerificationSentTo("");
+              setAuthPhone("+374");
+              setIsAuthModalOpen(true);
+            }}
+            className="flex flex-col items-center text-[11px] font-medium text-slate-500"
+          >
+            <span className="text-lg">🔑</span>
+            <span>Մուտք</span>
+          </button>
+        )}
+      </nav>
       {/* «Իմ էջը» բաժնի պրոֆիլի վահանակ */}
       {viewMode === "my" && user && (
         <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white py-8 px-3 sm:px-6 w-full">

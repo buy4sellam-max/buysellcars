@@ -92,7 +92,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   async
 ></script>
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+    <body className="min-h-full flex flex-col pb-20 md:pb-0">{children}</body>
+```[span_0](start_span)[span_0](end_span)
+
+Դրանից հետո՝
+1. **Save** արա երկու ֆայլերն էլ (`Ctrl + S`)՝ `app/layout.tsx`-ն և `app/page.tsx`-ը։
+2. Տերմինալում (Terminal) գրիր ու արա `Enter`.
+   ```bash
+   git add .
+   git commit -m "Add mobile bottom nav"
+   git push
     </html>
   );
 }
