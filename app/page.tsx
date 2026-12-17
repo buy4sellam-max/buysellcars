@@ -2411,12 +2411,12 @@ const handleOpenAddModal = () => {
         if (!authName.trim()) {
           throw new Error("Խնդրում ենք մուտքագրել ձեր անունը");
         }
-        const formattedPhone = formatArmenianPhoneInput(authPhone);
-        if (!isValidArmenianPhone(formattedPhone)) {
-          throw new Error(
-            "Հեռախոսահամարը պետք է լինի խիստ +374XXXXXXXX ձևաչափով (օր.՝ +37433412444)"
-          );
-        }
+     const formattedPhone = authPhone.replace(/[^\d+]/g, "").trim();
+if (formattedPhone.replace(/\D/g, "").length < 7) {
+  throw new Error(
+    "Խնդրում ենք մուտքագրել ճիշտ հեռախոսահամար (օր.՝ +37433412444 կամ +79991234567)"
+  );
+}
 
         const isAvailable = await checkPhoneAvailable(formattedPhone);
         if (!isAvailable) {
