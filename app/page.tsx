@@ -35,6 +35,7 @@ interface Car {
   has_whatsapp?: boolean;
   has_viber?: boolean;
   vin?: string;
+  status?: string;
   user_id?: string;
   body_type?: string;
   steering?: string;
@@ -1617,7 +1618,33 @@ return !data;
     }, 8000);
     return () => clearInterval(interval);
   }, [user]);
+useEffect(() => {
+  const interval = setInterval(async () => {
+    const modCars = cars.filter((c) => c.status === "moderation");
+    if (modCars.length === 0) return;
 
+    const now = Date.now();
+    const toActivate = modCars.filter((c) => {
+      if (!c.created_at) return false;
+      const created = new Date(c.created_at).getTime();
+      return now - created >= 2 * 60 * 1000; // 2 րոպե
+    });
+
+    if (toActivate.length > 0) {
+      const ids = toActivate.map((c) => c.id);
+      const { error } = await supabase
+        .from("cars")
+        .update({ status: "active" })
+        .in("id", ids);
+
+      if (!error) {
+        await fetchCars();
+      }
+    }
+  }, 15000); // ստուգում է ամեն 15 վայրկյանը մեկ
+
+  return () => clearInterval(interval);
+}, [cars]);
   useEffect(() => {
     if (!selectedCar) return;
     const imagesList = getCarImages(selectedCar);
@@ -2720,9 +2747,19 @@ const handleOpenAddModal = () => {
 
   const filteredCars = useMemo(() => {
     const result = cars.filter((car) => {
-      if (viewMode === "my" && user) {
-        if (car.user_id !== user.id) return false;
+    if (viewMode === "my" && user) {
+      if (car.user_id !== user.id) return false;
+      if (dashboardTab === "ads") {
+        if (adStatusFilter === "moderation") {
+          return car.status === "moderation";
+        }
+        if (adStatusFilter === "active" && car.status === "moderation") {
+          return false;
+        }
       }
+    } else if (car.status === "moderation") {
+      return false;
+    }
 
       if (viewMode === "favorites") {
         if (!user || !favoriteIds.includes(car.id)) return false;
@@ -4428,7 +4465,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
           </div>
         )}
 
-        {viewMode === "my" && dashboardTab === "ads" && adStatusFilter === "moderation" && (
+        {viewMode === "my" && dashboardTab === "ads" && adStatusFilter === "moderation" && filteredCars.length === 0 && (
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-6 text-center">
             <p className="text-sm font-bold text-slate-800">
               Մոդերացիայի սպասող հայտարարություններ չկան
