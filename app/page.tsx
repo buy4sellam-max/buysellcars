@@ -1059,17 +1059,7 @@ const handleBuyAccountPlan = async (
   const [viewMode, setViewMode] = useState<"all" | "my" | "favorites" | "seller">("all");
   const [dashboardTab, setDashboardTab] = useState<"ads" | "stats" | "services" | "settings">("ads");
   const [adStatusFilter, setAdStatusFilter] = useState<"all" | "active" | "draft" | "moderation">("all");
-  const [draftCars, setDraftCars] = useState<any[]>([]);
-  useEffect(() => {
-  const savedDrafts = localStorage.getItem("draftCars");
-  if (savedDrafts) {
-    try {
-      setDraftCars(JSON.parse(savedDrafts));
-    } catch (e) {
-      console.error("Failed to parse drafts:", e);
-    }
-  }
-}, []);
+ const [draftCars, setDraftCars] = useState<any[]>([]);
   const [selectedSeller, setSelectedSeller] = useState<SellerFilter | null>(null);
 
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
@@ -1175,6 +1165,26 @@ useEffect(() => {
   const [submitting, setSubmitting] = useState(false);
 
   const [user, setUser] = useState<User | null>(null);
+  useEffect(() => {
+  if (!user) {
+    setDraftCars([]);
+    return;
+  }
+
+  const fetchDrafts = async () => {
+    const { data, error } = await supabase
+      .from("drafts")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+
+    if (!error && data) {
+      setDraftCars(data);
+    }
+  };
+
+  fetchDrafts();
+}, [user]);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [authReasonMessage, setAuthReasonMessage] = useState("");
