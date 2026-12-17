@@ -3767,20 +3767,20 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                   </select>
 
                   <input
-                    type="number"
-                    placeholder={`${t.priceFromLabel} ($)`}
-                    value={priceFrom}
-                    onChange={(e) => setPriceFrom(e.target.value)}
-                    className="w-full sm:w-24 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl"
-                  />
+  type="number"
+  placeholder={t.priceFromLabel}
+  value={priceFrom}
+  onChange={(e) => setPriceFrom(e.target.value)}
+  className="w-full sm:w-28 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium"
+/>
 
-                  <input
-                    type="number"
-                    placeholder={`${t.priceToLabel} ($)`}
-                    value={priceTo}
-                    onChange={(e) => setPriceTo(e.target.value)}
-                    className="w-full sm:w-24 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl"
-                  />
+<input
+  type="number"
+  placeholder={t.priceToLabel}
+  value={priceTo}
+  onChange={(e) => setPriceTo(e.target.value)}
+  className="w-full sm:w-28 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium"
+/>
 
                   <select
                     value={selectedCustoms}
