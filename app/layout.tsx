@@ -70,6 +70,9 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  verification: {
+    yandex: "d721bb84a4c242148",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
