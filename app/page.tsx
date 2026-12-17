@@ -1614,33 +1614,6 @@ return !data;
     }, 8000);
     return () => clearInterval(interval);
   }, [user]);
-useEffect(() => {
-  const interval = setInterval(async () => {
-    const modCars = cars.filter((c) => c.status === "moderation");
-    if (modCars.length === 0) return;
-
-    const now = Date.now();
-    const toActivate = modCars.filter((c) => {
-      if (!c.created_at) return false;
-      const created = new Date(c.created_at).getTime();
-      return now - created >= 2 * 60 * 1000; // 2 րոպե
-    });
-
-    if (toActivate.length > 0) {
-      const ids = toActivate.map((c) => c.id);
-      const { error } = await supabase
-        .from("cars")
-        .update({ status: "active" })
-        .in("id", ids);
-
-      if (!error) {
-        await fetchCars();
-      }
-    }
-  }, 15000); // ստուգում է ամեն 15 վայրկյանը մեկ
-
-  return () => clearInterval(interval);
-}, [cars]);
   useEffect(() => {
     if (!selectedCar) return;
     const imagesList = getCarImages(selectedCar);
@@ -2789,7 +2762,7 @@ if (formattedPhone.replace(/\D/g, "").length < 7) {
         if (adStatusFilter === "moderation") {
           return car.status === "moderation" || car.status === "pending";
         }
-        if (adStatusFilter === "active") {
+        if (adStatusFilter === "active" || adStatusFilter === "all") {
           return car.status !== "moderation" && car.status !== "pending";
         }
       }
