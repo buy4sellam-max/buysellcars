@@ -2864,6 +2864,9 @@ if (aiMatchedIds !== null && !aiMatchedIds.map(String).includes(String(car.id)))
     onlyElectric,
     onlyMoto,
     sortBy,
+    dashboardTab,
+    adStatusFilter,
+    aiMatchedIds,
   ]);
 
   const myCarsCount = useMemo(() => {
