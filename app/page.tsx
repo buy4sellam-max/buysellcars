@@ -1163,6 +1163,7 @@ useEffect(() => {
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingCar, setEditingCar] = useState<Car | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [activeDraftId, setActiveDraftId] = useState<string | number | null>(null);
 
   const [user, setUser] = useState<User | null>(null);
   useEffect(() => {
@@ -2181,26 +2182,41 @@ const handleSaveDraft = async () => {
     (url) => url !== DEFAULT_CAR_IMAGE
   );
 
-  const { data, error } = await supabase
-    .from("drafts")
-    .insert({
-      user_id: user.id,
-      make: make || "Անանուն մեքենա",
-      model: model || "",
-      year: year ? String(year) : "",
-      price: price || "",
-      description: description || "",
-      images: draftImages,
-    })
-    .select()
-    .single();
+  const draftPayload = {
+    user_id: user.id,
+    make: make || "Անանուն մեքենա",
+    model: model || "",
+    year: year ? String(year) : "",
+    price: price || "",
+    description: description || "",
+    images: draftImages,
+  };
+
+  const { data, error } = activeDraftId
+    ? await supabase
+        .from("drafts")
+        .update(draftPayload)
+        .eq("id", activeDraftId)
+        .select()
+        .single()
+    : await supabase
+        .from("drafts")
+        .insert(draftPayload)
+        .select()
+        .single();
 
   if (error) {
     console.error("Error saving draft:", error);
     return;
   }
 
-  setDraftCars((prev) => [data, ...prev]);
+  setActiveDraftId(data.id);
+  setDraftCars((prev) =>
+    activeDraftId
+      ? prev.map((d) => (d.id === data.id ? data : d))
+      : [data, ...prev]
+  );
+
   setIsFormModalOpen(false);
   setViewMode("my");
   setDashboardTab("ads");
@@ -2967,14 +2983,19 @@ setSubmitting(true);
       throw new Error(msg);
     }
 
-  const { error: insertError } = await supabase
+ const { error: insertError } = await supabase
         .from("cars")
-        .insert([{ ...carPayload, user_id: user.id, status: "pending" }]);
-    if (insertError) {
-      throw new Error("Բազայում պահպանելու սխալ: " + insertError.message);
-    }
-  }
+        .insert([{ ...carPayload, user_id: user.id, status: "moderation" }]);
+      if (insertError) {
+        throw new Error("Բազայում պահպանելու սխալ: " + insertError.message);
+      }
 
+      if (activeDraftId) {
+        await supabase.from("drafts").delete().eq("id", activeDraftId);
+        setDraftCars((prev) => prev.filter((d) => d.id !== activeDraftId));
+        setActiveDraftId(null);
+      }
+    }
       resetFormFields();
       setIsFormModalOpen(false);
       await fetchCars();
@@ -4384,17 +4405,18 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                     </div>
                     <button
   type="button"
-  onClick={() => {
-    setMake(draft.make || "");
-    setModel(draft.model || "");
-    setYear(draft.year ? Number(draft.year) : new Date().getFullYear());
-    setPrice(draft.price || "");
-    setDescription(draft.description || "");
-    setExistingImages(draft.images || []);
-setImageFiles([]);
-    setEditingCar(null);
-    setIsFormModalOpen(true);
-  }}
+ onClick={() => {
+  setMake(draft.make || "");
+  setModel(draft.model || "");
+  setYear(draft.year ? Number(draft.year) : new Date().getFullYear());
+  setPrice(draft.price || "");
+  setDescription(draft.description || "");
+  setExistingImages(draft.images || []);
+  setImageFiles([]);
+  setActiveDraftId(draft.id);
+  setEditingCar(null);
+  setIsFormModalOpen(true);
+}}
   className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold cursor-pointer"
 >
   Շարունակել
