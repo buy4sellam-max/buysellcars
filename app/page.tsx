@@ -2147,20 +2147,26 @@ const threadKey = `${car.id}_${car.user_id}`;
     }
   };
 const handleSaveDraft = () => {
-    setDraftCars((prev) => [
-      ...prev,
-      {
-        make: make || "Անանուն մեքենա",
-        model: model || "",
-        year: year ? String(year) : "",
-        price: price || "",
-      },
-    ]);
-    setIsFormModalOpen(false);
-    setViewMode("my");
-    setDashboardTab("ads");
-    setAdStatusFilter("draft");
+  const newDraft = {
+    make: make || "Անանուն մեքենա",
+    model: model || "",
+    year: year ? String(year) : "",
+    price: price || "",
+    description: description || "",
+    // կարող ես այստեղ ավելացնել նաև մնացած դաշտերը, օր.՝ mileage, color, fuel
   };
+
+  setDraftCars((prev) => {
+    const updated = [...prev, newDraft];
+    localStorage.setItem("draftCars", JSON.stringify(updated));
+    return updated;
+  });
+
+  setIsFormModalOpen(false);
+  setViewMode("my");
+  setDashboardTab("ads");
+  setAdStatusFilter("draft");
+};
  const resetFormFields = () => {
     setEditingCar(null);
     setVehicleType("car");
@@ -4338,12 +4344,20 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                       </div>
                     </div>
                     <button
-                      type="button"
-                      onClick={handleOpenAddModal}
-                      className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold cursor-pointer"
-                    >
-                      Շարունակել
-                    </button>
+  type="button"
+  onClick={() => {
+    setMake(draft.make || "");
+    setModel(draft.model || "");
+    setYear(draft.year ? Number(draft.year) : new Date().getFullYear());
+    setPrice(draft.price || "");
+    setDescription(draft.description || "");
+    setEditingCar(null);
+    setIsFormModalOpen(true);
+  }}
+  className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold cursor-pointer"
+>
+  Շարունակել
+</button>
                   </div>
                 ))}
               </div>
