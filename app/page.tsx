@@ -3146,7 +3146,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
             </div>
             {/* Աջ կողմի երկրորդ կոմպակտ նկարը */}
 {rightImg && (
-  <div className="hidden md:block md:w-44 md:h-28 rounded-lg overflow-hidden bg-black/40 md:bg-white md:p-1 shrink-0">
+ <div className="hidden md:block md:w-44 md:h-28 rounded-lg overflow-hidden bg-black/40 shrink-0">
     {externalUrl ? (
       <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
         <img src={rightImg} alt={ad.title} className="w-full h-full object-cover md:object-contain" />
