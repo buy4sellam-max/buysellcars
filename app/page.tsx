@@ -3090,12 +3090,12 @@ setSubmitting(true);
           console.error("Draft save error:", draftErr);
         }
       }
-      alert(message + "\n\nՀայտարարությունը պահպանվել է «Սևագրեր» բաժնում՝ խմբագրելու համար։");
+alert(message + "\n\nՀայտարարությունը պահպանվել է «Սևագրեր» բաժնում՝ խմբագրելու համար։");
     } finally {
       setSubmitting(false);
     }
   };
-  
+
   const hasActiveFilters =
     searchQuery ||
     selectedMake !== "ALL_MAKES" ||
