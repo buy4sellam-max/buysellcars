@@ -3398,19 +3398,6 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
               </button>
             )}
 
-            <button
-              onClick={handleOpenFavoritesTab}
-              className={`font-medium px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer whitespace-nowrap flex items-center gap-1 ${
-                viewMode === "favorites"
-                  ? "bg-rose-50 text-rose-600 border border-rose-200"
-                  : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-              }`}
-            >
-              <span className="text-rose-500">♥</span>
-              <span className="hidden md:inline">{t.favoritesBtn}</span>
-              {user && <span>({activeFavoritesCount})</span>}
-            </button>
-
             {user ? (
               <>
                 <button
@@ -4055,6 +4042,13 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                 }
                 )
               </button>
+          <button
+  type="button"
+  onClick={handleOpenFavoritesTab}
+  className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200"
+>
+  ♥ {t.favoritesBtn} ({activeFavoritesCount})
+</button>
 
               <button
                 type="button"
