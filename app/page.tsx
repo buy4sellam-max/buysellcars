@@ -2920,169 +2920,212 @@ if (aiMatchedIds !== null && !aiMatchedIds.map(String).includes(String(car.id)))
     }
 
     if (!price) return;
-if (!price) return;
+
 
 if (!description.trim()) {
   alert("Խնդրում ենք լրացնել նկարագրությունը։");
   return;
 }
 
-setSubmitting(true);
+
     setSubmitting(true);
 
-   try {
-     // 1. Նախ բեռնում ենք նոր նկարները (եթե կան)
-      const uploadedUrls: string[] = [];
-      if (imageFiles.length > 0) {
-        for (const file of imageFiles) {
-          const url = await uploadSingleImage(file, "car");
-          uploadedUrls.push(url);
-        }
+  try {
+    // 1. Բեռնում ենք նոր նկարները (եթե կան)
+    const uploadedUrls: string[] = [];
+    if (imageFiles.length > 0) {
+      for (const file of imageFiles) {
+        const url = await uploadSingleImage(file, "car");
+        uploadedUrls.push(url);
       }
+    }
 
-      // Միավորում ենք արդեն եղած նկարները (existingImages) և նորերը (uploadedUrls)
-      const allImagesToModerate = [...existingImages, ...uploadedUrls].filter(
-        (url) => url !== DEFAULT_CAR_IMAGE
-      );
+    const combinedImages = [...existingImages, ...uploadedUrls].filter(
+      (url) => url !== DEFAULT_CAR_IMAGE
+    );
+    const finalImages =
+      combinedImages.length > 0 ? combinedImages : [DEFAULT_CAR_IMAGE];
+    const mainImageUrl = finalImages[0];
 
-      // 2. Ստուգում ենք և՛ տեքստը, և՛ ԲՈԼՈՐ նկարները AI մոդերացիայով
-      const modRes = await fetch("/api/gemini", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "moderate",
-          data: {
-            title: `${finalMake} ${finalModel} ${year}`,
-            description,
-            imageUrls: allImagesToModerate,
-          },
-        }),
-      });
+    const currentUserName =
+      user.user_metadata?.full_name ||
+      user.email?.split("@")[0] ||
+      "Վաճառող";
+    const currentUserAvatar = user.user_metadata?.avatar_url || "";
 
-      const modData = await modRes.json();
-      if (!modRes.ok || modData.approved !== true) {
-        throw new Error(
-          `Հայտարարությունը մերժվել է AI մոդերացիայի կողմից․ ${
-            modData.reason || "Անթույլատրելի բովանդակություն կամ անհամապատասխան նկար"
-          }`
-        );
-      }
-
-      const combinedImages = [...existingImages, ...uploadedUrls].filter(
-        (url) => url !== DEFAULT_CAR_IMAGE
-      );
-
-      const finalImages =
-        combinedImages.length > 0 ? combinedImages : [DEFAULT_CAR_IMAGE];
-      const mainImageUrl = finalImages[0];
-
-      const currentUserName =
-        user.user_metadata?.full_name ||
-        user.email?.split("@")[0] ||
-        "Վաճառող";
-      const currentUserAvatar = user.user_metadata?.avatar_url || "";
-
-      const carPayload = {
-        vehicle_type: vehicleType,
-        make: finalMake,
-        model: finalModel,
-        year: Number(year),
-        price: Number(price),
-        mileage: Number(String(mileage).replace(/[^\d]/g, "")) || 0,
-        mileage_unit: mileageUnit,
-        fuel,
-        engine_volume: engineVolume.trim(),
-        color: color.trim(),
-        interior_color: interiorColor,
-        headlights,
-        wheels,
-        exchange,
-        transmission,
-        body_type: bodyType,
-        steering: vehicleType === "motorcycle" ? "Ձախ" : steering,
-        customs_cleared: customsCleared,
-        location: location.trim() || "Երևան",
-        vin: vin.trim().toUpperCase(),
-        currency,
+    const carPayload = {
+      vehicle_type: vehicleType,
+      make: finalMake,
+      model: finalModel,
+      year: Number(year),
+      price: Number(price),
+      mileage: Number(String(mileage).replace(/[^\d]/g, "")) || 0,
+      mileage_unit: mileageUnit,
+      fuel,
+      engine_volume: engineVolume.trim(),
+      color: color.trim(),
+      interior_color: interiorColor,
+      headlights,
+      wheels,
+      exchange,
+      transmission,
+      body_type: bodyType,
+      steering: vehicleType === "motorcycle" ? "Ձախ" : steering,
+      customs_cleared: customsCleared,
+      location: location.trim() || "Երևան",
+      vin: vin.trim().toUpperCase(),
+      currency,
       gas_equipment: gasEquipment,
       drivetrain,
-        image_url: mainImageUrl,
-        images: finalImages,
-        description: description.trim(),
-        phone: verifiedPhone,
-        has_whatsapp: hasWhatsapp,
-        has_viber: hasViber,
-        seller_name: currentUserName,
-        seller_avatar: currentUserAvatar,
-        features,
-      };
+      image_url: mainImageUrl,
+      images: finalImages,
+      description: description.trim(),
+      phone: verifiedPhone,
+      has_whatsapp: hasWhatsapp,
+      has_viber: hasViber,
+      seller_name: currentUserName,
+      seller_avatar: currentUserAvatar,
+      features,
+      status: "moderation", // Միանգամից գնում է Մոդերացիա
+    };
 
-      if (editingCar) {
-        const { error: updateError } = await supabase
-          .from("cars")
-          .update(carPayload)
-          .eq("id", editingCar.id);
-
-        if (updateError) {
-          throw new Error("Թարմացնելու սխալ: " + updateError.message);
-        }
- } else {
-    const userCarsCount = cars.filter((c) => c.user_id === user.id).length;
-    const maxAllowed = getSellerMaxAds(user.id);
-    const tier = getSellerTier(user.id);
-
-    if (userCarsCount >= maxAllowed) {
-      const msg =
-        tier === "regular"
-          ? `Սովորական օգտատերը կարող է տեղադրել առավելագույնը ${maxAllowed} անվճար հայտարարություն։ Ավելի շատ տեղադրելու համար անցեք VIP կամ Դիլեր սակագնային պլանի։`
-          : `Ձեր սակագնային պլանով (${tier.toUpperCase()}) թույլատրվում է տեղադրել առավելագույնը ${maxAllowed} հայտարարություն։`;
-      throw new Error(msg);
-    }
-
- const { error: insertError } = await supabase
+    // 2. Եթե նոր հայտարարություն է՝ ստուգում ենք լիմիտը
+    let savedCarId: string | number;
+    if (editingCar) {
+      const { data, error: updateError } = await supabase
         .from("cars")
-        .insert([{ ...carPayload, user_id: user.id, status: "active" }]);
+        .update(carPayload)
+        .eq("id", editingCar.id)
+        .select("id")
+        .single();
+      if (updateError) {
+        throw new Error("Թարմացնելու սխալ: " + updateError.message);
+      }
+      savedCarId = data.id;
+    } else {
+      const userCarsCount = cars.filter((c) => c.user_id === user.id).length;
+      const maxAllowed = getSellerMaxAds(user.id);
+      const tier = getSellerTier(user.id);
+
+      if (userCarsCount >= maxAllowed) {
+        const msg =
+          tier === "regular"
+            ? `Սովորական օգտատերը կարող է տեղադրել առավելագույնը ${maxAllowed} անվճար հայտարարություն։`
+            : `Ձեր սակագնային պլանով (${tier.toUpperCase()}) թույլատրվում է տեղադրել առավելագույնը ${maxAllowed} հայտարարություն։`;
+        throw new Error(msg);
+      }
+
+      const { data, error: insertError } = await supabase
+        .from("cars")
+        .insert([{ ...carPayload, user_id: user.id, status: "moderation" }])
+        .select("id")
+        .single();
       if (insertError) {
-        throw new Error("Բազայում պահպանելու սխալ․ " + insertError.message);
+        throw new Error("Բազայում պահպանելու սխալ. " + insertError.message);
       }
-
-      if (activeDraftId) {
-        await supabase.from("drafts").delete().eq("id", activeDraftId);
-        setDraftCars((prev) => prev.filter((d) => d.id !== activeDraftId));
-        setActiveDraftId(null);
-      }
-            }
-
-      resetFormFields();
-      setIsFormModalOpen(false);
-      await fetchCars();
-      alert("Ձեր հայտարարությունը բարեհաջող անցել է մոդերացիան և արդեն հրապարակված է։");
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Անհայտ սխալ տեղի ունեցավ";
-
-      // Եթե AI մոդերացիան է մերժել, պահում ենք Սևագրերում (drafts)
-      if (message.includes("AI մոդերացիայի կողմից")) {
-        try {
-          await supabase.from("drafts").insert([
-            {
-              user_id: user.id,
-              make: finalMake,
-              model: finalModel,
-              year: Number(year) || null,
-              price: Number(price) || null,
-              description: description.trim(),
-            },
-          ]);
-        } catch (draftErr) {
-          console.error("Draft save error:", draftErr);
-        }
-      }
-alert(message + "\n\nՀայտարարությունը պահպանվել է «Սևագրեր» բաժնում՝ խմբագրելու համար։");
-    } finally {
-      setSubmitting(false);
+      savedCarId = data.id;
     }
-  };
+
+    if (activeDraftId) {
+      await supabase.from("drafts").delete().eq("id", activeDraftId);
+      setDraftCars((prev) => prev.filter((d) => d.id !== activeDraftId));
+      setActiveDraftId(null);
+    }
+
+    // Պահպանում ենք տվյալները ֆոնում AI ստուգման համար
+    const snapshot = {
+      id: savedCarId,
+      title: `${finalMake} ${finalModel} ${year}`,
+      description: description.trim(),
+      imageUrls: combinedImages,
+      draftData: {
+        user_id: user.id,
+        make: finalMake,
+        model: finalModel,
+        year: Number(year) || null,
+        price: Number(price) || null,
+        description: description.trim(),
+      },
+    };
+
+    // 3. ԱՆՄԻՋԱՊԵՍ փակում ենք պատուհանը և ծանուցում
+    resetFormFields();
+    setIsFormModalOpen(false);
+    setSubmitting(false);
+    await fetchCars();
+
+    alert(
+      "Ձեր հայտարարությունն ուղարկվել է մոդերացիայի։ Արդյունքի մասին կծանուցվեք մոտ 2 րոպեից։"
+    );
+
+    // 4. Ֆոնում AI-ն ստուգում է + սպասում է նվազագույնը 2 րոպե (120000 ms)
+    (async () => {
+      const startTime = Date.now();
+      const MIN_WAIT_MS = 2 * 60 * 1000;
+
+      try {
+        const modRes = await fetch("/api/gemini", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "moderate",
+            data: {
+              title: snapshot.title,
+              description: snapshot.description,
+              imageUrls: snapshot.imageUrls,
+            },
+          }),
+        });
+
+        const modData = await modRes.json();
+
+        const elapsed = Date.now() - startTime;
+        if (elapsed < MIN_WAIT_MS) {
+          await new Promise((res) => setTimeout(res, MIN_WAIT_MS - elapsed));
+        }
+
+        if (!modRes.ok || modData.approved !== true) {
+          throw new Error(
+            `Հայտարարությունը մերժվել է AI մոդերացիայի կողմից․ ${
+              modData.reason || "Անթույլատրելի բովանդակություն կամ անհամապատասխան նկար"
+            }`
+          );
+        }
+
+        // Անցավ մոդերացիան -> դարձնում ենք active
+        await supabase
+          .from("cars")
+          .update({ status: "active" })
+          .eq("id", snapshot.id);
+
+        await fetchCars();
+        alert(
+          `Ձեր «${snapshot.title}» հայտարարությունը բարեհաջող անցել է մոդերացիան և արդեն հրապարակված է։`
+        );
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Մոդերացիայի ժամանակ սխալ տեղի ունեցավ";
+
+        // Մերժվեց -> ջնջում ենք cars-ից և գցում drafts
+        await supabase.from("cars").delete().eq("id", snapshot.id);
+        await supabase.from("drafts").insert([snapshot.draftData]);
+        await fetchCars();
+
+        alert(
+          message +
+            "\n\nՀայտարարությունը պահպանվել է «Սևագրեր» բաժնում՝ խմբագրելու համար։"
+        );
+      }
+    })();
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Անհայտ սխալ տեղի ունեցավ";
+    alert(message);
+    setSubmitting(false);
+  }
+};
 
   const hasActiveFilters =
     searchQuery ||
