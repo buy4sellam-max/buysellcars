@@ -2197,15 +2197,35 @@ const handleSaveDraft = async () => {
     (url) => url !== DEFAULT_CAR_IMAGE
   );
 
-  const draftPayload = {
-    user_id: user.id,
-    make: make || "Անանուն մեքենա",
-    model: model || "",
-    year: year ? String(year) : "",
-    price: price || "",
-    description: description || "",
-    images: draftImages,
-  };
+ const draftPayload = {
+  user_id: user.id,
+  vehicle_type: vehicleType,
+  make: make || "Անանուն մեքենա",
+  model: model || "",
+  year: year ? String(year) : "",
+  price: price || "",
+  currency,
+  mileage: mileage || "",
+  mileage_unit: mileageUnit,
+  fuel,
+  engine_volume: engineVolume,
+  color,
+  interior_color: interiorColor,
+  headlights,
+  wheels,
+  exchange,
+  transmission,
+  body_type: bodyType,
+  steering,
+  gas_equipment: gasEquipment,
+  drivetrain,
+  customs_cleared: customsCleared,
+  location,
+  vin,
+  description: description || "",
+  images: draftImages,
+  features: features,
+};
 
   const { data, error } = activeDraftId
     ? await supabase
@@ -2326,6 +2346,23 @@ const handleOpenAddModal = () => {
     setHasViber(Boolean(car.has_viber));
     setExistingImages(getCarImages(car));
     setImageFiles([]);
+    // Լրացուցիչ հարմարությունների (features) վերականգնում
+    const rawFeatures = (car as any).features ?? [];
+    const parsedFeatures = Array.isArray(rawFeatures)
+      ? rawFeatures
+      : typeof rawFeatures === "string"
+        ? (() => {
+            try {
+              const parsed = JSON.parse(rawFeatures);
+              return Array.isArray(parsed)
+                ? parsed
+                : rawFeatures.split(",").map((s) => s.trim()).filter(Boolean);
+            } catch {
+              return rawFeatures.split(",").map((s) => s.trim()).filter(Boolean);
+            }
+          })()
+        : [];
+    setFeatures(parsedFeatures);
     setIsFormModalOpen(true);
   };
 
@@ -2732,14 +2769,14 @@ if (formattedPhone.replace(/\D/g, "").length < 7) {
     if (viewMode === "my" && user) {
       if (car.user_id !== user.id) return false;
       if (dashboardTab === "ads") {
-        if (adStatusFilter === "moderation") {
-          return car.status === "moderation";
+      if (adStatusFilter === "moderation") {
+          return car.status === "moderation" || car.status === "pending";
         }
-        if (adStatusFilter === "active" && car.status === "moderation") {
+        if (adStatusFilter === "active" && (car.status === "moderation" || car.status === "pending")) {
           return false;
         }
       }
-    } else if (car.status === "moderation") {
+    } else if (car.status === "moderation" || car.status === "pending") {
       return false;
     }
 
@@ -4466,13 +4503,52 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
         setMake(draft.make || "");
         setModel(draft.model || "");
         setYear(draft.year ? Number(draft.year) : new Date().getFullYear());
-        setPrice(draft.price || "");
-        setDescription(draft.description || "");
-        setExistingImages(draft.images || []);
-        setImageFiles([]);
-        setActiveDraftId(draft.id);
-        setEditingCar(null);
-        setIsFormModalOpen(true);
+        setVehicleType(draft.vehicle_type === "motorcycle" ? "motorcycle" : "car");
+setMake(draft.make || "");
+setModel(draft.model || "");
+setYear(draft.year ? Number(draft.year) : new Date().getFullYear());
+setPrice(draft.price || "");
+setCurrency(draft.currency === "֏" ? "֏" : "$");
+setMileage(draft.mileage || "");
+setMileageUnit(draft.mileage_unit === "մղոն" ? "մղոն" : "կմ");
+setFuel(draft.fuel || "Բենզին");
+setEngineVolume(draft.engine_volume || "2.0");
+setColor(draft.color || "Սև");
+setInteriorColor(draft.interior_color || "Սև");
+setHeadlights(draft.headlights || "LED");
+setWheels(draft.wheels || "R17");
+setExchange(Boolean(draft.exchange));
+setTransmission(draft.transmission || "Ավտոմատ");
+setBodyType(draft.body_type || "Սեդան");
+setSteering(draft.steering || "Ձախ");
+setGasEquipment(draft.gas_equipment || "Չկա");
+setDrivetrain(draft.drivetrain || "Առջևի");
+setCustomsCleared(draft.customs_cleared !== false);
+setLocation(draft.location || "Երևան");
+setVin(draft.vin || "");
+setDescription(draft.description || "");
+setExistingImages(draft.images || []);
+setImageFiles([]);
+
+// Լրացուցիչ հարմարությունների (features) վերականգնում
+const rawFeatures = draft.features ?? [];
+const parsedFeatures = Array.isArray(rawFeatures)
+  ? rawFeatures
+  : typeof rawFeatures === "string"
+    ? (() => {
+        try {
+          const parsed = JSON.parse(rawFeatures);
+          return Array.isArray(parsed) ? parsed : rawFeatures.split(",").map((s) => s.trim()).filter(Boolean);
+        } catch {
+          return rawFeatures.split(",").map((s) => s.trim()).filter(Boolean);
+        }
+      })()
+    : [];
+setFeatures(parsedFeatures);
+
+setActiveDraftId(draft.id);
+setEditingCar(null);
+setIsFormModalOpen(true);
       }}
       className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold cursor-pointer"
     >
