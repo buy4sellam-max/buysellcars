@@ -4913,7 +4913,7 @@ return (
         </div>
       </div>
 
-                    {index === 2 && (
+                    {index === 4 && (
                       <div className="col-span-full">
                         {renderHorizontalAdSlot(feedAdsList, "feed")}
                       </div>
