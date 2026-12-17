@@ -1060,6 +1060,16 @@ const handleBuyAccountPlan = async (
   const [dashboardTab, setDashboardTab] = useState<"ads" | "stats" | "services" | "settings">("ads");
   const [adStatusFilter, setAdStatusFilter] = useState<"all" | "active" | "draft" | "moderation">("all");
   const [draftCars, setDraftCars] = useState<any[]>([]);
+  useEffect(() => {
+  const savedDrafts = localStorage.getItem("draftCars");
+  if (savedDrafts) {
+    try {
+      setDraftCars(JSON.parse(savedDrafts));
+    } catch (e) {
+      console.error("Failed to parse drafts:", e);
+    }
+  }
+}, []);
   const [selectedSeller, setSelectedSeller] = useState<SellerFilter | null>(null);
 
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
