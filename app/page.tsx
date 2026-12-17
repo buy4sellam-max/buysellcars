@@ -4725,7 +4725,13 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
             {/* 1 տող մանր տվյալներ */}
             <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
               {[
-                car.mileage ? `${Number(car.mileage).toLocaleString()} կմ` : null,
+             car.mileage
+  ? `${Number(car.mileage).toLocaleString()} ${
+      ["mi", "mile", "մղոն"].includes(String(car.mileage_unit || "").toLowerCase())
+        ? "mile"
+        : "km"
+    }`
+  : null,
                 car.fuel || null,
                 car.engine_volume ? `${car.engine_volume}` : null,
               ]
