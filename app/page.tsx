@@ -2958,7 +2958,7 @@ setSubmitting(true);
     setSubmitting(true);
 
    try {
-      // 1. Նախ բեռնում ենք բոլոր նկարները, որպեսզի AI-ն ստուգի նաև դրանք
+     // 1. Նախ բեռնում ենք նոր նկարները (եթե կան)
       const uploadedUrls: string[] = [];
       if (imageFiles.length > 0) {
         for (const file of imageFiles) {
@@ -2967,7 +2967,12 @@ setSubmitting(true);
         }
       }
 
-      // 2. Ստուգում ենք և՛ տեքստը, և՛ բոլոր նկարները AI մոդերացիայով
+      // Միավորում ենք արդեն եղած նկարները (existingImages) և նորերը (uploadedUrls)
+      const allImagesToModerate = [...existingImages, ...uploadedUrls].filter(
+        (url) => url !== DEFAULT_CAR_IMAGE
+      );
+
+      // 2. Ստուգում ենք և՛ տեքստը, և՛ ԲՈԼՈՐ նկարները AI մոդերացիայով
       const modRes = await fetch("/api/gemini", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2976,7 +2981,7 @@ setSubmitting(true);
           data: {
             title: `${finalMake} ${finalModel} ${year}`,
             description,
-            imageUrls: uploadedUrls,
+            imageUrls: allImagesToModerate,
           },
         }),
       });
