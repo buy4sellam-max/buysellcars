@@ -7384,7 +7384,11 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                     !editingCar ? "w-full sm:w-1/2" : "w-full"
                   } bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold py-3 rounded-xl transition cursor-pointer`}
                 >
-                  {submitting ? "Պահպանվում է..." : "Պահպանել"}
+                  {submitting
+  ? "Հրապարակվում է..."
+  : editingCar
+    ? "Պահպանել"
+    : "Հրապարակել"}
                 </button>
               </div>
         </form>
