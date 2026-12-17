@@ -879,7 +879,9 @@ const fileInputRef = useRef<HTMLInputElement | null>(null);
     if (freeTopsLeft > 0) {
       setBuyingTop(true);
       const newFreeTops = freeTopsLeft - 1;
-      const topUntilDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      const currentTopUntil = car.top_until ? new Date(car.top_until).getTime() : 0;
+const baseTime = currentTopUntil > Date.now() ? currentTopUntil : Date.now();
+const topUntilDate = new Date(baseTime + 7 * 24 * 60 * 60 * 1000).toISOString();
 
       const { error: profileErr } = await supabase
         .from("profiles")
@@ -925,7 +927,9 @@ const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     setBuyingTop(true);
     const newBalance = walletBalance - pkg.price;
-    const topUntilDate = new Date(Date.now() + pkg.days * 24 * 60 * 60 * 1000).toISOString();
+    const currentTopUntil = topModalCar.top_until ? new Date(topModalCar.top_until).getTime() : 0;
+const baseTime = currentTopUntil > Date.now() ? currentTopUntil : Date.now();
+const topUntilDate = new Date(baseTime + pkg.days * 24 * 60 * 60 * 1000).toISOString();
 
     const { error: walletErr } = await supabase
       .from("profiles")
