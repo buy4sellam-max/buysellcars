@@ -2188,78 +2188,88 @@ if (formattedPhone.replace(/\D/g, "").length < 7) {
   };
 const handleSaveDraft = async () => {
   if (!user) return;
+  setSubmitting(true);
 
-  const uploadedUrls: string[] = [];
-  if (imageFiles.length > 0) {
-    for (const file of imageFiles) {
-      const url = await uploadSingleImage(file, "car");
-      uploadedUrls.push(url);
+  try {
+    const uploadedUrls: string[] = [];
+    if (imageFiles.length > 0) {
+      for (const file of imageFiles) {
+        const url = await uploadSingleImage(file, "car");
+        uploadedUrls.push(url);
+      }
     }
+
+    const draftImages = [...existingImages, ...uploadedUrls].filter(
+      (url) => url !== DEFAULT_CAR_IMAGE
+    );
+
+    const draftPayload = {
+      user_id: user.id,
+      vehicle_type: vehicleType,
+      make: make || "Անանուն մեքենա",
+      model: model || "",
+      year: year ? String(year) : "",
+      price: price || "",
+      currency,
+      mileage: mileage || "",
+      mileage_unit: mileageUnit,
+      fuel,
+      engine_volume: engineVolume,
+      color,
+      interior_color: interiorColor,
+      headlights,
+      wheels,
+      exchange,
+      transmission,
+      body_type: bodyType,
+      steering,
+      gas_equipment: gasEquipment,
+      drivetrain,
+      customs_cleared: customsCleared,
+      location,
+      vin,
+      description: description || "",
+      images: draftImages,
+      features: features,
+    };
+
+    const { data, error } = activeDraftId
+      ? await supabase
+          .from("drafts")
+          .update(draftPayload)
+          .eq("id", activeDraftId)
+          .select()
+          .single()
+      : await supabase
+          .from("drafts")
+          .insert(draftPayload)
+          .select()
+          .single();
+
+    if (error) {
+      console.error("Error saving draft:", error);
+      alert("Սխալ սևագիրը պահպանելիս․ " + error.message);
+      return;
+    }
+
+    setActiveDraftId(data.id);
+    setDraftCars((prev) =>
+      activeDraftId
+        ? prev.map((d) => (d.id === data.id ? data : d))
+        : [data, ...prev]
+    );
+
+    setIsFormModalOpen(false);
+    setViewMode("my");
+    setDashboardTab("ads");
+    setAdStatusFilter("draft");
+  } catch (err: unknown) {
+    const msg =
+      err instanceof Error ? err.message : "Չհաջողվեց պահպանել սևագիրը";
+    alert(msg);
+  } finally {
+    setSubmitting(false);
   }
-
-  const draftImages = [...existingImages, ...uploadedUrls].filter(
-    (url) => url !== DEFAULT_CAR_IMAGE
-  );
-
- const draftPayload = {
-  user_id: user.id,
-  vehicle_type: vehicleType,
-  make: make || "Անանուն մեքենա",
-  model: model || "",
-  year: year ? String(year) : "",
-  price: price || "",
-  currency,
-  mileage: mileage || "",
-  mileage_unit: mileageUnit,
-  fuel,
-  engine_volume: engineVolume,
-  color,
-  interior_color: interiorColor,
-  headlights,
-  wheels,
-  exchange,
-  transmission,
-  body_type: bodyType,
-  steering,
-  gas_equipment: gasEquipment,
-  drivetrain,
-  customs_cleared: customsCleared,
-  location,
-  vin,
-  description: description || "",
-  images: draftImages,
-  features: features,
-};
-
-  const { data, error } = activeDraftId
-    ? await supabase
-        .from("drafts")
-        .update(draftPayload)
-        .eq("id", activeDraftId)
-        .select()
-        .single()
-    : await supabase
-        .from("drafts")
-        .insert(draftPayload)
-        .select()
-        .single();
-
-  if (error) {
-    console.error("Error saving draft:", error);
-    return;
-  }
-
-  setActiveDraftId(data.id);
-  setDraftCars((prev) =>
-    activeDraftId
-      ? prev.map((d) => (d.id === data.id ? data : d))
-      : [data, ...prev]
-  );
-
-  setIsFormModalOpen(false);
-  setViewMode("my");
-  setDashboardTab("ads");
-  setAdStatusFilter("draft");
 };
  const resetFormFields = () => {
     setEditingCar(null);
@@ -7586,33 +7596,31 @@ return (
             />
           </div>
 <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
-                {!editingCar && (
-                  <button
-                    type="button"
-                    onClick={handleSaveDraft}
-                    className="w-full sm:w-1/2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-3 rounded-xl transition cursor-pointer"
-                  >
-                    Պահպանել սևագիր
-                  </button>
-                )}
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className={`${
-                    !editingCar ? "w-full sm:w-1/2" : "w-full"
-                  } bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold py-3 rounded-xl transition cursor-pointer`}
-                >
-                  {submitting
-  ? "Հրապարակվում է..."
-  : editingCar
-    ? "Պահպանել"
-    : "Հրապարակել"}
-                </button>
-              </div>
-        </form>
-      </div>
-    </div>
-  )}
+  <button
+  type="button"
+  disabled={submitting}
+  onClick={handleSaveDraft}
+  className="w-full sm:w-1/2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-800 font-bold py-3 rounded-xl"
+>
+  {submitting ? "Պահպանվում է..." : "Պահպանել սևագիր"}
+</button>
+  <button
+    type="submit"
+    disabled={submitting}
+    className="w-full sm:w-1/2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold py-3 rounded-xl"
+  >
+    {submitting
+      ? "Հրապարակվում է..."
+      : editingCar
+      ? "Պահպանել"
+      : "Հրապարակել"}
+        </button>
+  </div>
+            </form>
+          </div>
+        </div>
+      )}
+        
 {isServicesModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4"
