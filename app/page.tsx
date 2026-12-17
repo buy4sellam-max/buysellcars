@@ -3405,11 +3405,11 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                     setSelectedSeller(null);
                     setViewMode(viewMode === "my" ? "all" : "my");
                   }}
-                  className={`font-medium px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm transition cursor-pointer whitespace-nowrap flex items-center gap-2 ${
-                    viewMode === "my"
-                      ? "bg-blue-50 text-blue-700 border border-blue-200"
-                      : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                  }`}
+                  className={`hidden sm:flex items-center gap-1.5 font-medium px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm transition cursor-pointer ${
+  viewMode === "my"
+    ? "bg-blue-50 text-blue-700 border border-blue-200"
+    : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+}`}
                 >
                   {currentUserAvatar ? (
                     <img
