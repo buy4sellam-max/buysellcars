@@ -4271,7 +4271,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                           </td>
                           <td className="py-3 px-4">
                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold text-xs">
-                            👁 {(car as any).views ?? 0}
+                            👁 {car.clicks_count || 0}
                             </span>
                           </td>
                           <td className="py-3 px-4">
@@ -4500,9 +4500,6 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
     <button
       type="button"
       onClick={() => {
-        setMake(draft.make || "");
-        setModel(draft.model || "");
-        setYear(draft.year ? Number(draft.year) : new Date().getFullYear());
         setVehicleType(draft.vehicle_type === "motorcycle" ? "motorcycle" : "car");
 setMake(draft.make || "");
 setModel(draft.model || "");
