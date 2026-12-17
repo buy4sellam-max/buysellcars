@@ -2969,7 +2969,7 @@ setSubmitting(true);
         model: finalModel,
         year: Number(year),
         price: Number(price),
-        mileage: Number(mileage) || 0,
+        mileage: Number(String(mileage).replace(/[^\d]/g, "")) || 0,
         mileage_unit: mileageUnit,
         fuel,
         engine_volume: engineVolume.trim(),
