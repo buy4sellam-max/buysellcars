@@ -5301,18 +5301,18 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Հեռախոս (+374XXXXXXXX)
-                  </label>
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={12}
-                    placeholder="+37433412444"
-                    value={adPhone}
-                    onChange={(e) => setAdPhone(formatArmenianPhoneInput(e.target.value))}
-                    className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-blue-500"
-                  />
+                 <label className="block text-xs font-medium text-slate-700 mb-1">
+  Հեռախոս (+374 / +7 / +1...)
+</label>
+<input
+  type="tel"
+  inputMode="tel"
+  maxLength={18}
+  placeholder="+37433412444"
+  value={adPhone}
+  onChange={(e) => setAdPhone(e.target.value.replace(/[^\d+]/g, ""))}
+  className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-blue-500"
+/>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
