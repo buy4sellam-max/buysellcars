@@ -1435,8 +1435,8 @@ useEffect(() => {
     rawPhone: string,
     excludeUserId?: string
   ): Promise<boolean> => {
-    const clean = formatArmenianPhoneInput(rawPhone);
-    if (!isValidArmenianPhone(clean)) return false;
+   const clean = rawPhone.replace(/[^\d+]/g, "").trim();
+if (clean.replace(/\D/g, "").length < 7) return false;
 
     if (!excludeUserId) {
   await supabase.rpc("cleanup_unconfirmed_phone", { target_phone: clean });
