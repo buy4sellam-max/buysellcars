@@ -32,7 +32,7 @@ export async function POST(req: Request) {
 
 Վերադարձրու միայն պատրաստի նկարագրության տեքստը՝ առանց ավելորդ նախաբանի։`;
       parts.push({ text: prompt });
-   } else if (action === 'parse_search') {
+    } else if (action === 'parse_search') {
       prompt = `You are a smart, friendly Armenian automotive consultant for BuySellCars.am.
 User typed (may be partial word, translit Armenian, Armenian, Russian, or English): "${query || ''}"
 Cars catalog JSON: ${JSON.stringify(cars || [])}
@@ -55,11 +55,11 @@ Return ONLY valid raw JSON (no markdown):
 {"matchedIds": [...], "cleanQuery": "...", "suggestion": "..."}`;
       parts.push({ text: prompt });
     } else if (action === 'moderate') {
-     prompt = `Դու BuySellCars.am ավտոհայտարարությունների հարթակի խիստ և մանրակրկիտ AI մոդերատոր ես։
-Ստուգիր հայտարարության և՛ տեքստը, և՛ կցված նկարը (եթե նկար կցված է)։
+      prompt = `Դու BuySellCars.am ավտոհայտարարությունների հարթակի խիստ և մանրակրկիտ AI մոդերատոր ես։
+Ստուգիր հայտարարության և՛ տեքստը, և՛ բոլոր կցված նկարները։
 
 Մերժիր հայտարարությունը ("approved": false), եթե՝
-1. Նկարում պատկերված ՉԷ իրական ավտոմեքենա, մոտոցիկլետ, բեռնատար, ավտոբուս կամ դրա սրահը/շարժիչը (օրինակ՝ մոմ, հագուստ, սքրինշոթ, կողմնակի առարկա)։
+1. Գոնե մեկ նկարում պատկերված ՉԷ իրական ավտոմեքենա, մոտոցիկլետ, բեռնատար, ավտոբուս կամ դրա սրահը/շարժիչը (օրինակ՝ մոմ, հագուստ, սքրինշոթ, գովազդ, կողմնակի առարկա)։
 2. Նկարում երևացող մեքենայի մակնիշն ու մոդելը (լոգո, լույսեր, թափք) չեն համապատասխանում հայտարարության վերնագրին/տվյալներին (օրինակ՝ Opel-ի նկարով Mercedes վաճառել)։
 3. Նկարում մեքենայի գույնը, թափքի տեսակը կամ սերունդը/տարեթիվը ակնհայտորեն չեն համապատասխանում գրվածին։
 4. Նկարում կան կողմնակի կայքերի մեծ ջրանիշեր (watermarks) կամ հեռախոսահամարներ։
@@ -74,22 +74,42 @@ Return ONLY valid raw JSON (no markdown):
 
       parts.push({ text: prompt });
 
-      if (data.imageUrl && typeof data.imageUrl === 'string') {
+      const urlsToCheck: string[] = Array.isArray(data.imageUrls)
+        ? data.imageUrls.filter((u: unknown) => typeof u === 'string' && u.length > 0)
+        : data.imageUrl && typeof data.imageUrl === 'string'
+        ? [data.imageUrl]
+        : [];
+
+      if (urlsToCheck.length === 0) {
+        return NextResponse.json({
+          approved: false,
+          reason: 'Հայտարարությունը պետք է ունենա առնվազն մեկ իրական ավտոմեքենայի նկար։',
+        });
+      }
+
+      for (const url of urlsToCheck) {
         try {
-          const imgRes = await fetch(data.imageUrl);
-          if (imgRes.ok) {
-            const arrayBuffer = await imgRes.arrayBuffer();
-            const base64Data = Buffer.from(arrayBuffer).toString('base64');
-            const mimeType = imgRes.headers.get('content-type') || 'image/jpeg';
-            parts.push({
-              inline_data: {
-                mime_type: mimeType,
-                data: base64Data,
-              },
+          const imgRes = await fetch(url);
+          if (!imgRes.ok) {
+            return NextResponse.json({
+              approved: false,
+              reason: 'Չհաջողվեց բեռնել նկարները ստուգման համար։ Խնդրում ենք վերբեռնել նորից։',
             });
           }
+          const arrayBuffer = await imgRes.arrayBuffer();
+          const base64Data = Buffer.from(arrayBuffer).toString('base64');
+          const mimeType = imgRes.headers.get('content-type') || 'image/jpeg';
+          parts.push({
+            inline_data: {
+              mime_type: mimeType,
+              data: base64Data,
+            },
+          });
         } catch {
-          // Եթե նկարը հնարավոր չեղավ բեռնել, ստուգում ենք առնվազն տեքստը
+          return NextResponse.json({
+            approved: false,
+            reason: 'Նկարների ստուգման ժամանակ սխալ առաջացավ։ Փորձեք կրկին։',
+          });
         }
       }
     } else {
@@ -110,6 +130,12 @@ Return ONLY valid raw JSON (no markdown):
     const result = await response.json();
 
     if (!response.ok) {
+      if (action === 'moderate') {
+        return NextResponse.json({
+          approved: false,
+          reason: 'AI մոդերացիան ժամանակավորապես անհասանելի է։ Հայտարարությունը մնացել է սևագրերում։',
+        });
+      }
       return NextResponse.json(
         { error: result.error?.message || 'Gemini API error' },
         { status: response.status }
@@ -132,11 +158,17 @@ Return ONLY valid raw JSON (no markdown):
       try {
         const cleaned = text.replace(/```json|```/g, '').trim();
         const parsed = JSON.parse(cleaned);
-        return NextResponse.json(parsed);
+        const isApproved = parsed?.approved === true;
+        return NextResponse.json({
+          approved: isApproved,
+          reason: isApproved
+            ? ''
+            : parsed?.reason || 'Հայտարարությունը չի անցել մոդերացիան։ Ստուգեք նկարներն ու տվյալները։',
+        });
       } catch {
         return NextResponse.json({
           approved: false,
-          reason: 'Չհաջողվեց ստուգել հայտարարությունը, փորձեք կրկին',
+          reason: 'Չհաջողվեց ստուգել հայտարարությունը, փորձեք կրկին։',
         });
       }
     }
@@ -145,7 +177,11 @@ Return ONLY valid raw JSON (no markdown):
   } catch (error) {
     console.error('Gemini route error:', error);
     return NextResponse.json(
-      { error: 'Internal server error' },
+      {
+        approved: false,
+        error: 'Internal server error',
+        reason: 'Սերվերի սխալ։ Հայտարարությունը չի հրապարակվել։',
+      },
       { status: 500 }
     );
   }

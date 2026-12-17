@@ -2947,8 +2947,17 @@ if (!description.trim()) {
 setSubmitting(true);
     setSubmitting(true);
 
-    try {
-      // AI Մոդերացիա՝ ստուգում ենք նկարագրությունը մինչև պահպանելը
+   try {
+      // 1. Նախ բեռնում ենք բոլոր նկարները, որպեսզի AI-ն ստուգի նաև դրանք
+      const uploadedUrls: string[] = [];
+      if (imageFiles.length > 0) {
+        for (const file of imageFiles) {
+          const url = await uploadSingleImage(file, "car");
+          uploadedUrls.push(url);
+        }
+      }
+
+      // 2. Ստուգում ենք և՛ տեքստը, և՛ բոլոր նկարները AI մոդերացիայով
       const modRes = await fetch("/api/gemini", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2957,22 +2966,18 @@ setSubmitting(true);
           data: {
             title: `${finalMake} ${finalModel} ${year}`,
             description,
+            imageUrls: uploadedUrls,
           },
         }),
       });
-      const modData = await modRes.json();
-      if (modData.approved === false) {
-        throw new Error(
-          `Հայտարարությունը մերժվել է AI մոդերացիայի կողմից. ${modData.reason || "Անթույլատրելի բովանդակություն"}`
-        );
-      }
-      const uploadedUrls: string[] = [];
 
-      if (imageFiles.length > 0) {
-        for (const file of imageFiles) {
-          const url = await uploadSingleImage(file, "car");
-          uploadedUrls.push(url);
-        }
+      const modData = await modRes.json();
+      if (!modRes.ok || modData.approved !== true) {
+        throw new Error(
+          `Հայտարարությունը մերժվել է AI մոդերացիայի կողմից․ ${
+            modData.reason || "Անթույլատրելի բովանդակություն կամ անհամապատասխան նկար"
+          }`
+        );
       }
 
       const combinedImages = [...existingImages, ...uploadedUrls].filter(
@@ -3048,9 +3053,9 @@ setSubmitting(true);
 
  const { error: insertError } = await supabase
         .from("cars")
-        .insert([{ ...carPayload, user_id: user.id, status: "moderation" }]);
+        .insert([{ ...carPayload, user_id: user.id, status: "active" }]);
       if (insertError) {
-        throw new Error("Բազայում պահպանելու սխալ: " + insertError.message);
+        throw new Error("Բազայում պահպանելու սխալ․ " + insertError.message);
       }
 
       if (activeDraftId) {
@@ -3058,19 +3063,39 @@ setSubmitting(true);
         setDraftCars((prev) => prev.filter((d) => d.id !== activeDraftId));
         setActiveDraftId(null);
       }
-    }
+            }
+
       resetFormFields();
       setIsFormModalOpen(false);
       await fetchCars();
+      alert("Ձեր հայտարարությունը բարեհաջող անցել է մոդերացիան և արդեն հրապարակված է։");
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : "Անհայտ սխալ տեղի ունեցավ";
-      alert(message);
+
+      // Եթե AI մոդերացիան է մերժել, պահում ենք Սևագրերում (drafts)
+      if (message.includes("AI մոդերացիայի կողմից")) {
+        try {
+          await supabase.from("drafts").insert([
+            {
+              user_id: user.id,
+              make: finalMake,
+              model: finalModel,
+              year: Number(year) || null,
+              price: Number(price) || null,
+              description: description.trim(),
+            },
+          ]);
+        } catch (draftErr) {
+          console.error("Draft save error:", draftErr);
+        }
+      }
+      alert(message + "\n\nՀայտարարությունը պահպանվել է «Սևագրեր» բաժնում՝ խմբագրելու համար։");
     } finally {
       setSubmitting(false);
     }
   };
-
+  
   const hasActiveFilters =
     searchQuery ||
     selectedMake !== "ALL_MAKES" ||
