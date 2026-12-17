@@ -5735,22 +5735,30 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
 
               <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl text-sm mb-4">
                 <div>
-                  <span className="text-slate-400 block text-xs">
-                    {t.mileageLabel}
-                  </span>
-                  <span className="font-semibold">
-                    {selectedCar.mileage.toLocaleString()}{" "}
-                    {selectedCar.mileage_unit || "կմ"}
-                  </span>
-                </div>
-                <div>
   <span className="text-slate-400 block text-xs">
-    👁 Դիտումներ
+    {t.mileageLabel}
   </span>
   <span className="font-semibold">
-    {(selectedCar.clicks_count ?? 0).toLocaleString()}
-  </span>
+  {selectedCar.mileage && Number(selectedCar.mileage) > 0
+    ? `${Number(selectedCar.mileage).toLocaleString()} ${
+        ["mi", "mile", "մղոն"].includes(String(selectedCar.mileage_unit || "").toLowerCase())
+          ? "mile"
+          : "km"
+      }`
+    : "Նշված չէ"}
+</span>
 </div>
+
+{user?.id && selectedCar.user_id === user.id && (
+  <div>
+    <span className="text-slate-400 block text-xs">
+      👁 Դիտումներ
+    </span>
+    <span className="font-semibold">
+      {(selectedCar.clicks_count ?? 0).toLocaleString()}
+    </span>
+  </div>
+)}
                 <div>
                   <span className="text-slate-400 block text-xs">
                     {t.engineVolumeLabel}
