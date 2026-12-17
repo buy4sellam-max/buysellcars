@@ -630,15 +630,7 @@ const getCarImages = (car: Car): string[] => {
 };
 
 const formatArmenianPhoneInput = (raw: string): string => {
-  let digits = raw.replace(/\D/g, "");
-  if (digits.startsWith("374")) {
-    digits = digits.slice(3);
-  }
-  if (digits.startsWith("0")) {
-    digits = digits.slice(1);
-  }
-  digits = digits.slice(0, 8);
-  return `+374${digits}`;
+  return raw.replace(/[^\d+]/g, "");
 };
 
 const isValidArmenianPhone = (phoneStr: string): boolean => {
@@ -2101,11 +2093,7 @@ const threadKey = `${car.id}_${car.user_id}`;
   const handleOpenProfileSettings = () => {
     if (!user) return;
     setProfileName(user.user_metadata?.full_name || "");
-    setProfilePhone(
-      user.user_metadata?.phone
-        ? formatArmenianPhoneInput(user.user_metadata.phone)
-        : "+374"
-    );
+    setProfilePhone(user.user_metadata?.phone || "");
     setProfileHasWhatsapp(Boolean(user.user_metadata?.has_whatsapp));
     setProfileHasViber(Boolean(user.user_metadata?.has_viber));
     setProfileAvatarUrl(user.user_metadata?.avatar_url || "");
@@ -2124,13 +2112,13 @@ const threadKey = `${car.id}_${car.user_id}`;
       return;
     }
 
-    const formattedPhone = formatArmenianPhoneInput(profilePhone);
-    if (!isValidArmenianPhone(formattedPhone)) {
-      setProfileError(
-        "Հեռախոսահամարը պետք է լինի խիստ +374XXXXXXXX ձևաչափով (օր.՝ +37433412444)"
-      );
-      return;
-    }
+   const formattedPhone = profilePhone.replace(/[^\d+]/g, "").trim();
+if (formattedPhone.replace(/\D/g, "").length < 7) {
+  setProfileError(
+    "Խնդրում ենք մուտքագրել ճիշտ հեռախոսահամար (օր.՝ +37433412444 կամ +79991234567)"
+  );
+  return;
+}
 
     setProfileSaving(true);
     try {
@@ -2278,11 +2266,7 @@ const handleSaveDraft = async () => {
     setDescription("");
     setExistingImages([]);
     setImageFiles([]);
-    setPhone(
-      user?.user_metadata?.phone
-        ? formatArmenianPhoneInput(user.user_metadata.phone)
-        : "+374"
-    );
+    setPhone(user?.user_metadata?.phone || "");
     setHasWhatsapp(Boolean(user?.user_metadata?.has_whatsapp));
     setHasViber(Boolean(user?.user_metadata?.has_viber));
   };
@@ -2296,7 +2280,7 @@ const handleOpenAddModal = () => {
       setPendingFavoriteCarId(null);
       setAuthError("");
       setVerificationSentTo("");
-      setAuthPhone("+374");
+      setAuthPhone("");
       setIsAuthModalOpen(true);
     } else if (!user.email_confirmed_at) {
       setVerificationSentTo(user.email || "");
@@ -2337,9 +2321,7 @@ const handleOpenAddModal = () => {
     setLocation(car.location || "Երևան");
     setVin(car.vin || "");
     setDescription(car.description || "");
-    setPhone(
-      formatArmenianPhoneInput(user?.user_metadata?.phone || car.phone || "+374")
-    );
+   setPhone(user?.user_metadata?.phone || car.phone || "");
     setHasWhatsapp(Boolean(car.has_whatsapp));
     setHasViber(Boolean(car.has_viber));
     setExistingImages(getCarImages(car));
@@ -3638,7 +3620,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
               setPendingFavoriteCarId(null);
               setAuthError("");
               setVerificationSentTo("");
-              setAuthPhone("+374");
+              setAuthPhone("+");
               setIsAuthModalOpen(true);
             }}
             className="flex flex-col items-center text-[11px] font-medium text-slate-500"
@@ -6335,23 +6317,20 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                       </div>
 
                       <div>
-                        <label className="block font-medium text-slate-700 mb-1">
-                          Հեռախոս (+374XXXXXXXX) *
-                        </label>
-                        <input
-                          type="tel"
-                          inputMode="numeric"
-                          required
-                          maxLength={12}
-                          pattern="^\+374[1-9]\d{7}$"
-                          placeholder="+37433412444"
-                          value={authPhone}
-                          onChange={(e) =>
-                            setAuthPhone(formatArmenianPhoneInput(e.target.value))
-                          }
-                          className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-blue-500"
-                        />
-                      </div>
+  <label className="block font-medium text-slate-700 mb-1">
+    Հեռախոս (+374 / +7 / +1...) *
+  </label>
+  <input
+    type="tel"
+    inputMode="tel"
+    required
+    maxLength={18}
+    placeholder="+374 / +7 ..."
+    value={authPhone}
+    onChange={(e) => setAuthPhone(e.target.value.replace(/[^\d+]/g, ""))}
+    className="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-blue-500"
+  />
+</div>
 
                       <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex gap-4">
                         <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-800">
@@ -6438,7 +6417,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                       onClick={() => {
                         setAuthMode("register");
                         setAuthError("");
-                        setAuthPhone("+374");
+                        setAuthPhone("+");
                       }}
                       className="text-blue-600 font-semibold hover:underline cursor-pointer"
                     >
