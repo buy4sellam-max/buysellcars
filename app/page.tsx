@@ -3460,12 +3460,12 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
               </button>
             )}
 
-            <button
-              onClick={handleOpenAddModal}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer shadow-sm whitespace-nowrap"
-            >
-              {t.addBtn}
-            </button>
+           <button
+  onClick={handleOpenAddModal}
+  className="hidden sm:inline-flex bg-blue-600 hover:bg-blue-700 text-white font-medium px-3 sm:px-4 py-2 rounded-lg te..."
+>
+  {t.addBtn}
+</button>
           </div>
         </div>
       </header>
