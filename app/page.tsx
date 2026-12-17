@@ -3429,18 +3429,18 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                 </button>
                 <button
                   onClick={() => setIsTopupModalOpen(true)}
-                  className="flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold transition"
+                className="flex items-center gap-1.5 whitespace-nowrap bg-emerald-50 hover:bg-emerald-100 text-emerald-700..."
                   title="Լիցքավորել բալանսը"
                 >
                   <span>💳 {walletBalance.toLocaleString()} ֏</span>
                   <span className="bg-emerald-600 text-white rounded-md px-1.5 py-0.5 text-[10px]">+</span>
                 </button>
                 <button
-                  onClick={handleLogout}
-                  className="text-slate-500 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-medium px-2.5 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer whitespace-nowrap"
-                >
-                  {t.logoutBtn}
-                </button>
+  onClick={handleLogout}
+  className="hidden sm:inline-flex text-slate-500 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-medium..."
+>
+  {t.logoutBtn}
+</button>
               </>
             ) : (
               <button
@@ -3600,6 +3600,13 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
               >
                 ⚙️ Պրոֆիլի կարգավորումներ
               </button>
+              <button
+  type="button"
+  onClick={handleLogout}
+  className="sm:hidden bg-rose-500/20 border border-rose-400/40 text-rose-100 hover:bg-rose-500/30 font-semibold px-4 py-2.5 rounded-xl text-sm transition cursor-pointer"
+>
+  {t.logoutBtn}
+</button>
             </div>
           </div>
         </section>
