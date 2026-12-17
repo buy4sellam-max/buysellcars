@@ -2169,6 +2169,18 @@ const threadKey = `${car.id}_${car.user_id}`;
 const handleSaveDraft = async () => {
   if (!user) return;
 
+  const uploadedUrls: string[] = [];
+  if (imageFiles.length > 0) {
+    for (const file of imageFiles) {
+      const url = await uploadSingleImage(file, "car");
+      uploadedUrls.push(url);
+    }
+  }
+
+  const draftImages = [...existingImages, ...uploadedUrls].filter(
+    (url) => url !== DEFAULT_CAR_IMAGE
+  );
+
   const { data, error } = await supabase
     .from("drafts")
     .insert({
@@ -2178,6 +2190,7 @@ const handleSaveDraft = async () => {
       year: year ? String(year) : "",
       price: price || "",
       description: description || "",
+      images: draftImages,
     })
     .select()
     .single();
@@ -4377,6 +4390,8 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
     setYear(draft.year ? Number(draft.year) : new Date().getFullYear());
     setPrice(draft.price || "");
     setDescription(draft.description || "");
+    setExistingImages(draft.images || []);
+setImageFiles([]);
     setEditingCar(null);
     setIsFormModalOpen(true);
   }}
