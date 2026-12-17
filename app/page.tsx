@@ -2773,11 +2773,14 @@ if (formattedPhone.replace(/\D/g, "").length < 7) {
     if (viewMode === "my" && user) {
       if (car.user_id !== user.id) return false;
       if (dashboardTab === "ads") {
-      if (adStatusFilter === "moderation") {
+        if (adStatusFilter === "draft") {
+          return false; // Սևագրեր տաբում ակտիվ մեքենաներ չցուցադրել
+        }
+        if (adStatusFilter === "moderation") {
           return car.status === "moderation" || car.status === "pending";
         }
-        if (adStatusFilter === "active" && (car.status === "moderation" || car.status === "pending")) {
-          return false;
+        if (adStatusFilter === "active") {
+          return car.status !== "moderation" && car.status !== "pending";
         }
       }
     } else if (car.status === "moderation" || car.status === "pending") {
@@ -4616,11 +4619,18 @@ setIsFormModalOpen(true);
 )}
                 {/* Առանձին դաշտ միայն TOP հայտարարությունների համար */}
                 {(() => {
-                  const topCarsList = filteredCars.filter(
-                    (c) => c.top_until && new Date(c.top_until).getTime() > Date.now()
-                  );
-                  if (topCarsList.length === 0) return null;
-                  return (
+                 const topCarsList = filteredCars.filter(
+  (c) => c.top_until && new Date(c.top_until).getTime() > Date.now()
+);
+if (
+  topCarsList.length === 0 ||
+  (viewMode === "my" &&
+    dashboardTab === "ads" &&
+    (adStatusFilter === "draft" || adStatusFilter === "moderation"))
+) {
+  return null;
+}
+return (
                     <div className="mb-5 bg-amber-50/80 border border-amber-200 rounded-2xl p-2.5 sm:p-3.5">
                       <div className="flex items-center justify-between mb-2.5">
                         <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-900">
