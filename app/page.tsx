@@ -4219,157 +4219,192 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
          
                 {/* Ձեռքով որոնման և ֆիլտրերի վահանակ */}
 {showFilters && (
-  <div className="mt-2.5 p-3 sm:p-4 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-3">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="text-xs sm:text-sm font-bold text-slate-800">
-        {t.manualFiltersTitle || "Ձեռքով որոնում և ֆիլտրեր"}
-      </span>
-      <div className="flex items-center gap-2">
+  <div
+    className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4"
+    onClick={() => setShowFilters(false)}
+  >
+    <div
+      className="flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl sm:max-w-3xl sm:rounded-2xl"
+      onClick={(e) => e.stopPropagation()}
+    >
+      {/* Վերնագիր */}
+      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3.5 sm:px-6">
+        <h3 className="text-base font-semibold sm:text-lg">
+          {t.manualFiltersTitle || "Ձեռքով որոնում և ֆիլտրեր"}
+        </h3>
+        <button
+          type="button"
+          onClick={() => setShowFilters(false)}
+          aria-label="Փակել"
+          className="rounded-lg px-2.5 py-1 text-slate-300 hover:bg-slate-800 hover:text-white"
+        >
+          ✕
+        </button>
+      </div>
+
+      {/* Scroll միայն ներսում */}
+      <div className="grid grid-cols-1 gap-4 overflow-y-auto px-4 py-4 pb-6 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
+        <div>
+          <label className="mb-1 block text-xs text-slate-400">Մակնիշ</label>
+          <select
+            value={selectedMake}
+            onChange={(e) => handleMakeChange(e.target.value)}
+            className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-base text-white sm:text-sm"
+          >
+            <option value="ALL_MAKES">Բոլոր մակնիշները</option>
+            {/* Այստեղ թող քո մակնիշների option-ները */}
+          </select>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs text-slate-400">Մոդել</label>
+          <select
+            value={selectedModel}
+            onChange={(e) => setSelectedModel(e.target.value)}
+            className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-base text-white sm:text-sm"
+          >
+            <option value="ALL_MODELS">Բոլոր մոդելները</option>
+            {/* Այստեղ թող քո մոդելների option-ները */}
+          </select>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs text-slate-400">Դասավորել</label>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-base text-white sm:text-sm"
+          >
+            <option value="newest">Նորերը սկզբում</option>
+            <option value="price_asc">Գին՝ աճման կարգով</option>
+            <option value="price_desc">Գին՝ նվազման կարգով</option>
+          </select>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="mb-1 block text-xs text-slate-400">Տարի (սկսած)</label>
+            <input
+              type="number"
+              value={yearFrom}
+              onChange={(e) => setYearFrom(e.target.value)}
+              placeholder="1990"
+              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-base text-white sm:text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-slate-400">Տարի (մինչև)</label>
+            <input
+              type="number"
+              value={yearTo}
+              onChange={(e) => setYearTo(e.target.value)}
+              placeholder="2026"
+              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-base text-white sm:text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="mb-1 block text-xs text-slate-400">Գին սկսած ($)</label>
+            <input
+              type="number"
+              value={priceFrom}
+              onChange={(e) => setPriceFrom(e.target.value)}
+              placeholder="0"
+              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-base text-white sm:text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-slate-400">Գին մինչև ($)</label>
+            <input
+              type="number"
+              value={priceTo}
+              onChange={(e) => setPriceTo(e.target.value)}
+              placeholder="100000"
+              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-base text-white sm:text-sm"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs text-slate-400">Մաքսազերծված</label>
+          <select
+            value={selectedCustoms}
+            onChange={(e) => setSelectedCustoms(e.target.value)}
+            className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-base text-white sm:text-sm"
+          >
+            <option value="ALL">Կարևոր չէ</option>
+            <option value="YES">Այո</option>
+            <option value="NO">Ոչ</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs text-slate-400">Ղեկ</label>
+          <select
+            value={selectedSteering}
+            onChange={(e) => setSelectedSteering(e.target.value)}
+            className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-base text-white sm:text-sm"
+          >
+            <option value="ALL">Ցանկացած</option>
+            <option value="LEFT">Ձախ</option>
+            <option value="RIGHT">Աջ</option>
+          </select>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-2">
+          <label className="inline-flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={onlyElectric}
+              onChange={(e) => setOnlyElectric(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-600"
+            />
+            Միայն էլեկտրական
+          </label>
+          <label className="inline-flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={onlyMoto}
+              onChange={(e) => setOnlyMoto(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-600"
+            />
+            Միայն մոտոցիկլ
+          </label>
+        </div>
+      </div>
+
+      {/* Ֆիքսված ներքևի վահանակ */}
+      <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t border-slate-800 bg-slate-900 px-4 py-3 sm:px-6">
         <button
           type="button"
           onClick={() => {
             handleMakeChange("ALL_MAKES");
             setSelectedModel("ALL_MODELS");
+            setYearFrom("");
+            setYearTo("");
             setPriceFrom("");
             setPriceTo("");
             setSelectedCustoms("ALL");
+            setSelectedSteering("ALL");
             setOnlyElectric(false);
             setOnlyMoto(false);
             setSearchQuery("");
+            setSortBy("newest");
           }}
-          className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
+          className="rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200 hover:bg-slate-800"
         >
-          {t.resetFilters || "Մաքրել"}
+          Մաքրել
         </button>
         <button
           type="button"
           onClick={() => setShowFilters(false)}
-          className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer"
+          className="flex-1 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-500 sm:flex-initial"
         >
-          {t.close || "Փակել"}
+          Կիրառել
         </button>
       </div>
-    </div>
-
-    {/* Տրանսպորտի տեսակ */}
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-      <button
-        type="button"
-        onClick={() => {
-          setOnlyMoto(false);
-          setOnlyElectric(false);
-          setSearchQuery("");
-        }}
-        className={`px-3 py-2 rounded-xl border text-xs font-bold text-left transition cursor-pointer ${
-          !onlyMoto && !onlyElectric && !searchQuery
-            ? "bg-blue-50 border-blue-400 text-blue-900"
-            : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
-        }`}
-      >
-        {t.catCarTitle || "Ավտոմեքենա"}
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          setOnlyMoto(true);
-          setOnlyElectric(false);
-          handleMakeChange("ALL_MAKES");
-          setSelectedModel("ALL_MODELS");
-        }}
-        className={`px-3 py-2 rounded-xl border text-xs font-bold text-left transition cursor-pointer ${
-          onlyMoto
-            ? "bg-amber-50 border-amber-400 text-amber-900"
-            : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
-        }`}
-      >
-        {t.catMotoTitle || "Մոտոցիկլ"}
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          setOnlyMoto(false);
-          setOnlyElectric(false);
-          setSearchQuery("Բեռնատար");
-        }}
-        className={`px-3 py-2 rounded-xl border text-xs font-bold text-left transition cursor-pointer ${
-          searchQuery === "Բեռնատար"
-            ? "bg-sky-50 border-sky-400 text-sky-900"
-            : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
-        }`}
-      >
-        {t.catTruckTitle || "Բեռնատար"}
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          setOnlyMoto(false);
-          setOnlyElectric(false);
-          setSearchQuery("Ավտոբուս");
-        }}
-        className={`px-3 py-2 rounded-xl border text-xs font-bold text-left transition cursor-pointer ${
-          searchQuery === "Ավտոբուս"
-            ? "bg-indigo-50 border-indigo-400 text-indigo-900"
-            : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
-        }`}
-      >
-        {t.catBusTitle || "Ավտոբուս"}
-      </button>
-    </div>
-
-    {/* Մակնիշ, Մոդել, Գին, Մաքսազերծված */}
-    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-      <select
-        value={selectedMake}
-        onChange={(e) => handleMakeChange(e.target.value)}
-        className="px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl"
-      >
-        <option value="ALL_MAKES">{t.allMakes}</option>
-        {searchFilterMakes.map((m) => (
-          <option key={m} value={m}>
-            {m}
-          </option>
-        ))}
-      </select>
-
-      <select
-        value={selectedModel}
-        onChange={(e) => setSelectedModel(e.target.value)}
-        disabled={selectedMake === "ALL_MAKES"}
-        className="px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl disabled:opacity-60"
-      >
-        <option value="ALL_MODELS">{t.allModels}</option>
-        {availableModels.map((mod) => (
-          <option key={mod} value={mod}>
-            {mod}
-          </option>
-        ))}
-      </select>
-
-      <input
-        type="number"
-        placeholder={t.priceFromLabel}
-        value={priceFrom}
-        onChange={(e) => setPriceFrom(e.target.value)}
-        className="w-full px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl"
-      />
-
-      <input
-        type="number"
-        placeholder={t.priceToLabel}
-        value={priceTo}
-        onChange={(e) => setPriceTo(e.target.value)}
-        className="w-full px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl"
-      />
-
-      <select
-        value={selectedCustoms}
-        onChange={(e) => setSelectedCustoms(e.target.value)}
-        className="col-span-2 sm:col-span-1 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl"
-      >
-        <option value="ALL">{t.customsLabel || "Մաքսազերծում"}</option>
-        <option value="YES">{t.yesCleared}</option>
-        <option value="NO">{t.noCleared}</option>
-      </select>
     </div>
   </div>
 )}
