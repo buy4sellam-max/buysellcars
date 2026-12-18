@@ -926,28 +926,23 @@ const topUntilDate = new Date(baseTime + 7 * 24 * 60 * 60 * 1000).toISOString();
 
   // TOP փաթեթի գնում բալանսից
   const handleBuyTopPackage = async (pkg: { id: number; days: number; price: number }) => {
-    if (!walletUser || !topModalCar) return;
-    if (walletBalance < pkg.price) {
-      setTopModalCar(null);
-      setTopupAmount(pkg.price);
-      setIsTopupModalOpen(true);
-      return;
-    }
+  if (!walletUser || !topModalCar) return;
 
+  if (freeTopsLeft > 0) {
     setBuyingTop(true);
-    const newBalance = walletBalance - pkg.price;
+    const newFreeTops = freeTopsLeft - 1;
     const currentTopUntil = topModalCar.top_until ? new Date(topModalCar.top_until).getTime() : 0;
-const baseTime = currentTopUntil > Date.now() ? currentTopUntil : Date.now();
-const topUntilDate = new Date(baseTime + pkg.days * 24 * 60 * 60 * 1000).toISOString();
+    const baseTime = currentTopUntil > Date.now() ? currentTopUntil : Date.now();
+    const topUntilDate = new Date(baseTime + 7 * 24 * 60 * 60 * 1000).toISOString();
 
-    const { error: walletErr } = await supabase
+    const { error: profileErr } = await supabase
       .from("profiles")
-      .update({ balance: newBalance, updated_at: new Date().toISOString() })
+      .update({ free_tops_left: newFreeTops })
       .eq("id", walletUser.id);
 
-    if (walletErr) {
+    if (profileErr) {
       setBuyingTop(false);
-      alert("Բալանսի սխալ՝ " + walletErr.message);
+      alert("Սխալ՝ " + profileErr.message);
       return;
     }
 
@@ -959,15 +954,58 @@ const topUntilDate = new Date(baseTime + pkg.days * 24 * 60 * 60 * 1000).toISOSt
     setBuyingTop(false);
     if (carErr) {
       alert("Սխալ՝ " + carErr.message);
-    } else {
-      setWalletBalance(newBalance);
-      setCars((prev) =>
-        prev.map((c) => (c.id === topModalCar.id ? { ...c, is_top: true, top_until: topUntilDate } : c))
-      );
-      setTopModalCar(null);
-      alert(`Շնորհավորում ենք։ Հայտարարությունը դարձավ 🔥 TOP ${pkg.days} օրով։`);
+      return;
     }
-  };
+
+    setFreeTopsLeft(newFreeTops);
+    setCars((prev) =>
+      prev.map((c) => (c.id === topModalCar.id ? { ...c, is_top: true, top_until: topUntilDate } : c))
+    );
+    setTopModalCar(null);
+    alert("Հայտարարությունը դարձավ TOP (7 օրով)։ Մնացել է " + newFreeTops + " TOP։");
+    return;
+  }
+
+  if (walletBalance < pkg.price) {
+    setTopModalCar(null);
+    setTopupAmount(pkg.price);
+    setIsTopupModalOpen(true);
+    return;
+  }
+
+  setBuyingTop(true);
+  const newBalance = walletBalance - pkg.price;
+  const currentTopUntil = topModalCar.top_until ? new Date(topModalCar.top_until).getTime() : 0;
+  const baseTime = currentTopUntil > Date.now() ? currentTopUntil : Date.now();
+  const topUntilDate = new Date(baseTime + pkg.days * 24 * 60 * 60 * 1000).toISOString();
+
+  const { error: walletErr } = await supabase
+    .from("profiles")
+    .update({ balance: newBalance, updated_at: new Date().toISOString() })
+    .eq("id", walletUser.id);
+
+  if (walletErr) {
+    setBuyingTop(false);
+    alert("Բալանսի սխալ՝ " + walletErr.message);
+    return;
+  }
+
+  const { error: carErr } = await supabase
+    .from("cars")
+    .update({ is_top: true, top_until: topUntilDate })
+    .eq("id", topModalCar.id);
+
+  setBuyingTop(false);
+  if (carErr) {
+    alert("Սխալ՝ " + carErr.message);
+  } else {
+    setWalletBalance(newBalance);
+    setCars((prev) =>
+      prev.map((c) => (c.id === topModalCar.id ? { ...c, is_top: true, top_until: topUntilDate } : c))
+    );
+    setTopModalCar(null);
+  }
+};
 const handleBuyAccountPlan = async (
     planType: "vip" | "dealer",
     days: number,
