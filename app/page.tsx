@@ -4913,15 +4913,20 @@ return (
         </div>
       </div>
 
-                    {index === 4 && (
-                      <div className="col-span-full">
-                        {renderHorizontalAdSlot(feedAdsList, "feed")}
-                      </div>
-                    )}
+                   {index === 4 && (
+  <div className="col-span-full hidden xl:block">
+    {renderHorizontalAdSlot(feedAdsList, "feed")}
+  </div>
+)}
 
-                    {index === 5 && mobileSideAdsList.length > 0 && (
+{index === 5 && (
   <div className="col-span-full xl:hidden">
-    {renderHorizontalAdSlot(mobileSideAdsList, "left_2")}
+    {renderHorizontalAdSlot(feedAdsList, "feed")}
+    {mobileSideAdsList.length > 0 && (
+      <div className="mt-4">
+        {renderHorizontalAdSlot(mobileSideAdsList, "left_2")}
+      </div>
+    )}
   </div>
 )}
                   </React.Fragment>
