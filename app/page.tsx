@@ -3165,71 +3165,78 @@ if (!description.trim()) {
     selectedCustoms !== "ALL" ||
     onlyElectric ||
     onlyMoto;
-const mobileCategoryPages = [
-  [
-    {
-      key: "usa",
-      title: t.catUsaTitle || "Մեքենաներ ԱՄՆ-ից",
-      img: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=200&q=75",
-      active: selectedCustoms === "NO",
-      onClick: () => {
-        setOnlyElectric(false);
-        setOnlyMoto(false);
-        setSearchQuery("");
-        setSelectedCustoms(selectedCustoms === "NO" ? "ALL" : "NO");
-      },
+const mobileCategoryItems = [
+  {
+    key: "usa",
+    title: t.catUsaTitle || "Մեքենաներ ԱՄՆ-ից",
+    img: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=200&q=75",
+    active: selectedCustoms === "NO",
+    onClick: () => {
+      setOnlyElectric(false);
+      setOnlyMoto(false);
+      setSearchQuery("");
+      setSelectedCustoms(selectedCustoms === "NO" ? "ALL" : "NO");
     },
-    {
-      key: "ev",
-      title: t.catElectricTitle || "Էլեկտրական",
-      img: "https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=200&q=75",
-      active: onlyElectric,
-      onClick: () => {
-        const next = !onlyElectric;
-        setOnlyElectric(next);
-        setOnlyMoto(false);
-        if (next) setSelectedCustoms("ALL");
-      },
+  },
+  {
+    key: "ev",
+    title: t.catElectricTitle || "Էլեկտրական",
+    img: "https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=200&q=75",
+    active: onlyElectric,
+    onClick: () => {
+      const next = !onlyElectric;
+      setOnlyElectric(next);
+      setOnlyMoto(false);
+      if (next) setSelectedCustoms("ALL");
     },
-    {
-      key: "moto",
-      title: t.catMotoTitle || "Մոտոցիկլեր",
-      img: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=200&q=75",
-      active: onlyMoto,
-      onClick: () => {
-        const next = !onlyMoto;
-        setOnlyMoto(next);
-        setOnlyElectric(false);
-        setSelectedMake("ALL_MAKES");
-        setSelectedModel("ALL_MODELS");
-      },
+  },
+  {
+    key: "moto",
+    title: t.catMotoTitle || "Մոտոցիկլեր",
+    img: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=200&q=75",
+    active: onlyMoto,
+    onClick: () => {
+      const next = !onlyMoto;
+      setOnlyMoto(next);
+      setOnlyElectric(false);
+      setSelectedMake("ALL_MAKES");
+      setSelectedModel("ALL_MODELS");
     },
-    {
-      key: "truck",
-      title: "Բեռնատարներ",
-      img: "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=200&q=75",
-      active: searchQuery === "Բեռնատար",
-      onClick: () => {
-        setOnlyMoto(false);
-        setOnlyElectric(false);
-        setSearchQuery(searchQuery === "Բեռնատար" ? "" : "Բեռնատար");
-      },
+  },
+  {
+    key: "truck",
+    title: t.catTruckTitle || "Բեռնատարներ",
+    img: "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=200&q=75",
+    active: searchQuery === "Բեռնատար",
+    onClick: () => {
+      setOnlyMoto(false);
+      setOnlyElectric(false);
+      setSearchQuery(searchQuery === "Բեռնատար" ? "" : "Բեռնատար");
     },
-  ],
-  [
-    {
-      key: "bus",
-      title: "Ավտոբուսներ",
-      img: "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=200&q=75",
-      active: searchQuery === "Ավտոբուս",
-      onClick: () => {
-        setOnlyMoto(false);
-        setOnlyElectric(false);
-        setSearchQuery(searchQuery === "Ավտոբուս" ? "" : "Ավտոբուս");
-      },
+  },
+  {
+    key: "bus",
+    title: t.catBusTitle || "Ավտոբուսներ",
+    img: "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=200&q=75",
+    active: searchQuery === "Ավտոբուս",
+    onClick: () => {
+      setOnlyMoto(false);
+      setOnlyElectric(false);
+      setSearchQuery(searchQuery === "Ավտոբուս" ? "" : "Ավտոբուս");
     },
-  ],
+  },
 ];
+
+const mobileCategoryPages = Array.from(
+  { length: Math.ceil(mobileCategoryItems.length / 4) },
+  (_, pageIdx) => {
+    const start = pageIdx * 4;
+    const slice = mobileCategoryItems.slice(start, start + 4);
+    return slice.length < 4
+      ? [...slice, ...mobileCategoryItems.slice(0, 4 - slice.length)]
+      : slice;
+  }
+);
 
 useEffect(() => {
   const timer = window.setInterval(() => {
@@ -4352,7 +4359,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
       >
         {page.map((cat) => (
           <button
-            key={cat.key}
+           key={`${pageIdx}-${cat.key}`}
             type="button"
             onClick={cat.onClick}
             className={`flex items-center gap-3 p-2.5 rounded-2xl border text-left transition cursor-pointer ${
