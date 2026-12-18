@@ -743,6 +743,7 @@ const extractAdContact = (ad: AdBanner) => {
 export default function Home() {
   const [topSlideIndex, setTopSlideIndex] = useState(0);
 const [isTopHovered, setIsTopHovered] = useState(false);
+const topTouchStartX = useRef<number | null>(null);
   const [lang, setLang] = useState<Language>("hy");
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
   const t = TRANSLATIONS[lang];const [features, setFeatures] = useState<string[]>([]);
@@ -4725,9 +4726,25 @@ setIsFormModalOpen(true);
 
   return (
     <div
-      className="mb-5 bg-amber-50/80 border border-amber-200 rounded-2xl p-2.5 sm:p-3.5"
+      className="mb-5 bg-amber-50/80 border border-amber-200 rounded-2xl p-2.5 sm:p-3.5 touch-pan-y"
       onMouseEnter={() => setIsTopHovered(true)}
       onMouseLeave={() => setIsTopHovered(false)}
+      onTouchStart={(e) => {
+  setIsTopHovered(true);
+  topTouchStartX.current = e.touches[0]?.clientX ?? null;
+}}
+onTouchEnd={(e) => {
+  const startX = topTouchStartX.current;
+  const endX = e.changedTouches[0]?.clientX ?? null;
+  topTouchStartX.current = null;
+  setIsTopHovered(false);
+  if (startX === null || endX === null || totalPages <= 1) return;
+  const diff = startX - endX;
+  if (Math.abs(diff) < 40) return;
+  setTopSlideIndex((prev) =>
+    diff > 0 ? (prev + 1) % totalPages : (prev - 1 + totalPages) % totalPages
+  );
+}}
     >
       <div className="flex items-center justify-between mb-2.5 gap-2">
         <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-900">
@@ -4738,7 +4755,7 @@ setIsFormModalOpen(true);
         </span>
 
         {totalPages > 1 && (
-          <div className="flex items-center gap-1.5">
+          <div className="hidden sm:flex items-center gap-1.5">
             <button
               type="button"
               onClick={() =>
@@ -4783,7 +4800,7 @@ setIsFormModalOpen(true);
             <div
               key={`top-${safePage}-${idx}-${car.id}`}
               onClick={() => handleOpenCarDetails(car)}
-              className="group bg-white rounded-xl border border-amber-300/80 overflow-hidden cursor-pointer"
+              className="group bg-white rounded-xl border border-amber-300/80 overflow-hidden cursor-pointer [&:nth-child(5)]:hidden lg:[&:nth-child(5)]:block"
             >
               <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
                 <img
