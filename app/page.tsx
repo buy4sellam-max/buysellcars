@@ -746,6 +746,9 @@ const [isTopHovered, setIsTopHovered] = useState(false);
 const topTouchStartX = useRef<number | null>(null);
 const [showFilters, setShowFilters] = useState(false);
 const [showAllCategories, setShowAllCategories] = useState(false);
+const mobileCatScrollRef = useRef<HTMLDivElement | null>(null);
+const [mobileCatPage, setMobileCatPage] = useState(0);
+const [mobileCatPausedUntil, setMobileCatPausedUntil] = useState(0);
   const [lang, setLang] = useState<Language>("hy");
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
   const t = TRANSLATIONS[lang];const [features, setFeatures] = useState<string[]>([]);
@@ -3162,7 +3165,91 @@ if (!description.trim()) {
     selectedCustoms !== "ALL" ||
     onlyElectric ||
     onlyMoto;
+const mobileCategoryPages = [
+  [
+    {
+      key: "usa",
+      title: t.catUsaTitle || "Մեքենաներ ԱՄՆ-ից",
+      img: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=200&q=75",
+      active: selectedCustoms === "NO",
+      onClick: () => {
+        setOnlyElectric(false);
+        setOnlyMoto(false);
+        setSearchQuery("");
+        setSelectedCustoms(selectedCustoms === "NO" ? "ALL" : "NO");
+      },
+    },
+    {
+      key: "ev",
+      title: t.catElectricTitle || "Էլեկտրական",
+      img: "https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=200&q=75",
+      active: onlyElectric,
+      onClick: () => {
+        const next = !onlyElectric;
+        setOnlyElectric(next);
+        setOnlyMoto(false);
+        if (next) setSelectedCustoms("ALL");
+      },
+    },
+    {
+      key: "moto",
+      title: t.catMotoTitle || "Մոտոցիկլեր",
+      img: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=200&q=75",
+      active: onlyMoto,
+      onClick: () => {
+        const next = !onlyMoto;
+        setOnlyMoto(next);
+        setOnlyElectric(false);
+        setSelectedMake("ALL_MAKES");
+        setSelectedModel("ALL_MODELS");
+      },
+    },
+    {
+      key: "truck",
+      title: "Բեռնատարներ",
+      img: "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=200&q=75",
+      active: searchQuery === "Բեռնատար",
+      onClick: () => {
+        setOnlyMoto(false);
+        setOnlyElectric(false);
+        setSearchQuery(searchQuery === "Բեռնատար" ? "" : "Բեռնատար");
+      },
+    },
+  ],
+  [
+    {
+      key: "bus",
+      title: "Ավտոբուսներ",
+      img: "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=200&q=75",
+      active: searchQuery === "Ավտոբուս",
+      onClick: () => {
+        setOnlyMoto(false);
+        setOnlyElectric(false);
+        setSearchQuery(searchQuery === "Ավտոբուս" ? "" : "Ավտոբուս");
+      },
+    },
+  ],
+];
 
+useEffect(() => {
+  const timer = window.setInterval(() => {
+    if (Date.now() < mobileCatPausedUntil) return;
+    const el = mobileCatScrollRef.current;
+    if (!el) return;
+
+    const totalPages = mobileCategoryPages.length;
+    if (totalPages <= 1) return;
+
+    const nextPage = (mobileCatPage + 1) % totalPages;
+    setMobileCatPage(nextPage);
+    el.scrollTo({
+      left: nextPage * el.clientWidth,
+      behavior: "smooth",
+    });
+  }, 7000);
+
+  return () => window.clearInterval(timer);
+}, [mobileCatPage, mobileCatPausedUntil, mobileCategoryPages.length]);
   const selectedCarImages = selectedCar ? getCarImages(selectedCar) : [];
 
   const currentUserDisplayName =
@@ -4084,109 +4171,210 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
   </button>
 </div>
           </div>
-          <div className="relative mt-2 flex items-center justify-between gap-2 lg:justify-end">
-  <button
-    type="button"
-    onClick={() => setShowAllCategories((prev) => !prev)}
-    className="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer"
-  >
-    Կատեգորիաներ
-  </button>
-
-  {showAllCategories && (
-    <div className="fixed lg:absolute left-3 right-3 lg:left-auto lg:right-0 top-auto lg:top-full mt-2 z-50 w-auto lg:w-[680px] max-w-[95vw] p-3 rounded-2xl border border-slate-200 bg-white shadow-xl max-h-[70vh] overflow-y-auto">
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-        {[
-          { label: t.catUsaTitle || "ԱՄՆ-ից", onClick: () => { setSelectedCustoms("NO"); setOnlyElectric(false); setOnlyMoto(false); setSearchQuery(""); } },
-          { label: t.catElectricTitle || "Էլեկտրական", onClick: () => { setOnlyElectric(true); setSelectedCustoms("ALL"); setOnlyMoto(false); setSearchQuery(""); } },
-          { label: t.catMotoTitle || "Մոտոցիկլեր", onClick: () => { setOnlyMoto(true); setOnlyElectric(false); setSearchQuery(""); } },
-          { label: "Բեռնատարներ", onClick: () => { setOnlyMoto(false); setOnlyElectric(false); setSearchQuery("Բեռնատար"); } },
-          { label: "Ավտոբուսներ", onClick: () => { setOnlyMoto(false); setOnlyElectric(false); setSearchQuery("Ավտոբուս"); } },
-          { label: "Ամենագնացներ / SUV", onClick: () => { setSearchQuery("SUV"); } },
-          { label: "Սեդաններ", onClick: () => { setSearchQuery("Sedan"); } },
-          { label: "Հիբրիդային", onClick: () => { setSearchQuery("Hybrid"); } },
-          { label: "Հատուկ տեխնիկա", onClick: () => { setSearchQuery("Special"); } },
-          { label: "Պահեստամասեր", onClick: () => { setSearchQuery("Parts"); } },
-        ].map((cat) => (
-          <button
-            key={cat.label}
-            type="button"
-            onClick={() => {
-              cat.onClick();
-              setShowAllCategories(false);
-            }}
-            className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-left text-xs font-semibold text-slate-800 cursor-pointer"
-          >
-            {cat.label}
-          </button>
-        ))}
+         
+                {/* Ձեռքով որոնման և ֆիլտրերի վահանակ */}
+{showFilters && (
+  <div className="mt-2.5 p-3 sm:p-4 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span className="text-xs sm:text-sm font-bold text-slate-800">
+        {t.manualFiltersTitle || "Ձեռքով որոնում և ֆիլտրեր"}
+      </span>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            handleMakeChange("ALL_MAKES");
+            setSelectedModel("ALL_MODELS");
+            setPriceFrom("");
+            setPriceTo("");
+            setSelectedCustoms("ALL");
+            setOnlyElectric(false);
+            setOnlyMoto(false);
+            setSearchQuery("");
+          }}
+          className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
+        >
+          {t.resetFilters || "Մաքրել"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowFilters(false)}
+          className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer"
+        >
+          {t.close || "Փակել"}
+        </button>
       </div>
     </div>
-  )}
-</div>
-                {/* Արագ ֆիլտրեր (Մակնիշ, Մոդել, Գին, Մաքսազերծում) */}
-                {showFilters && (
-                <div className="grid grid-cols-2 sm:flex items-center gap-1.5">
-                  <select
-                    value={selectedMake}
-                    onChange={(e) => handleMakeChange(e.target.value)}
-                    className="px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium"
-                  >
-                    <option value="ALL_MAKES">{t.allMakes}</option>
-                    {searchFilterMakes.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
 
-                  <select
-                    value={selectedModel}
-                    onChange={(e) => setSelectedModel(e.target.value)}
-                    disabled={selectedMake === "ALL_MAKES"}
-                    className="px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium disabled:opacity-50"
-                  >
-                    <option value="ALL_MODELS">{t.allModels}</option>
-                    {availableModels.map((mod) => (
-                      <option key={mod} value={mod}>
-                        {mod}
-                      </option>
-                    ))}
-                  </select>
+    {/* Տրանսպորտի տեսակ */}
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <button
+        type="button"
+        onClick={() => {
+          setOnlyMoto(false);
+          setOnlyElectric(false);
+          setSearchQuery("");
+        }}
+        className={`px-3 py-2 rounded-xl border text-xs font-bold text-left transition cursor-pointer ${
+          !onlyMoto && !onlyElectric && !searchQuery
+            ? "bg-blue-50 border-blue-400 text-blue-900"
+            : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
+        }`}
+      >
+        {t.catCarTitle || "Ավտոմեքենա"}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setOnlyMoto(true);
+          setOnlyElectric(false);
+          handleMakeChange("ALL_MAKES");
+          setSelectedModel("ALL_MODELS");
+        }}
+        className={`px-3 py-2 rounded-xl border text-xs font-bold text-left transition cursor-pointer ${
+          onlyMoto
+            ? "bg-amber-50 border-amber-400 text-amber-900"
+            : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
+        }`}
+      >
+        {t.catMotoTitle || "Մոտոցիկլ"}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setOnlyMoto(false);
+          setOnlyElectric(false);
+          setSearchQuery("Բեռնատար");
+        }}
+        className={`px-3 py-2 rounded-xl border text-xs font-bold text-left transition cursor-pointer ${
+          searchQuery === "Բեռնատար"
+            ? "bg-sky-50 border-sky-400 text-sky-900"
+            : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
+        }`}
+      >
+        {t.catTruckTitle || "Բեռնատար"}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setOnlyMoto(false);
+          setOnlyElectric(false);
+          setSearchQuery("Ավտոբուս");
+        }}
+        className={`px-3 py-2 rounded-xl border text-xs font-bold text-left transition cursor-pointer ${
+          searchQuery === "Ավտոբուս"
+            ? "bg-indigo-50 border-indigo-400 text-indigo-900"
+            : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700"
+        }`}
+      >
+        {t.catBusTitle || "Ավտոբուս"}
+      </button>
+    </div>
 
-                  <input
-  type="number"
-  placeholder={t.priceFromLabel}
-  value={priceFrom}
-  onChange={(e) => setPriceFrom(e.target.value)}
-  className="w-full sm:w-28 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium"
-/>
+    {/* Մակնիշ, Մոդել, Գին, Մաքսազերծված */}
+    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+      <select
+        value={selectedMake}
+        onChange={(e) => handleMakeChange(e.target.value)}
+        className="px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl"
+      >
+        <option value="ALL_MAKES">{t.allMakes}</option>
+        {searchFilterMakes.map((m) => (
+          <option key={m} value={m}>
+            {m}
+          </option>
+        ))}
+      </select>
 
-<input
-  type="number"
-  placeholder={t.priceToLabel}
-  value={priceTo}
-  onChange={(e) => setPriceTo(e.target.value)}
-  className="w-full sm:w-28 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium"
-/>
+      <select
+        value={selectedModel}
+        onChange={(e) => setSelectedModel(e.target.value)}
+        disabled={selectedMake === "ALL_MAKES"}
+        className="px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl disabled:opacity-60"
+      >
+        <option value="ALL_MODELS">{t.allModels}</option>
+        {availableModels.map((mod) => (
+          <option key={mod} value={mod}>
+            {mod}
+          </option>
+        ))}
+      </select>
 
-                  <select
-                    value={selectedCustoms}
-                    onChange={(e) => setSelectedCustoms(e.target.value)}
-                    className="col-span-2 sm:col-span-1 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium"
-                  >
-                    <option value="ALL">{t.customsLabel || "Մաքսազերծում"}</option>
-                    <option value="YES">{t.yesCleared}</option>
-                    <option value="NO">{t.noCleared}</option>
-                  </select>
-                </div>
-                )}
+      <input
+        type="number"
+        placeholder={t.priceFromLabel}
+        value={priceFrom}
+        onChange={(e) => setPriceFrom(e.target.value)}
+        className="w-full px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl"
+      />
+
+      <input
+        type="number"
+        placeholder={t.priceToLabel}
+        value={priceTo}
+        onChange={(e) => setPriceTo(e.target.value)}
+        className="w-full px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl"
+      />
+
+      <select
+        value={selectedCustoms}
+        onChange={(e) => setSelectedCustoms(e.target.value)}
+        className="col-span-2 sm:col-span-1 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl"
+      >
+        <option value="ALL">{t.customsLabel || "Մաքսազերծում"}</option>
+        <option value="YES">{t.yesCleared}</option>
+        <option value="NO">{t.noCleared}</option>
+      </select>
+    </div>
+  </div>
+)}
               </div>
             </div>
             
         </section>
       )}
-
+<div className="lg:hidden mt-2">
+  <div
+    ref={mobileCatScrollRef}
+    onTouchStart={() => setMobileCatPausedUntil(Date.now() + 12000)}
+    onScroll={() => {
+      const el = mobileCatScrollRef.current;
+      if (!el || !el.clientWidth) return;
+      const idx = Math.round(el.scrollLeft / el.clientWidth);
+      if (idx !== mobileCatPage) setMobileCatPage(idx);
+    }}
+    className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-3 pb-1 scroll-smooth"
+  >
+    {mobileCategoryPages.map((page, pageIdx) => (
+      <div
+        key={pageIdx}
+        className="w-full shrink-0 snap-start grid grid-cols-2 gap-2.5"
+      >
+        {page.map((cat) => (
+          <button
+            key={cat.key}
+            type="button"
+            onClick={cat.onClick}
+            className={`flex items-center gap-3 p-2.5 rounded-2xl border text-left transition cursor-pointer ${
+              cat.active
+                ? "bg-blue-50 border-blue-400 ring-1 ring-blue-300"
+                : "bg-white hover:bg-slate-50 border-slate-200/90 shadow-xs"
+            }`}
+          >
+            <img
+              src={cat.img}
+              alt={cat.title}
+              className="w-14 h-10 rounded-xl object-cover shrink-0"
+            />
+            <span className="font-bold text-sm text-slate-800 leading-snug line-clamp-2">
+              {cat.title}
+            </span>
+          </button>
+        ))}
+      </div>
+    ))}
+  </div>
+</div>
       {/* Հիմնական բովանդակություն */}
 <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-6 flex-1 w-full flex flex-col xl:flex-row gap-6 items-start">
  {/* Mobile-ում ձախ (և մյուս կողային) գովազդները տեսանելի են միայն կաբինետից դուրս */}
