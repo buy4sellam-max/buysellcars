@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "../lib/supabase";
 import { TRANSLATIONS, type Language } from "../lib/translations";
 import type { User } from "@supabase/supabase-js";
+import { addWatermarkToImage } from "../lib/watermark";
 
 interface Car {
   id: number;
@@ -2166,10 +2167,11 @@ const handleSaveDraft = async () => {
   try {
     const uploadedUrls: string[] = [];
     if (imageFiles.length > 0) {
-      for (const file of imageFiles) {
-        const url = await uploadSingleImage(file, "car");
-        uploadedUrls.push(url);
-      }
+     for (const file of imageFiles) {
+  const watermarkedFile = await addWatermarkToImage(file, "BuySellCars.am");
+  const url = await uploadSingleImage(watermarkedFile, "car");
+  uploadedUrls.push(url);
+}
     }
 
     const draftImages = [...existingImages, ...uploadedUrls].filter(
@@ -2937,10 +2939,11 @@ if (!description.trim()) {
     // 1. Բեռնում ենք նոր նկարները (եթե կան)
     const uploadedUrls: string[] = [];
     if (imageFiles.length > 0) {
-      for (const file of imageFiles) {
-        const url = await uploadSingleImage(file, "car");
-        uploadedUrls.push(url);
-      }
+     for (const file of imageFiles) {
+  const watermarkedFile = await addWatermarkToImage(file, "BuySellCars.am");
+  const url = await uploadSingleImage(watermarkedFile, "car");
+  uploadedUrls.push(url);
+}
     }
 
     const combinedImages = [...existingImages, ...uploadedUrls].filter(
