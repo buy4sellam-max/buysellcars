@@ -744,6 +744,7 @@ export default function Home() {
   const [topSlideIndex, setTopSlideIndex] = useState(0);
 const [isTopHovered, setIsTopHovered] = useState(false);
 const topTouchStartX = useRef<number | null>(null);
+const [showFilters, setShowFilters] = useState(false);
   const [lang, setLang] = useState<Language>("hy");
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
   const t = TRANSLATIONS[lang];const [features, setFeatures] = useState<string[]>([]);
@@ -3900,7 +3901,34 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                       ✕
                     </button>
                   )}
-                  <button
+                 <button
+  type="button"
+  onClick={() => setShowFilters((prev) => !prev)}
+  aria-label="Ֆիլտրեր"
+  title="Ֆիլտրեր"
+  className={`absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1.5 rounded-lg border transition flex items-center justify-center ${
+    showFilters
+      ? "bg-blue-600 text-white border-blue-600"
+      : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+  }`}
+>
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+  </svg>
+</button>
+                </div>
+                <div className="grid grid-cols-2 lg:flex gap-1.5 w-full lg:w-auto shrink-0">
+<button
+                  type="button"
+                  onClick={() => {
+  setAiMatchedIds(null);
+}}
+  
+                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition"
+                >
+                  🔍 Որոնել
+                </button>
+                <button
                     type="button"
                     disabled={!searchQuery.trim()}
                     onClick={async () => {
@@ -3935,81 +3963,12 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
   }
 }}
                     title="Խելացի որոնում Gemini AI-ով"
-                    className="absolute right-8 top-1/2 -translate-y-1/2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-40 text-white text-[11px] font-bold px-2 py-1 rounded-lg flex items-center gap-1 cursor-pointer"
+                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
                   >
-                 {aiSearching ? "⏳ AI..." : "✨ AI"}
+                 {aiSearching ? "⏳ AI..." : "🤖 Ai որոնում"}
                   </button>
-                </div>
-<button
-                  type="button"
-                  onClick={() => {
-  setAiMatchedIds(null);
-}}
-  
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition"
-                >
-                  🔍 Որոնել
-                </button>
-                {/* Արագ ֆիլտրեր (Մակնիշ, Մոդել, Գին, Մաքսազերծում) */}
-                <div className="grid grid-cols-2 sm:flex items-center gap-1.5">
-                  <select
-                    value={selectedMake}
-                    onChange={(e) => handleMakeChange(e.target.value)}
-                    className="px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium"
-                  >
-                    <option value="ALL_MAKES">{t.allMakes}</option>
-                    {searchFilterMakes.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={selectedModel}
-                    onChange={(e) => setSelectedModel(e.target.value)}
-                    disabled={selectedMake === "ALL_MAKES"}
-                    className="px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium disabled:opacity-50"
-                  >
-                    <option value="ALL_MODELS">{t.allModels}</option>
-                    {availableModels.map((mod) => (
-                      <option key={mod} value={mod}>
-                        {mod}
-                      </option>
-                    ))}
-                  </select>
-
-                  <input
-  type="number"
-  placeholder={t.priceFromLabel}
-  value={priceFrom}
-  onChange={(e) => setPriceFrom(e.target.value)}
-  className="w-full sm:w-28 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium"
-/>
-
-<input
-  type="number"
-  placeholder={t.priceToLabel}
-  value={priceTo}
-  onChange={(e) => setPriceTo(e.target.value)}
-  className="w-full sm:w-28 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium"
-/>
-
-                  <select
-                    value={selectedCustoms}
-                    onChange={(e) => setSelectedCustoms(e.target.value)}
-                    className="col-span-2 sm:col-span-1 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium"
-                  >
-                    <option value="ALL">{t.customsLabel || "Մաքսազերծում"}</option>
-                    <option value="YES">{t.yesCleared}</option>
-                    <option value="NO">{t.noCleared}</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {/* 2. List.am ոճի 5 կոմպակտ կատեգորիաներ + ԱՄՆ պատվերի կոմպակտ բաններ */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2">
+                  </div>
+                 <div className="hidden lg:flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
               {/* ԱՄՆ-ից */}
               <button
                 type="button"
@@ -4127,10 +4086,68 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                   Ավտոբուսներ
                 </span>
               </button>
-
-              
             </div>
           </div>
+                {/* Արագ ֆիլտրեր (Մակնիշ, Մոդել, Գին, Մաքսազերծում) */}
+                {showFilters && (
+                <div className="grid grid-cols-2 sm:flex items-center gap-1.5">
+                  <select
+                    value={selectedMake}
+                    onChange={(e) => handleMakeChange(e.target.value)}
+                    className="px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium"
+                  >
+                    <option value="ALL_MAKES">{t.allMakes}</option>
+                    {searchFilterMakes.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={selectedModel}
+                    onChange={(e) => setSelectedModel(e.target.value)}
+                    disabled={selectedMake === "ALL_MAKES"}
+                    className="px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium disabled:opacity-50"
+                  >
+                    <option value="ALL_MODELS">{t.allModels}</option>
+                    {availableModels.map((mod) => (
+                      <option key={mod} value={mod}>
+                        {mod}
+                      </option>
+                    ))}
+                  </select>
+
+                  <input
+  type="number"
+  placeholder={t.priceFromLabel}
+  value={priceFrom}
+  onChange={(e) => setPriceFrom(e.target.value)}
+  className="w-full sm:w-28 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium"
+/>
+
+<input
+  type="number"
+  placeholder={t.priceToLabel}
+  value={priceTo}
+  onChange={(e) => setPriceTo(e.target.value)}
+  className="w-full sm:w-28 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium"
+/>
+
+                  <select
+                    value={selectedCustoms}
+                    onChange={(e) => setSelectedCustoms(e.target.value)}
+                    className="col-span-2 sm:col-span-1 px-2.5 py-2 text-xs sm:text-sm text-slate-800 bg-white border border-slate-200 rounded-xl font-medium"
+                  >
+                    <option value="ALL">{t.customsLabel || "Մաքսազերծում"}</option>
+                    <option value="YES">{t.yesCleared}</option>
+                    <option value="NO">{t.noCleared}</option>
+                  </select>
+                </div>
+                )}
+              </div>
+            </div>
+            
         </section>
       )}
 
@@ -4684,7 +4701,7 @@ setIsFormModalOpen(true);
               <>
               {aiSuggestion && (
   <div className="mb-4 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-sm flex items-center justify-between gap-3">
-    <span>✨ <strong>AI խորհրդատու.</strong> {aiSuggestion}</span>
+    <span>🤖 <strong>AI խորհրդատու.</strong> {aiSuggestion}</span>
     <button
       type="button"
       onClick={() => { setAiSuggestion(""); setAiMatchedIds(null); }}
