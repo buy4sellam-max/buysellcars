@@ -1825,7 +1825,7 @@ const threadKey = `${car.id}_${car.user_id}`;
 
     const cleanAdPhone = adPhone === "+374" ? "" : adPhone.trim();
     if (cleanAdPhone && !isValidArmenianPhone(cleanAdPhone)) {
-      alert("Գովազդատուի հեռախոսահամարը պետք է լինի +374XXXXXXXX ձևաչափով (օր.՝ +37433412444)");
+      alert("Գովազդատուի հեռախոսահամարը պետք է լինի +374XXXXXXXX ձևաչափով (օր.՝ +374 XX XXXXXX)");
       return;
     }
 
@@ -2101,7 +2101,7 @@ const threadKey = `${car.id}_${car.user_id}`;
    const formattedPhone = profilePhone.replace(/[^\d+]/g, "").trim();
 if (formattedPhone.replace(/\D/g, "").length < 7) {
   setProfileError(
-    "Խնդրում ենք մուտքագրել ճիշտ հեռախոսահամար (օր.՝ +37433412444 կամ +79991234567)"
+    "Խնդրում ենք մուտքագրել ճիշտ հեռախոսահամար (օր.՝ +374 XX XXXXXX կամ +79991234567)"
   );
   return;
 }
@@ -2448,7 +2448,7 @@ const handleOpenAddModal = () => {
      const formattedPhone = authPhone.replace(/[^\d+]/g, "").trim();
 if (formattedPhone.replace(/\D/g, "").length < 7) {
   throw new Error(
-    "Խնդրում ենք մուտքագրել ճիշտ հեռախոսահամար (օր.՝ +37433412444 կամ +79991234567)"
+    "Խնդրում ենք մուտքագրել ճիշտ հեռախոսահամար (օր.՝ +374 XX XXXXXX կամ +79991234567)"
   );
 }
 
@@ -2939,7 +2939,7 @@ useEffect(() => {
     );
     if (!isValidArmenianPhone(verifiedPhone)) {
       alert(
-        "Հեռախոսահամարը պետք է լինի խիստ +374XXXXXXXX ձևաչափով (օր.՝ +37433412444)։ Թարմացրեք այն Պրոֆիլի կարգավորումներից։"
+        "Հեռախոսահամարը պետք է լինի խիստ +374XXXXXXXX ձևաչափով (օր.՝ +374 XX XXXXXX)։ Թարմացրեք այն Պրոֆիլի կարգավորումներից։"
       );
       return;
     }
@@ -5789,7 +5789,7 @@ onTouchEnd={(e) => {
   type="tel"
   inputMode="tel"
   maxLength={18}
-  placeholder="+37433412444"
+  placeholder="+374 XX XXXXXX"
   value={adPhone}
   onChange={(e) => setAdPhone(e.target.value.replace(/[^\d+]/g, ""))}
   className="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-blue-500"
@@ -6653,7 +6653,7 @@ onTouchEnd={(e) => {
                   required
                   maxLength={12}
                   pattern="^\+374[1-9]\d{7}$"
-                  placeholder="+37433412444"
+                  placeholder="+374 XX XXXXXX"
                   value={profilePhone}
                   onChange={(e) =>
                     setProfilePhone(formatArmenianPhoneInput(e.target.value))
@@ -6856,7 +6856,7 @@ onTouchEnd={(e) => {
                       <input
                         type="text"
                         required
-                        placeholder="example@mail.com / +37433412444"
+                        placeholder="example@mail.com / +374 XX XXXXXX"
                         value={authLoginIdentifier}
                         onChange={(e) => setAuthLoginIdentifier(e.target.value)}
                         className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
