@@ -745,6 +745,7 @@ export default function Home() {
 const [isTopHovered, setIsTopHovered] = useState(false);
 const topTouchStartX = useRef<number | null>(null);
 const [showFilters, setShowFilters] = useState(false);
+const [showAllCategories, setShowAllCategories] = useState(false);
   const [lang, setLang] = useState<Language>("hy");
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
   const t = TRANSLATIONS[lang];const [features, setFeatures] = useState<string[]>([]);
@@ -3968,126 +3969,161 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                  {aiSearching ? "⏳ AI..." : "🤖 Ai որոնում"}
                   </button>
                   </div>
-                 <div className="hidden lg:flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
-              {/* ԱՄՆ-ից */}
-              <button
-                type="button"
-                onClick={() => {
-                  const next = selectedCustoms === "NO" ? "ALL" : "NO";
-                  setSelectedCustoms(next);
-                }}
-                className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition cursor-pointer ${
-                  selectedCustoms === "NO"
-                    ? "bg-blue-50 border-blue-400 ring-1 ring-blue-300"
-                    : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
-                }`}
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=200&q=75"
-                  alt="USA"
-                  className="w-11 h-9 rounded-lg object-cover shrink-0"
-                />
-                <span className="font-bold text-xs text-slate-800 leading-tight line-clamp-2">
-                  {t.catUsaTitle}
-                </span>
-              </button>
+           <div className="hidden lg:flex items-center gap-1 min-w-0 overflow-x-auto no-scrollbar max-w-[40vw] xl:max-w-[46vw]">
+  {/* ԱՄՆ-ից */}
+  <button
+    type="button"
+    onClick={() => {
+      const next = selectedCustoms === "NO" ? "ALL" : "NO";
+      setSelectedCustoms(next);
+    }}
+    className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 whitespace-nowrap ${
+      selectedCustoms === "NO"
+        ? "bg-blue-50 border-blue-400 ring-1 ring-blue-300"
+        : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
+    }`}
+  >
+    <img
+      src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=200&q=75"
+      alt="USA"
+      className="w-7 h-6 rounded-md object-cover shrink-0"
+    />
+    <span className="font-bold text-xs text-slate-800 leading-tight whitespace-nowrap">
+      {t.catUsaTitle}
+    </span>
+  </button>
 
-              {/* Էլեկտրական */}
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !onlyElectric;
-                  setOnlyElectric(next);
-                  if (next) setSelectedCustoms("ALL");
-                }}
-                className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition cursor-pointer ${
-                  onlyElectric
-                    ? "bg-emerald-50 border-emerald-400 ring-1 ring-emerald-300"
-                    : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
-                }`}
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=200&q=75"
-                  alt="EV"
-                  className="w-11 h-9 rounded-lg object-cover shrink-0"
-                />
-                <span className="font-bold text-xs text-slate-800 leading-tight line-clamp-2">
-                  {t.catElectricTitle || "Էլեկտրական"}
-                </span>
-              </button>
+  {/* Էլեկտրական */}
+  <button
+    type="button"
+    onClick={() => {
+      const next = !onlyElectric;
+      setOnlyElectric(next);
+      if (next) setSelectedCustoms("ALL");
+    }}
+    className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 whitespace-nowrap ${
+      onlyElectric
+        ? "bg-emerald-50 border-emerald-400 ring-1 ring-emerald-300"
+        : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
+    }`}
+  >
+    <img
+      src="https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=200&q=75"
+      alt="EV"
+      className="w-7 h-6 rounded-md object-cover shrink-0"
+    />
+    <span className="font-bold text-xs text-slate-800 leading-tight whitespace-nowrap">
+      {t.catElectricTitle || "Էլեկտրական"}
+    </span>
+  </button>
 
-              {/* Մոտոցիկլներ */}
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !onlyMoto;
-                  setOnlyMoto(next);
-                  setSelectedMake("ALL_MAKES");
-                  setSelectedModel("ALL_MODELS");
-                }}
-                className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition cursor-pointer ${
-                  onlyMoto
-                    ? "bg-amber-50 border-amber-400 ring-1 ring-amber-300"
-                    : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
-                }`}
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=200&q=75"
-                  alt="Moto"
-                  className="w-11 h-9 rounded-lg object-cover shrink-0"
-                />
-                <span className="font-bold text-xs text-slate-800 leading-tight line-clamp-2">
-                  {t.catMotoTitle || "Մոտոցիկլներ"}
-                </span>
-              </button>
+  {/* Մոտոցիկլեր */}
+  <button
+    type="button"
+    onClick={() => {
+      const next = !onlyMoto;
+      setOnlyMoto(next);
+      setSelectedMake("ALL_MAKES");
+      setSelectedModel("ALL_MODELS");
+    }}
+    className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 whitespace-nowrap ${
+      onlyMoto
+        ? "bg-amber-50 border-amber-400 ring-1 ring-amber-300"
+        : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
+    }`}
+  >
+    <img
+      src="https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=200&q=75"
+      alt="Moto"
+      className="w-7 h-6 rounded-md object-cover shrink-0"
+    />
+    <span className="font-bold text-xs text-slate-800 leading-tight whitespace-nowrap">
+      {t.catMotoTitle || "Մոտոցիկլեր"}
+    </span>
+  </button>
 
-              {/* Բեռնատարներ */}
-              <button
-                type="button"
-                onClick={() => {
-                  setOnlyMoto(false);
-                  setSearchQuery(searchQuery === "Բեռնատար" ? "" : "Բեռնատար");
-                }}
-                className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition cursor-pointer ${
-                  searchQuery === "Բեռնատար"
-                    ? "bg-indigo-50 border-indigo-400 ring-1 ring-indigo-300"
-                    : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
-                }`}
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=200&q=75"
-                  alt="Trucks"
-                  className="w-11 h-9 rounded-lg object-cover shrink-0"
-                />
-                <span className="font-bold text-xs text-slate-800 leading-tight line-clamp-2">
-                  Բեռնատարներ
-                </span>
-              </button>
+  {/* Բեռնատարներ */}
+  <button
+    type="button"
+    onClick={() => {
+      setOnlyMoto(false);
+      setSearchQuery(searchQuery === "Բեռնատար" ? "" : "Բեռնատար");
+    }}
+    className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 whitespace-nowrap ${
+      searchQuery === "Բեռնատար"
+        ? "bg-sky-50 border-sky-400 ring-1 ring-sky-300"
+        : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
+    }`}
+  >
+    <span className="font-bold text-xs text-slate-800 leading-tight whitespace-nowrap">
+      Բեռնատարներ
+    </span>
+  </button>
 
-              {/* Ավտոբուսներ */}
-              <button
-                type="button"
-                onClick={() => {
-                  setOnlyMoto(false);
-                  setSearchQuery(searchQuery === "Ավտոբուս" ? "" : "Ավտոբուս");
-                }}
-                className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition cursor-pointer ${
-                  searchQuery === "Ավտոբուս"
-                    ? "bg-sky-50 border-sky-400 ring-1 ring-sky-300"
-                    : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
-                }`}
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=200&q=75"
-                  alt="Buses"
-                  className="w-11 h-9 rounded-lg object-cover shrink-0"
-                />
-                <span className="font-bold text-xs text-slate-800 leading-tight line-clamp-2">
-                  Ավտոբուսներ
-                </span>
-              </button>
-            </div>
+  {/* Ավտոբուսներ */}
+  <button
+    type="button"
+    onClick={() => {
+      setOnlyMoto(false);
+      setSearchQuery(searchQuery === "Ավտոբուս" ? "" : "Ավտոբուս");
+    }}
+    className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 whitespace-nowrap ${
+      searchQuery === "Ավտոբուս"
+        ? "bg-indigo-50 border-indigo-400 ring-1 ring-indigo-300"
+        : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
+    }`}
+  >
+    <img
+      src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=200&q=75"
+      alt="Buses"
+      className="w-7 h-6 rounded-md object-cover shrink-0"
+    />
+    <span className="font-bold text-xs text-slate-800 leading-tight whitespace-nowrap">
+      Ավտոբուսներ
+    </span>
+  </button>
+</div>
           </div>
+          <div className="relative mt-2 flex items-center justify-between gap-2 lg:justify-end">
+  <button
+    type="button"
+    onClick={() => setShowAllCategories((prev) => !prev)}
+    className="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer"
+  >
+    Կատեգորիաներ
+  </button>
+
+  {showAllCategories && (
+    <div className="fixed lg:absolute left-3 right-3 lg:left-auto lg:right-0 top-auto lg:top-full mt-2 z-50 w-auto lg:w-[680px] max-w-[95vw] p-3 rounded-2xl border border-slate-200 bg-white shadow-xl max-h-[70vh] overflow-y-auto">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+        {[
+          { label: t.catUsaTitle || "ԱՄՆ-ից", onClick: () => { setSelectedCustoms("NO"); setOnlyElectric(false); setOnlyMoto(false); setSearchQuery(""); } },
+          { label: t.catElectricTitle || "Էլեկտրական", onClick: () => { setOnlyElectric(true); setSelectedCustoms("ALL"); setOnlyMoto(false); setSearchQuery(""); } },
+          { label: t.catMotoTitle || "Մոտոցիկլեր", onClick: () => { setOnlyMoto(true); setOnlyElectric(false); setSearchQuery(""); } },
+          { label: "Բեռնատարներ", onClick: () => { setOnlyMoto(false); setOnlyElectric(false); setSearchQuery("Բեռնատար"); } },
+          { label: "Ավտոբուսներ", onClick: () => { setOnlyMoto(false); setOnlyElectric(false); setSearchQuery("Ավտոբուս"); } },
+          { label: "Ամենագնացներ / SUV", onClick: () => { setSearchQuery("SUV"); } },
+          { label: "Սեդաններ", onClick: () => { setSearchQuery("Sedan"); } },
+          { label: "Հիբրիդային", onClick: () => { setSearchQuery("Hybrid"); } },
+          { label: "Հատուկ տեխնիկա", onClick: () => { setSearchQuery("Special"); } },
+          { label: "Պահեստամասեր", onClick: () => { setSearchQuery("Parts"); } },
+        ].map((cat) => (
+          <button
+            key={cat.label}
+            type="button"
+            onClick={() => {
+              cat.onClick();
+              setShowAllCategories(false);
+            }}
+            className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-left text-xs font-semibold text-slate-800 cursor-pointer"
+          >
+            {cat.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )}
+</div>
                 {/* Արագ ֆիլտրեր (Մակնիշ, Մոդել, Գին, Մաքսազերծում) */}
                 {showFilters && (
                 <div className="grid grid-cols-2 sm:flex items-center gap-1.5">
