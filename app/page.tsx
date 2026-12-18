@@ -6698,11 +6698,11 @@ onTouchEnd={(e) => {
       {/* Գրանցման / Մուտքի / Վերիֆիկացիայի պատուհան */}
       {isAuthModalOpen && (
         <div
-          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto"
+        className="fixed inset-0 bg-black/60 z-50 flex items-start sm:items-center justify-center p-4 pt-6 sm:pt-4 overflow-y-auto"
           onClick={() => setIsAuthModalOpen(false)}
         >
           <div
-            className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl my-8"
+          className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl my-8 max-h-[85dvh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-between items-center mb-4">
@@ -6765,7 +6765,7 @@ onTouchEnd={(e) => {
                   </div>
                 )}
 
-                <form onSubmit={handleAuthSubmit} className="space-y-3.5 text-sm">
+               <form onSubmit={handleAuthSubmit} className="space-y-3.5 text-base sm:text-sm">
                   {authMode === "register" ? (
                     <>
                       <div>
