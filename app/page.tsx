@@ -741,6 +741,8 @@ const extractAdContact = (ad: AdBanner) => {
 };
 
 export default function Home() {
+  const [topSlideIndex, setTopSlideIndex] = useState(0);
+const [isTopHovered, setIsTopHovered] = useState(false);
   const [lang, setLang] = useState<Language>("hy");
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
   const t = TRANSLATIONS[lang];const [features, setFeatures] = useState<string[]>([]);
@@ -2870,7 +2872,19 @@ if (aiMatchedIds !== null && !aiMatchedIds.map(String).includes(String(car.id)))
     adStatusFilter,
     aiMatchedIds,
   ]);
+useEffect(() => {
+  const activeTopCount = filteredCars.filter(
+    (c) => c.top_until && new Date(c.top_until).getTime() > Date.now()
+  ).length;
+  const totalPages = Math.ceil(activeTopCount / 5);
+  if (totalPages <= 1 || isTopHovered) return;
 
+  const timer = setInterval(() => {
+    setTopSlideIndex((prev) => (prev + 1) % totalPages);
+  }, 7500);
+
+  return () => clearInterval(timer);
+}, [filteredCars, isTopHovered]);
   const myCarsCount = useMemo(() => {
     if (!user) return 0;
     return cars.filter((c) => c.user_id === user.id).length;
@@ -4679,63 +4693,123 @@ setIsFormModalOpen(true);
     </button>
   </div>
 )}
-                {/* Առանձին դաշտ միայն TOP հայտարարությունների համար */}
-                {(() => {
-                 const topCarsList = filteredCars.filter(
-  (c) => c.top_until && new Date(c.top_until).getTime() > Date.now()
-);
-if (
-  topCarsList.length === 0 ||
-  (viewMode === "my" &&
-    dashboardTab === "ads" &&
-    (adStatusFilter === "draft" || adStatusFilter === "moderation"))
-) {
-  return null;
-}
-return (
-                    <div className="mb-5 bg-amber-50/80 border border-amber-200 rounded-2xl p-2.5 sm:p-3.5">
-                      <div className="flex items-center justify-between mb-2.5">
-                        <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-900">
-                          🔥 TOP հայտարարություններ
-                          <span className="bg-amber-500 text-white text-[10px] px-1.5 py-0.5 rounded-full">
-                            {topCarsList.length}
-                          </span>
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5">
-                        {topCarsList.map((car) => {
-                          const imgs = getCarImages(car);
-                          return (
-                            <div
-                              key={`top-${car.id}`}
-                              onClick={() => handleOpenCarDetails(car)}
-                              className="group bg-white rounded-xl border border-amber-300/80 overflow-hidden shadow-xs hover:shadow-md transition cursor-pointer"
-                            >
-                              <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
-                                <img
-                                  src={imgs[0] || "/placeholder-car.jpg"}
-                                  alt={`${car.make} ${car.model}`}
-                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                />
-                                <span className="absolute top-1.5 left-1.5 bg-amber-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded">
-                                  TOP
-                                </span>
-                              </div>
-                              <div className="p-2">
-                                <p className="text-slate-900 font-extrabold text-xs sm:text-sm">
-                                  ${car.price.toLocaleString()}
-                                </p>
-                                <p className="text-[11px] sm:text-xs font-medium text-slate-800 truncate">
-                                  {car.make} {car.model}, {car.year} թ.
-                                </p>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })()}
+               {/* Առանձին դաշտ միայն TOP հայտարարությունների համար */}
+{(() => {
+  const topCarsList = filteredCars.filter(
+    (c) => c.top_until && new Date(c.top_until).getTime() > Date.now()
+  );
+  if (
+    topCarsList.length === 0 ||
+    (viewMode === "my" &&
+      dashboardTab === "ads" &&
+      (adStatusFilter === "draft" || adStatusFilter === "moderation"))
+  ) {
+    return null;
+  }
+
+  const perPage = 5;
+  const totalPages = Math.ceil(topCarsList.length / perPage);
+  const safePage = totalPages > 0 ? topSlideIndex % totalPages : 0;
+
+  let visibleTopCars = topCarsList;
+  if (topCarsList.length > perPage) {
+    const start = safePage * perPage;
+    visibleTopCars = topCarsList.slice(start, start + perPage);
+    if (visibleTopCars.length < perPage) {
+      visibleTopCars = [
+        ...visibleTopCars,
+        ...topCarsList.slice(0, perPage - visibleTopCars.length),
+      ];
+    }
+  }
+
+  return (
+    <div
+      className="mb-5 bg-amber-50/80 border border-amber-200 rounded-2xl p-2.5 sm:p-3.5"
+      onMouseEnter={() => setIsTopHovered(true)}
+      onMouseLeave={() => setIsTopHovered(false)}
+    >
+      <div className="flex items-center justify-between mb-2.5 gap-2">
+        <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-900">
+          🔥 TOP հայտարարություններ
+          <span className="bg-amber-500 text-white text-[10px] px-1.5 py-0.5 rounded-full">
+            {topCarsList.length}
+          </span>
+        </span>
+
+        {totalPages > 1 && (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() =>
+                setTopSlideIndex((prev) => (prev - 1 + totalPages) % totalPages)
+              }
+              className="w-7 h-7 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold text-xs hover:bg-amber-100"
+              aria-label="Նախորդ TOP"
+            >
+              ‹
+            </button>
+            <div className="flex items-center gap-1 px-1">
+              {Array.from({ length: totalPages }).map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setTopSlideIndex(idx)}
+                  className={`h-2 rounded-full transition-all ${
+                    idx === safePage
+                      ? "w-5 bg-amber-500"
+                      : "w-2 bg-amber-300 hover:bg-amber-400"
+                  }`}
+                  aria-label={`Էջ ${idx + 1}`}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setTopSlideIndex((prev) => (prev + 1) % totalPages)}
+              className="w-7 h-7 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold text-xs hover:bg-amber-100"
+              aria-label="Հաջորդ TOP"
+            >
+              ›
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5">
+        {visibleTopCars.map((car, idx) => {
+          const imgs = getCarImages(car);
+          return (
+            <div
+              key={`top-${safePage}-${idx}-${car.id}`}
+              onClick={() => handleOpenCarDetails(car)}
+              className="group bg-white rounded-xl border border-amber-300/80 overflow-hidden cursor-pointer"
+            >
+              <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+                <img
+                  src={imgs[0] || "/placeholder-car.jpg"}
+                  alt={`${car.make} ${car.model}`}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                />
+                <span className="absolute top-1.5 left-1.5 bg-amber-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
+                  TOP
+                </span>
+              </div>
+              <div className="p-2">
+                <p className="text-slate-900 font-extrabold text-xs sm:text-sm">
+                  ${car.price.toLocaleString()}
+                </p>
+                <p className="text-[11px] sm:text-xs font-medium text-slate-800 truncate">
+                  {car.make} {car.model}, {car.year} թ.
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+})()}
 
                 {/* Հիմնական բոլոր հայտարարությունների ցուցակ */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5">
