@@ -3406,7 +3406,7 @@ const mobileCategoryItems = [
  
   {
     key: "damaged_for_parts",
-    title: "Վթարված՝ մասերի",
+    title: "Վթարված",
     img: "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=200&q=75",
     active: selectedListingType === "damaged_for_parts",
     onClick: () => {
