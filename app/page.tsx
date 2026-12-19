@@ -4186,26 +4186,26 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
         </section>
       )}
 
-      {/* List.am ոճի կոմպակտ որոնման վահանակ + 5 կատեգորիա */}
+      {/* Buysellcars ոճի կոմպակտ որոնման վահանակ + 10 կատեգորիա */}
       {viewMode === "all" && (
         <section className="bg-white border-b border-slate-200 py-3 px-3 sm:px-6 lg:px-8">
           <div className="max-w-[1600px] mx-auto space-y-3">
             {/* 1. Մեկ կոմպակտ որոնման տող + ֆիլտրեր */}
             <div className="bg-slate-100/90 p-2 rounded-2xl border border-slate-200/80">
-              <div className="flex flex-col sm:flex-row gap-2">
+             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <div className="relative flex-1">
                   <input
                     type="text"
                     placeholder={t.quickSearchPlaceholder}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-3.5 pr-20 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500"
+                   className="w-full h-10 pl-3.5 pr-20 text-sm text-slate-900 bg-white border border-slate-200 rounded-xl outline-none focus:border-blue-500"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs"
+                     className="absolute right-11 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs"
                     >
                       ✕
                     </button>
@@ -4215,11 +4215,11 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
   onClick={() => setShowFilters((prev) => !prev)}
   aria-label="Ֆիլտրեր"
   title="Ֆիլտրեր"
-  className={`absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1.5 rounded-lg border transition flex items-center justify-center ${
-    showFilters
-      ? "bg-blue-600 text-white border-blue-600"
-      : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-  }`}
+  className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg border transition flex items-center justify-center shrink-0 cursor-pointer ${
+  showFilters
+    ? "bg-blue-600 text-white border-blue-600"
+    : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+}`}
 >
   <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
