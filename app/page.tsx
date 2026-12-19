@@ -4378,7 +4378,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
           </span>
         </button>
 
-        {/* Բեռնատարներ */}
+       {/* Բեռնատարներ */}
         <button
           type="button"
           onClick={() => {
@@ -4394,6 +4394,11 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
               : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
           }`}
         >
+          <img
+            src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=200&q=75"
+            alt="Trucks"
+            className="w-8 h-7 rounded-md object-cover shrink-0"
+          />
           <span className="font-bold text-xs text-slate-800 leading-tight whitespace-nowrap">
             Բեռնատարներ
           </span>
