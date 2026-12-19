@@ -4425,33 +4425,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
           </span>
         </button>
 
-        {/* Աճուրդից */}
-        <button
-          type="button"
-          onClick={() => {
-            const next = selectedListingType !== "auction_car";
-            setOnlyMoto(false);
-            setOnlyElectric(false);
-            setSearchQuery("");
-            setSelectedListingType(next ? "auction_car" : "ALL");
-          }}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-left transition cursor-pointer shrink-0 whitespace-nowrap ${
-            selectedListingType === "auction_car"
-              ? "bg-amber-50 border-amber-400 ring-1 ring-amber-300"
-              : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
-          }`}
-        >
-          <img
-            src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=200&q=75"
-            alt="Auction"
-            className="w-8 h-7 rounded-md object-cover shrink-0"
-          />
-          <span className="font-bold text-xs text-slate-800 leading-tight whitespace-nowrap">
-            Աճուրդից
-          </span>
-        </button>
-
-        {/* Վթարված՝ մասերի */}
+        {/* Վթարված՝ */}
         <button
           type="button"
           onClick={() => {
@@ -4473,7 +4447,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
             className="w-8 h-7 rounded-md object-cover shrink-0"
           />
           <span className="font-bold text-xs text-slate-800 leading-tight whitespace-nowrap">
-            Վթարված՝ մասերի
+            Վթարված՝
           </span>
         </button>
 
