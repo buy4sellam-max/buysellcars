@@ -781,6 +781,8 @@ const [showAllCategories, setShowAllCategories] = useState(false);
 const mobileCatScrollRef = useRef<HTMLDivElement | null>(null);
 const [mobileCatPage, setMobileCatPage] = useState(0);
 const [mobileCatPausedUntil, setMobileCatPausedUntil] = useState(0);
+const desktopCatScrollRef = useRef<HTMLDivElement | null>(null);
+const [desktopCatPaused, setDesktopCatPaused] = useState(false);
   const [lang, setLang] = useState<Language>("hy");
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
   const t = TRANSLATIONS[lang];const [features, setFeatures] = useState<string[]>([]);
@@ -3452,6 +3454,23 @@ useEffect(() => {
 
   return () => window.clearInterval(timer);
 }, [mobileCatPage, mobileCatPausedUntil, mobileCategoryPages.length]);
+useEffect(() => {
+  const el = desktopCatScrollRef.current;
+  if (!el || desktopCatPaused) return;
+
+  const timer = window.setInterval(() => {
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    if (maxScroll <= 0) return;
+
+    if (el.scrollLeft >= maxScroll - 4) {
+      el.scrollTo({ left: 0, behavior: "smooth" });
+    } else {
+      el.scrollBy({ left: 180, behavior: "smooth" });
+    }
+  }, 2600);
+
+  return () => window.clearInterval(timer);
+}, [desktopCatPaused]);
   const selectedCarImages = selectedCar ? getCarImages(selectedCar) : [];
 
   const currentUserDisplayName =
@@ -4258,7 +4277,14 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                  {aiSearching ? "⏳ AI..." : "🤖 Ai որոնում"}
                   </button>
                   </div>
-           <div className="hidden lg:flex items-center gap-1 min-w-0 overflow-x-auto no-scrollbar max-w-[40vw] xl:max-w-[46vw]">
+         <div
+  ref={desktopCatScrollRef}
+  onMouseEnter={() => setDesktopCatPaused(true)}
+  onMouseLeave={() => setDesktopCatPaused(false)}
+  onTouchStart={() => setDesktopCatPaused(true)}
+  onTouchEnd={() => setTimeout(() => setDesktopCatPaused(false), 4000)}
+  className="hidden lg:flex items-center gap-2 min-w-0 flex-1 overflow-x-auto touch-pan-x scroll-smooth py-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+>
   {/* ԱՄՆ-ից */}
 <button
   type="button"
