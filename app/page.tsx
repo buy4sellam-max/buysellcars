@@ -1298,7 +1298,9 @@ useEffect(() => {
   const [profileError, setProfileError] = useState("");
 
   // Հայտարարության դաշտեր
-  const [vehicleType, setVehicleType] = useState<"car" | "motorcycle" | "truck" | "bus">("car");
+ const [vehicleType, setVehicleType] = useState<
+  "car" | "motorcycle" | "truck" | "bus" | "damaged" | "parts"
+>("car");
   const [make, setMake] = useState("");
   const [showMakeDropdown, setShowMakeDropdown] = useState(false);
   const [model, setModel] = useState("");
@@ -2904,10 +2906,30 @@ const resetFilters = () => {
       (Array.isArray(car.compatible_models) &&
         car.compatible_models.some((m) => m.toLowerCase().includes(q)));
 
-    const matchesListingType =
-      selectedListingType === "ALL" ||
-      (car.listing_type || "car") === selectedListingType;
+   const carExtra =
+  typeof (car as any).extra_fields === "string"
+    ? (() => {
+        try {
+          return JSON.parse((car as any).extra_fields);
+        } catch {
+          return null;
+        }
+      })()
+    : (car as any).extra_fields;
 
+const carType =
+  (car as any).listing_type ||
+  carExtra?.listing_type ||
+  (car as any).vehicle_type ||
+  "car";
+const carCondition = (car as any).condition || carExtra?.condition;
+
+const matchesListingType =
+  selectedListingType === "ALL" ||
+  carType === selectedListingType ||
+  (selectedListingType === "damaged_for_parts" &&
+    (carType === "damaged" || carCondition === "damaged")) ||
+  (selectedListingType === "moto" && carType === "motorcycle");
     const matchesMake =
       selectedMake === "ALL_MAKES" ||
       car.make.trim().toLowerCase() === selectedMake.toLowerCase();
@@ -3318,7 +3340,7 @@ const mobileCategoryItems = [
   {
     key: "usa",
     title: t.catUsaTitle || "Մեքենաներ ԱՄՆ-ից",
-    img: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=200&q=75",
+    img: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=200&q=75",
     active: selectedCustoms === "NO" && selectedListingType === "ALL",
     onClick: () => {
       setOnlyElectric(false);
@@ -3381,19 +3403,7 @@ const mobileCategoryItems = [
       setSelectedListingType(next ? "bus" : "ALL");
     },
   },
-  {
-    key: "auction_car",
-    title: "Աճուրդից",
-    img: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=200&q=75",
-    active: selectedListingType === "auction_car",
-    onClick: () => {
-      const next = selectedListingType !== "auction_car";
-      setOnlyMoto(false);
-      setOnlyElectric(false);
-      setSearchQuery("");
-      setSelectedListingType(next ? "auction_car" : "ALL");
-    },
-  },
+ 
   {
     key: "damaged_for_parts",
     title: "Վթարված՝ մասերի",
@@ -5524,6 +5534,18 @@ onTouchEnd={(e) => {
                 {t.exchangeBadge || "Փոխանակում"}
               </span>
             )}
+            {(car.condition === "damaged" ||
+        car.listing_type === "damaged_for_parts") && (
+        <span className="bg-rose-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
+          Վթարված
+        </span>
+      )}
+      {car.listing_type === "parts" && (
+        <span className="bg-indigo-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
+          Պահեստամաս{car.oem_code ? ` · ${car.oem_code}` : ""}
+        </span>
+      )}
+    </div>
           </div>
         </div>
 
@@ -5540,6 +5562,11 @@ onTouchEnd={(e) => {
                   VIN ✓
                 </span>
               )}
+              {car.listing_type === "parts" && (car.oem_code || car.sku) && (
+  <p className="text-[10px] font-medium text-indigo-700 truncate">
+    {car.oem_code ? `OEM: ${car.oem_code}` : `SKU: ${car.sku}`}
+  </p>
+)}
             </div>
 
             {/* Մակնիշ, մոդել, տարի */}
@@ -5608,7 +5635,6 @@ onTouchEnd={(e) => {
             </div>
           )}
         </div>
-      </div>
 
                    {index === 4 && (
   <div className="col-span-full hidden xl:block">
@@ -7313,80 +7339,129 @@ onTouchEnd={(e) => {
                 <label className="block font-medium text-slate-700 mb-1.5">
                   {t.vehicleTypeLabel} *
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setVehicleType("car");
-                      setMake("");
-                      setModel("");
-                      setBodyType("Սեդան");
-                    }}
-                    className={`py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                      vehicleType === "car"
-                        ? "border-blue-600 bg-blue-50 text-blue-700"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-                    }`}
-                  >
-                    <span>🚗</span>
-                    <span>{t.vehicleCar}</span>
-                  </button>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2">
+  <button
+    type="button"
+    onClick={() => {
+      setVehicleType("car");
+      setMake("");
+      setModel("");
+      setBodyType("Սեդան");
+    }}
+    className={`py-2.5 px-2.5 rounded-xl font-bold text-xs border-2 transition cursor-pointer flex items-center justify-center gap-1 ${
+      vehicleType === "car"
+        ? "border-blue-600 bg-blue-50 text-blue-700"
+        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+    }`}
+  >
+    <span>🚗</span>
+    <span>{t.vehicleCar}</span>
+  </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setVehicleType("motorcycle");
-                      setMake("");
-                      setModel("");
-                      setBodyType("Սպորտբայկ");
-                    }}
-                    className={`py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                      vehicleType === "motorcycle"
-                        ? "border-amber-500 bg-amber-50 text-amber-800"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-                    }`}
-                  >
-                    <span>🏍️</span>
-                    <span>{t.vehicleMoto}</span>
-                  </button>
+  <button
+    type="button"
+    onClick={() => {
+      setVehicleType("car");
+      setMake("");
+      setModel("");
+      setBodyType("Սեդան");
+    }}
+    className="py-2.5 px-2.5 rounded-xl font-bold text-xs border-2 border-sky-200 bg-sky-50/60 text-sky-800 hover:border-sky-400 transition cursor-pointer flex items-center justify-center gap-1"
+  >
+    <span>🇺🇸</span>
+    <span>ԱՄՆ-ից</span>
+  </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setVehicleType("truck");
-                      setMake("");
-                      setModel("");
-                      setBodyType("Բեռնատար");
-                    }}
-                    className={`py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                      vehicleType === "truck"
-                        ? "border-emerald-600 bg-emerald-50 text-emerald-800"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-                    }`}
-                  >
-                    <span>🚚</span>
-                    <span>Բեռնատար</span>
-                  </button>
+  <button
+    type="button"
+    onClick={() => {
+      setVehicleType("motorcycle");
+      setMake("");
+      setModel("");
+      setBodyType("Սպորտբայկ");
+    }}
+    className={`py-2.5 px-2.5 rounded-xl font-bold text-xs border-2 transition cursor-pointer flex items-center justify-center gap-1 ${
+      vehicleType === "motorcycle"
+        ? "border-amber-500 bg-amber-50 text-amber-800"
+        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+    }`}
+  >
+    <span>🏍️</span>
+    <span>{t.vehicleMoto}</span>
+  </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setVehicleType("bus");
-                      setMake("");
-                      setModel("");
-                      setBodyType("Ավտոբուս");
-                    }}
-                    className={`py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                      vehicleType === "bus"
-                        ? "border-purple-600 bg-purple-50 text-purple-800"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-                    }`}
-                  >
-                    <span>🚌</span>
-                    <span>Ավտոբուս</span>
-                  </button>
-                </div>
-              </div>
+  <button
+    type="button"
+    onClick={() => {
+      setVehicleType("truck");
+      setMake("");
+      setModel("");
+      setBodyType("Բեռնատար");
+    }}
+    className={`py-2.5 px-2.5 rounded-xl font-bold text-xs border-2 transition cursor-pointer flex items-center justify-center gap-1 ${
+      vehicleType === "truck"
+        ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+    }`}
+  >
+    <span>🚛</span>
+    <span>Բեռնատար</span>
+  </button>
+
+  <button
+    type="button"
+    onClick={() => {
+      setVehicleType("bus");
+      setMake("");
+      setModel("");
+      setBodyType("Ավտոբուս");
+    }}
+    className={`py-2.5 px-2.5 rounded-xl font-bold text-xs border-2 transition cursor-pointer flex items-center justify-center gap-1 ${
+      vehicleType === "bus"
+        ? "border-purple-600 bg-purple-50 text-purple-800"
+        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+    }`}
+  >
+    <span>🚌</span>
+    <span>Ավտոբուս</span>
+  </button>
+
+  <button
+    type="button"
+    onClick={() => {
+      setVehicleType("damaged");
+      setMake("");
+      setModel("");
+      setBodyType("Վթարված");
+    }}
+    className={`py-2.5 px-2.5 rounded-xl font-bold text-xs border-2 transition cursor-pointer flex items-center justify-center gap-1 ${
+      vehicleType === "damaged"
+        ? "border-rose-600 bg-rose-50 text-rose-800"
+        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+    }`}
+  >
+    <span>⚠️</span>
+    <span>Վթարված՝</span>
+  </button>
+
+  <button
+    type="button"
+    onClick={() => {
+      setVehicleType("parts");
+      setMake("");
+      setModel("");
+      setBodyType("Պահեստամաս");
+    }}
+    className={`py-2.5 px-2.5 rounded-xl font-bold text-xs border-2 transition cursor-pointer flex items-center justify-center gap-1 ${
+      vehicleType === "parts"
+        ? "border-indigo-600 bg-indigo-50 text-indigo-800"
+        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+    }`}
+  >
+    <span>🔧</span>
+    <span>Պահեստամասեր</span>
+  </button>
+</div>
 
               {/* Մակնիշ և Մոդել (և՛ ընտրվող ցանկով, և՛ ազատ մուտքագրմամբ) */}
              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -8309,7 +8384,7 @@ onTouchEnd={(e) => {
                   disabled={aiGenerating}
                   className="text-xs font-semibold px-3 py-1 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:opacity-90 disabled:opacity-50 transition flex items-center gap-1"
                 >
-                  {aiGenerating ? "⏳ Գրվում է..." : "✨ Գրել AI-ով"}
+                  {aiGenerating ? "⏳ Գրվում է..." : "🤖 Գրել AI-ով"}
                 </button>
               </div>
             <textarea

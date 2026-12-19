@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import {
   ListingAvailability,
   ListingCondition,
@@ -18,13 +18,12 @@ interface ListingExtraFieldsSectionProps {
 }
 
 const LISTING_TYPE_OPTIONS: { value: ListingType; label: string }[] = [
-  { value: "car", label: "Մեքենաներ" },
-  { value: "damaged_for_parts", label: "Վթարված՝ մասերի համար" },
-  { value: "auction_car", label: "Աճուրդից" },
+  { value: "car", label: "Մեքենաներ ԱՄՆ-ից / Ընդհանուր" },
+  { value: "moto", label: "Մոտոցիկլներ" },
+  { value: "truck", label: "Բեռնատարներ" },
+  { value: "bus", label: "Ավտոբուսներ" },
+  { value: "damaged_for_parts", label: "Վթարված՝" },
   { value: "parts", label: "Պահեստամասեր" },
-  { value: "moto", label: "Մոտո" },
-  { value: "truck", label: "Բեռնատար" },
-  { value: "bus", label: "Ավտոբուս" },
 ];
 
 const DAMAGE_ZONES: { value: string; label: string }[] = [
@@ -47,6 +46,17 @@ const COMFORT_FEATURES: { value: string; label: string }[] = [
   { value: "keyless_entry", label: "Առանց բանալի մուտք" },
 ];
 
+const PART_QUICK_CATEGORIES: string[] = [
+  "Շարժիչ և փոխանցման տուփ",
+  "Կախոց / Խադավո",
+  "Լուսարձակ և օպտիկա",
+  "Թափքի դետալներ",
+  "Սրահի դետալներ",
+  "Էլեկտրիկա և սենսորներ",
+  "Արգելակային համակարգ",
+  "Ֆիլտրեր և հեղուկներ",
+];
+
 function toggleInArray(arr: string[], item: string): string[] {
   return arr.includes(item) ? arr.filter((x) => x !== item) : [...arr, item];
 }
@@ -56,6 +66,11 @@ function parseCommaList(raw: string): string[] {
     .split(",")
     .map((item) => item.trim())
     .filter(Boolean);
+}
+
+function normalizeCode(raw: string): string | null {
+  const cleaned = raw.replace(/\s+/g, "").toUpperCase();
+  return cleaned || null;
 }
 
 export function ListingExtraFieldsSection({
@@ -69,23 +84,57 @@ export function ListingExtraFieldsSection({
     value.listing_type === "damaged_for_parts" || value.condition === "damaged";
 
   const handleTypeChange = (nextType: ListingType) => {
-    onChange(applyListingTypeRules(value, nextType));
+    const updated = applyListingTypeRules(value, nextType);
+    if (nextType === "parts") {
+      onChange({
+        ...updated,
+        interior_material: null,
+        sunroof_type: null,
+        comfort_features: [],
+        show_vin: false,
+      });
+      return;
+    }
+    if (nextType === "damaged_for_parts") {
+      onChange({
+        ...updated,
+        condition: "damaged",
+      });
+      return;
+    }
+    onChange(updated);
   };
 
-  const locationHint =
-    value.availability === "armenia"
-      ? "Գտնվելու վայրը Հայաստանում"
-      : value.availability === "on_way"
-        ? "Նշեք մոտավոր ժամանման կամ հանձնման վայրը (ըստ ցանկության)"
-        : "Նշեք պատվերի հանձնման վայրը (ըստ ցանկության)";
+  const locationHint = useMemo(() => {
+    if (value.availability === "armenia") {
+      return "Գտնվելու վայրը Հայաստանում";
+    }
+    if (value.availability === "on_way") {
+      return "Նշեք մոտավոր ժամանման կամ հանձնման վայրը (ըստ ցանկության)";
+    }
+    return "Նշեք պատվերի հանձնման վայրը (ըստ ցանկության)";
+  }, [value.availability]);
 
   return (
     <div className="space-y-4 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-sm text-zinc-100">
       {/* Բաժին */}
       <div>
-        <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-          Բաժին / Տեսակ
-        </label>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <label className="text-xs font-medium text-zinc-400">
+            Բաժին / Տեսակ
+          </label>
+          <span
+            className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+              isParts
+                ? "bg-indigo-500/20 text-indigo-300 border border-indigo-500/40"
+                : isDamagedFlow
+                  ? "bg-rose-500/20 text-rose-300 border border-rose-500/40"
+                  : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+            }`}
+          >
+            {isParts ? "Պահեստամաս" : isDamagedFlow ? "Վթարված" : "Տրանսպորտ"}
+          </span>
+        </div>
         <div className="flex flex-wrap gap-2">
           {LISTING_TYPE_OPTIONS.map((opt) => {
             const active = value.listing_type === opt.value;
@@ -94,7 +143,7 @@ export function ListingExtraFieldsSection({
                 key={opt.value}
                 type="button"
                 onClick={() => handleTypeChange(opt.value)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                   active
                     ? "bg-amber-500 text-black"
                     : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
@@ -107,7 +156,7 @@ export function ListingExtraFieldsSection({
         </div>
       </div>
 
-      {/* VIN + ցուցադրման անջատիչ */}
+      {/* VIN + ցուցադրման անջատիչ (միայն ոչ-պահեստամասերի դեպքում) */}
       {!isParts && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
@@ -179,7 +228,9 @@ export function ListingExtraFieldsSection({
         </div>
 
         <label className="flex cursor-pointer items-center justify-between rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 sm:mt-5">
-          <span className="text-xs text-zinc-300">Փոխանակում</span>
+          <span className="text-xs text-zinc-300">
+            {isParts ? "Բարտեր / Փոխանակում" : "Փոխանակում"}
+          </span>
           <input
             type="checkbox"
             checked={value.is_exchangeable}
@@ -220,7 +271,7 @@ export function ListingExtraFieldsSection({
       {!isParts && isDamagedFlow && (
         <div className="space-y-3 rounded-lg border border-red-900/40 bg-red-950/20 p-3">
           <div className="flex flex-wrap gap-4 text-xs">
-            <label className="flex items-center gap-2">
+            <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={Boolean(value.engine_starts)}
@@ -231,7 +282,7 @@ export function ListingExtraFieldsSection({
               />
               Շարժիչը աշխատում է / խափանված չէ
             </label>
-            <label className="flex items-center gap-2">
+            <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={Boolean(value.is_drivable)}
@@ -259,7 +310,7 @@ export function ListingExtraFieldsSection({
                       ),
                     })
                   }
-                  className={`rounded-md px-2.5 py-1 text-xs transition ${
+                  className={`rounded-md px-2.5 py-1 text-xs transition cursor-pointer ${
                     active
                       ? "bg-red-500 text-white"
                       : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
@@ -325,7 +376,7 @@ export function ListingExtraFieldsSection({
                       ),
                     })
                   }
-                  className={`rounded-md px-2.5 py-1 text-xs transition ${
+                  className={`rounded-md px-2.5 py-1 text-xs transition cursor-pointer ${
                     active
                       ? "bg-emerald-500 text-black"
                       : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
@@ -339,9 +390,44 @@ export function ListingExtraFieldsSection({
         </div>
       )}
 
-      {/* Պահեստամասերի բլոկ */}
+      {/* Պահեստամասերի խելացի բլոկ */}
       {isParts && (
         <div className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-950/15 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-amber-300">
+              Խելացի պահեստամասի քարտ (OEM / Համատեղելիություն / Պահեստ)
+            </span>
+            <span className="text-[11px] text-zinc-400">
+              Սրահի և կոմֆորտի դաշտերը թաքցված են
+            </span>
+          </div>
+
+          {/* Արագ կատեգորիաներ */}
+          <div className="flex flex-wrap gap-1.5">
+            {PART_QUICK_CATEGORIES.map((cat) => {
+              const active = value.part_category === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      ...value,
+                      part_category: active ? null : cat,
+                    })
+                  }
+                  className={`rounded-md px-2.5 py-1 text-xs transition cursor-pointer ${
+                    active
+                      ? "bg-amber-500 text-black font-semibold"
+                      : "bg-zinc-900 text-zinc-300 border border-zinc-700 hover:border-amber-500/50"
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <input
               type="text"
@@ -356,19 +442,19 @@ export function ListingExtraFieldsSection({
               type="text"
               value={value.oem_code ?? ""}
               onChange={(e) =>
-                onChange({ ...value, oem_code: e.target.value || null })
+                onChange({ ...value, oem_code: normalizeCode(e.target.value) })
               }
-              placeholder="OEM կոդ"
+              placeholder="OEM կոդ (օր․՝ 81110-06C40)"
               className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm uppercase outline-none focus:border-amber-500"
             />
             <input
               type="text"
               value={value.sku ?? ""}
               onChange={(e) =>
-                onChange({ ...value, sku: e.target.value || null })
+                onChange({ ...value, sku: normalizeCode(e.target.value) })
               }
               placeholder="SKU / արտիկուլ (ընտրովի)"
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-amber-500"
+              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm uppercase outline-none focus:border-amber-500"
             />
             <select
               value={value.part_condition ?? "used"}
@@ -380,8 +466,8 @@ export function ListingExtraFieldsSection({
               }
               className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none"
             >
-              <option value="new">Նոր</option>
-              <option value="used">Օգտագործված</option>
+              <option value="new">Նոր (Օրիգինալ / Անալոգ)</option>
+              <option value="used">Օգտագործված (Բերովի)</option>
               <option value="refurbished">Վերականգնված</option>
             </select>
           </div>
@@ -455,8 +541,8 @@ export function ListingExtraFieldsSection({
               placeholder="Քանակ"
               className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none"
             />
-            <label className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs">
-              <span>Առաքում</span>
+            <label className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs cursor-pointer">
+              <span>Առաքում ՀՀ-ում</span>
               <input
                 type="checkbox"
                 checked={value.delivery_available}

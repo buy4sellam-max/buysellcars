@@ -74,6 +74,20 @@ export function normalizeOemCode(code?: string | null): string {
   return (code ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
+export function matchesPartCodeQuery(
+  extra: Pick<ListingExtraFields, "oem_code" | "sku"> | null | undefined,
+  query: string
+): boolean {
+  const normalizedQuery = normalizeOemCode(query);
+  if (!normalizedQuery) return true;
+  if (!extra) return false;
+
+  const oem = normalizeOemCode(extra.oem_code);
+  const sku = normalizeOemCode(extra.sku);
+
+  return oem.includes(normalizedQuery) || sku.includes(normalizedQuery);
+}
+
 export function applyListingTypeRules(
   prev: ListingExtraFields,
   nextType: ListingType
@@ -82,6 +96,7 @@ export function applyListingTypeRules(
     return {
       ...prev,
       listing_type: nextType,
+      show_vin: false,
       interior_material: null,
       sunroof_type: null,
       comfort_features: [],
