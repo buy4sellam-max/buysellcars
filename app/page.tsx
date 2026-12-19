@@ -4277,14 +4277,28 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                  {aiSearching ? "⏳ AI..." : "🤖 Ai որոնում"}
                   </button>
                   </div>
-         <div
-  ref={desktopCatScrollRef}
-  onMouseEnter={() => setDesktopCatPaused(true)}
-  onMouseLeave={() => setDesktopCatPaused(false)}
-  onTouchStart={() => setDesktopCatPaused(true)}
-  onTouchEnd={() => setTimeout(() => setDesktopCatPaused(false), 4000)}
-  className="hidden lg:flex items-center gap-2 min-w-0 flex-1 overflow-x-auto touch-pan-x scroll-smooth py-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
->
+        <div className="hidden lg:flex items-center gap-1.5 min-w-0 flex-1">
+        <button
+          type="button"
+          aria-label="Scroll left"
+          onClick={() => {
+            setDesktopCatPaused(true);
+            desktopCatScrollRef.current?.scrollBy({ left: -240, behavior: "smooth" });
+            window.setTimeout(() => setDesktopCatPaused(false), 4000);
+          }}
+          className="shrink-0 w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer"
+        >
+          ‹
+        </button>
+
+        <div
+          ref={desktopCatScrollRef}
+          onMouseEnter={() => setDesktopCatPaused(true)}
+          onMouseLeave={() => setDesktopCatPaused(false)}
+          onTouchStart={() => setDesktopCatPaused(true)}
+          onTouchEnd={() => window.setTimeout(() => setDesktopCatPaused(false), 4000)}
+          className="flex items-center gap-2 min-w-0 flex-1 overflow-x-auto touch-pan-x scroll-smooth py-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        >
   {/* ԱՄՆ-ից */}
 <button
   type="button"
@@ -4295,7 +4309,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
     setSearchQuery("");
     setSelectedCustoms(selectedCustoms === "NO" ? "ALL" : "NO");
   }}
-  className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 ${
+  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-left transition cursor-pointer shrink-0 ${
     selectedCustoms === "NO" && selectedListingType === "ALL"
       ? "bg-blue-50 border-blue-400 ring-1 ring-blue-300"
       : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
@@ -4320,7 +4334,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
     setSelectedListingType("ALL");
     if (next) setSelectedCustoms("ALL");
   }}
-    className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 whitespace-nowrap ${
+    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-left transition cursor-pointer shrink-0 whitespace-nowrap ${
       onlyElectric
         ? "bg-emerald-50 border-emerald-400 ring-1 ring-emerald-300"
         : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
@@ -4384,7 +4398,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
     setSearchQuery("");
     setSelectedListingType(next ? "bus" : "ALL");
   }}
-  className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 ${
+  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-left transition cursor-pointer shrink-0 ${
     selectedListingType === "bus"
       ? "bg-indigo-50 border-indigo-400 ring-1 ring-indigo-300"
       : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
@@ -4411,7 +4425,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
     setSearchQuery("");
     setSelectedListingType(next ? "auction_car" : "ALL");
   }}
-  className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 ${
+  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-left transition cursor-pointer shrink-0 ${
     selectedListingType === "auction_car"
       ? "bg-amber-50 border-amber-400 ring-1 ring-amber-300"
       : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
@@ -4437,7 +4451,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
     setSearchQuery("");
     setSelectedListingType(next ? "damaged_for_parts" : "ALL");
   }}
-  className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 ${
+  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-left transition cursor-pointer shrink-0 ${
     selectedListingType === "damaged_for_parts"
       ? "bg-rose-50 border-rose-400 ring-1 ring-rose-300"
       : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
@@ -4465,7 +4479,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
     setSearchQuery("");
     setSelectedListingType(next ? "parts" : "ALL");
   }}
-  className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 ${
+  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-left transition cursor-pointer shrink-0 ${
     selectedListingType === "parts"
       ? "bg-indigo-50 border-indigo-400 ring-1 ring-indigo-300"
       : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
@@ -4480,7 +4494,19 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
     Պահեստամասեր
   </span>
 </button>
-
+</div>
+<button
+          type="button"
+          aria-label="Scroll right"
+          onClick={() => {
+            setDesktopCatPaused(true);
+            desktopCatScrollRef.current?.scrollBy({ left: 240, behavior: "smooth" });
+            window.setTimeout(() => setDesktopCatPaused(false), 4000);
+          }}
+          className="shrink-0 w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer"
+        >
+          ›
+        </button>
 </div>
 </div>
           </div>
