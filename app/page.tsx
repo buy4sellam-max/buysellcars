@@ -4226,14 +4226,14 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
   </svg>
 </button>
                 </div>
-                <div className="grid grid-cols-2 lg:flex gap-1.5 w-full lg:w-auto shrink-0">
+               <div className="grid grid-cols-2 lg:flex items-center gap-1.5 lg:mr-2 w-full lg:w-auto shrink-0">
 <button
                   type="button"
                   onClick={() => {
   setAiMatchedIds(null);
 }}
   
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition"
+                 className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm px-4 h-10 rounded-xl transition cursor-pointer shrink-0 whitespace-nowrap flex items-center justify-center gap-1.5"
                 >
                   🔍 Որոնել
                 </button>
@@ -4272,7 +4272,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
   }
 }}
                     title="Խելացի որոնում Gemini AI-ով"
-                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
+                 className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs sm:text-sm px-4 h-10 rounded-xl transition cursor-pointer shrink-0 whitespace-nowrap flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                  {aiSearching ? "⏳ AI..." : "🤖 Ai որոնում"}
                   </button>
