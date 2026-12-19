@@ -5,6 +5,13 @@ import { supabase } from "../lib/supabase";
 import { TRANSLATIONS, type Language } from "../lib/translations";
 import type { User } from "@supabase/supabase-js";
 import { addWatermarkToImage } from "../lib/watermark";
+import {
+  DEFAULT_LISTING_EXTRA,
+  ListingExtraFields,
+  normalizeOemCode,
+} from "../types/listing";
+import { ListingExtraFieldsSection } from "../components/ListingExtraFieldsSection";
+import { ListingPreviewModal } from "../components/ListingPreviewModal";
 
 interface Car {
   id: number;
@@ -46,6 +53,30 @@ interface Car {
   is_top?: boolean;
   top_until?: string | null;
   clicks_count?: number;
+  listing_type?: ListingExtraFields["listing_type"];
+  condition?: ListingExtraFields["condition"];
+  show_vin?: boolean;
+  availability?: ListingExtraFields["availability"];
+  region?: string | null;
+  city?: string | null;
+  is_exchangeable?: boolean;
+  damage_zones?: string[];
+  engine_starts?: boolean | null;
+  is_drivable?: boolean | null;
+  interior_material?: string | null;
+  sunroof_type?: string | null;
+  comfort_features?: string[];
+  part_category?: string | null;
+  oem_code?: string | null;
+  oem_code_norm?: string | null;
+  sku?: string | null;
+  part_condition?: ListingExtraFields["part_condition"];
+  compatible_makes?: string[];
+  compatible_models?: string[];
+  year_from?: number | null;
+  year_to?: number | null;
+  stock_qty?: number;
+  delivery_available?: boolean;
 }
 
 type AdPlacement = "top" | "feed" | "left" | "left_1" | "left_2" | "right" | "right_1" | "right_2";
@@ -745,6 +776,7 @@ export default function Home() {
 const [isTopHovered, setIsTopHovered] = useState(false);
 const topTouchStartX = useRef<number | null>(null);
 const [showFilters, setShowFilters] = useState(false);
+const [selectedListingType, setSelectedListingType] = useState<string>("ALL");
 const [showAllCategories, setShowAllCategories] = useState(false);
 const mobileCatScrollRef = useRef<HTMLDivElement | null>(null);
 const [mobileCatPage, setMobileCatPage] = useState(0);
@@ -774,7 +806,11 @@ const [mobileCatPausedUntil, setMobileCatPausedUntil] = useState(0);
   const [adminProfiles, setAdminProfiles] = useState<any[]>([]);
   const [adminSearch, setAdminSearch] = useState("");
   const [adminLoading, setAdminLoading] = useState(false);
-
+const [listingExtra, setListingExtra] = useState<ListingExtraFields>(
+    DEFAULT_LISTING_EXTRA
+  );
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const carFormRef = useRef<HTMLFormElement | null>(null);
   const fetchAdminProfiles = async () => {
     if (!isAdmin) return;
     setAdminLoading(true);
@@ -1437,7 +1473,19 @@ useEffect(() => {
   const [hasViber, setHasViber] = useState(false);
   const [existingImages, setExistingImages] = useState<string[]>([]);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
-
+const previewPhotos = useMemo(() => {
+  const fileUrls = (imageFiles ?? []).map((file) => URL.createObjectURL(file));
+  return [...(existingImages ?? []), ...fileUrls];
+}, [existingImages, imageFiles]);
+useEffect(() => {
+  return () => {
+    previewPhotos.forEach((url) => {
+      if (url.startsWith("blob:")) {
+        URL.revokeObjectURL(url);
+      }
+    });
+  };
+}, [previewPhotos]);
   const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL;
 
   const handleSelectLanguage = (selected: Language) => {
@@ -2784,23 +2832,27 @@ if (formattedPhone.replace(/\D/g, "").length < 7) {
     setSelectedModel("ALL_MODELS");
   };
 
-  const resetFilters = () => {
-    setSearchQuery(""); setAiMatchedIds(null);setAiSuggestion("");
-    setSelectedMake("ALL_MAKES");
-    setSelectedModel("ALL_MODELS");
-    setYearFrom("");
-    setYearTo("");
-    setPriceFrom("");
-    setPriceTo("");
-    setSelectedSteering("ALL");
-    setSelectedCustoms("ALL");
-    setOnlyElectric(false);
-    setOnlyMoto(false);
-    setSortBy("newest");
-  };
+const resetFilters = () => {
+  setSearchQuery(""); setAiMatchedIds(null); setAiSuggestion("");
+  setSelectedMake("ALL_MAKES");
+  setSelectedModel("ALL_MODELS");
+  setSelectedListingType("ALL");
+  setYearFrom("");
+  setYearTo("");
+  setPriceFrom("");
+  setPriceTo("");
+  setSelectedSteering("ALL");
+  setSelectedCustoms("ALL");
+  setOnlyElectric(false);
+  setOnlyMoto(false);
+  setSortBy("newest");
+};
 
   const filteredCars = useMemo(() => {
-    const result = cars.filter((car) => {
+  const q = searchQuery.trim().toLowerCase();
+  const qOem = normalizeOemCode(searchQuery);
+
+  const result = cars.filter((car) => {
     if (viewMode === "my" && user) {
       if (car.user_id !== user.id) return false;
       if (dashboardTab === "ads") {
@@ -2818,104 +2870,126 @@ if (formattedPhone.replace(/\D/g, "").length < 7) {
       return false;
     }
 
-      if (viewMode === "favorites") {
-        if (!user || !favoriteIds.includes(car.id)) return false;
-      }
+    if (viewMode === "favorites") {
+      if (!user || !favoriteIds.includes(car.id)) return false;
+    }
 
-      if (viewMode === "seller" && selectedSeller) {
-        if (!isSameSeller(car, selectedSeller)) return false;
-      }
-if (aiMatchedIds !== null && !aiMatchedIds.map(String).includes(String(car.id))) return false;
-      const matchesSearch = aiMatchedIds !== null ||
-        !searchQuery.trim() ||
-        car.make.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        car.model.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (car.color &&
-          car.color.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        (car.vin && car.vin.toLowerCase().includes(searchQuery.toLowerCase()));
+    if (viewMode === "seller" && selectedSeller) {
+      if (!isSameSeller(car, selectedSeller)) return false;
+    }
 
-      const matchesMake =
-        selectedMake === "ALL_MAKES" ||
-        car.make.trim().toLowerCase() === selectedMake.toLowerCase();
+    if (
+      aiMatchedIds !== null &&
+      !aiMatchedIds.map(String).includes(String(car.id))
+    ) {
+      return false;
+    }
 
-      const matchesModel =
-        selectedModel === "ALL_MODELS" ||
-        car.model.trim().toLowerCase() === selectedModel.toLowerCase();
+    const matchesSearch =
+      aiMatchedIds !== null ||
+      !q ||
+      car.make.toLowerCase().includes(q) ||
+      car.model.toLowerCase().includes(q) ||
+      (car.color && car.color.toLowerCase().includes(q)) ||
+      (car.vin && car.vin.toLowerCase().includes(q)) ||
+      (car.oem_code && car.oem_code.toLowerCase().includes(q)) ||
+      (qOem &&
+        normalizeOemCode(car.oem_code_norm || car.oem_code).includes(qOem)) ||
+      (car.sku && car.sku.toLowerCase().includes(q)) ||
+      (car.part_category && car.part_category.toLowerCase().includes(q)) ||
+      (Array.isArray(car.compatible_makes) &&
+        car.compatible_makes.some((m) => m.toLowerCase().includes(q))) ||
+      (Array.isArray(car.compatible_models) &&
+        car.compatible_models.some((m) => m.toLowerCase().includes(q)));
 
-      const matchesYearFrom = !yearFrom || car.year >= Number(yearFrom);
-      const matchesYearTo = !yearTo || car.year <= Number(yearTo);
+    const matchesListingType =
+      selectedListingType === "ALL" ||
+      (car.listing_type || "car") === selectedListingType;
 
-      const matchesPriceFrom = !priceFrom || car.price >= Number(priceFrom);
-      const matchesPriceTo = !priceTo || car.price <= Number(priceTo);
+    const matchesMake =
+      selectedMake === "ALL_MAKES" ||
+      car.make.trim().toLowerCase() === selectedMake.toLowerCase();
 
-      const matchesSteering =
-        selectedSteering === "ALL" ||
-        (selectedSteering === "LEFT" && (car.steering || "Ձախ") === "Ձախ") ||
-        (selectedSteering === "RIGHT" && car.steering === "Աջ");
+    const matchesModel =
+      selectedModel === "ALL_MODELS" ||
+      car.model.trim().toLowerCase() === selectedModel.toLowerCase();
 
-      const isCleared = car.customs_cleared !== false;
-      const matchesCustoms =
-        selectedCustoms === "ALL" ||
-        (selectedCustoms === "YES" && isCleared) ||
-        (selectedCustoms === "NO" && !isCleared);
+    const matchesYearFrom = !yearFrom || car.year >= Number(yearFrom);
+    const matchesYearTo = !yearTo || car.year <= Number(yearTo);
 
-      const matchesElectric =
-        !onlyElectric ||
-        car.fuel === "Էլեկտրական" ||
-        car.fuel === "Հիբրիդ" ||
-        car.make.toLowerCase() === "tesla" ||
-        car.make.toLowerCase() === "zeekr" ||
-        car.make.toLowerCase() === "byd";
+    const matchesPriceFrom = !priceFrom || car.price >= Number(priceFrom);
+    const matchesPriceTo = !priceTo || car.price <= Number(priceTo);
 
-      const matchesMoto = !onlyMoto || car.vehicle_type === "motorcycle";
+    const matchesSteering =
+      selectedSteering === "ALL" ||
+      (selectedSteering === "LEFT" && (car.steering || "Ձախ") === "Ձախ") ||
+      (selectedSteering === "RIGHT" && car.steering === "Աջ");
 
-      return (
-        matchesSearch &&
-        matchesMake &&
-        matchesModel &&
-        matchesYearFrom &&
-        matchesYearTo &&
-        matchesPriceFrom &&
-        matchesPriceTo &&
-        matchesSteering &&
-        matchesCustoms &&
-        matchesElectric &&
-        matchesMoto
-      );
-    });
+    const isCleared = car.customs_cleared !== false;
+    const matchesCustoms =
+      selectedCustoms === "ALL" ||
+      (selectedCustoms === "YES" && isCleared) ||
+      (selectedCustoms === "NO" && !isCleared);
 
-    return [...result].sort((a, b) => {
-      const aTop = Boolean((a as any).is_top);
-      const bTop = Boolean((b as any).is_top);
-      if (aTop !== bTop) return aTop ? -1 : 1;
+    const matchesElectric =
+      !onlyElectric ||
+      car.fuel === "Էլեկտրական" ||
+      car.fuel === "Հիբրիդ" ||
+      car.make.toLowerCase() === "tesla" ||
+      car.make.toLowerCase() === "zeekr" ||
+      car.make.toLowerCase() === "byd";
 
-      if (sortBy === "price_asc") return a.price - b.price;
-      if (sortBy === "price_desc") return b.price - a.price;
-      if (sortBy === "year_desc") return b.year - a.year;
-      return b.id - a.id;
-    });
-  }, [
-    cars,
-    viewMode,
-    user,
-    favoriteIds,
-    selectedSeller,
-    searchQuery,
-    selectedMake,
-    selectedModel,
-    yearFrom,
-    yearTo,
-    priceFrom,
-    priceTo,
-    selectedSteering,
-    selectedCustoms,
-    onlyElectric,
-    onlyMoto,
-    sortBy,
-    dashboardTab,
-    adStatusFilter,
-    aiMatchedIds,
-  ]);
+    const matchesMoto = !onlyMoto || car.vehicle_type === "motorcycle";
+
+    return (
+      matchesSearch &&
+      matchesListingType &&
+      matchesMake &&
+      matchesModel &&
+      matchesYearFrom &&
+      matchesYearTo &&
+      matchesPriceFrom &&
+      matchesPriceTo &&
+      matchesSteering &&
+      matchesCustoms &&
+      matchesElectric &&
+      matchesMoto
+    );
+  });
+
+  return [...result].sort((a, b) => {
+    const aTop = Boolean((a as any).is_top);
+    const bTop = Boolean((b as any).is_top);
+    if (aTop !== bTop) return aTop ? -1 : 1;
+
+    if (sortBy === "price_asc") return a.price - b.price;
+    if (sortBy === "price_desc") return b.price - a.price;
+    if (sortBy === "year_desc") return b.year - a.year;
+    return b.id - a.id;
+  });
+}, [
+  cars,
+  viewMode,
+  user,
+  favoriteIds,
+  selectedSeller,
+  searchQuery,
+  selectedListingType,
+  selectedMake,
+  selectedModel,
+  yearFrom,
+  yearTo,
+  priceFrom,
+  priceTo,
+  selectedSteering,
+  selectedCustoms,
+  onlyElectric,
+  onlyMoto,
+  sortBy,
+  dashboardTab,
+  adStatusFilter,
+  aiMatchedIds,
+]);
 useEffect(() => {
   const activeTopCount = filteredCars.filter(
     (c) => c.top_until && new Date(c.top_until).getTime() > Date.now()
@@ -3016,7 +3090,16 @@ if (!description.trim()) {
       user.email?.split("@")[0] ||
       "Վաճառող";
     const currentUserAvatar = user.user_metadata?.avatar_url || "";
-
+const partCond = String(listingExtra.part_condition ?? "").toLowerCase();
+const listType = String(listingExtra.listing_type ?? "");
+const resolvedCondition =
+  listType === "parts"
+    ? partCond.includes("damag") || partCond.includes("broken") || partCond.includes("parts")
+      ? "damaged"
+      : "clean"
+    : listType === "damaged_car" || listType === "damaged_for_parts"
+      ? "damaged"
+      : listingExtra.condition || "clean";
     const carPayload = {
       vehicle_type: vehicleType,
       make: finalMake,
@@ -3051,6 +3134,30 @@ if (!description.trim()) {
       seller_avatar: currentUserAvatar,
       features,
       status: "moderation", // Միանգամից գնում է Մոդերացիա
+      listing_type: listingExtra.listing_type,
+    condition: resolvedCondition,
+    show_vin: listingExtra.show_vin,
+    availability: listingExtra.availability,
+    region: listingExtra.region,
+    city: listingExtra.city,
+    is_exchangeable: listingExtra.is_exchangeable,
+    damage_zones: listingExtra.damage_zones,
+    engine_starts: listingExtra.engine_starts,
+    is_drivable: listingExtra.is_drivable,
+    interior_material: listingExtra.interior_material,
+    sunroof_type: listingExtra.sunroof_type,
+    comfort_features: listingExtra.comfort_features,
+    part_category: listingExtra.part_category,
+    oem_code: listingExtra.oem_code,
+    oem_code_norm: normalizeOemCode(listingExtra.oem_code) || null,
+    sku: listingExtra.sku,
+    part_condition: listingExtra.part_condition,
+    compatible_makes: listingExtra.compatible_makes,
+    compatible_models: listingExtra.compatible_models,
+    year_from: listingExtra.year_from,
+    year_to: listingExtra.year_to,
+    stock_qty: listingExtra.stock_qty,
+    delivery_available: listingExtra.delivery_available,
     };
 
     // 2. Եթե նոր հայտարարություն է՝ ստուգում ենք լիմիտը
@@ -3192,26 +3299,29 @@ if (!description.trim()) {
 };
 
   const hasActiveFilters =
-    searchQuery ||
-    selectedMake !== "ALL_MAKES" ||
-    selectedModel !== "ALL_MODELS" ||
-    yearFrom ||
-    yearTo ||
-    priceFrom ||
-    priceTo ||
-    selectedSteering !== "ALL" ||
-    selectedCustoms !== "ALL" ||
-    onlyElectric ||
-    onlyMoto;
+  Boolean(searchQuery) ||
+  selectedMake !== "ALL_MAKES" ||
+  selectedModel !== "ALL_MODELS" ||
+  selectedListingType !== "ALL" ||
+  Boolean(yearFrom) ||
+  Boolean(yearTo) ||
+  Boolean(priceFrom) ||
+  Boolean(priceTo) ||
+  selectedSteering !== "ALL" ||
+  selectedCustoms !== "ALL" ||
+  onlyElectric ||
+  onlyMoto;
+    
 const mobileCategoryItems = [
   {
     key: "usa",
     title: t.catUsaTitle || "Մեքենաներ ԱՄՆ-ից",
     img: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=200&q=75",
-    active: selectedCustoms === "NO",
+    active: selectedCustoms === "NO" && selectedListingType === "ALL",
     onClick: () => {
       setOnlyElectric(false);
       setOnlyMoto(false);
+      setSelectedListingType("ALL");
       setSearchQuery("");
       setSelectedCustoms(selectedCustoms === "NO" ? "ALL" : "NO");
     },
@@ -3225,6 +3335,7 @@ const mobileCategoryItems = [
       const next = !onlyElectric;
       setOnlyElectric(next);
       setOnlyMoto(false);
+      setSelectedListingType("ALL");
       if (next) setSelectedCustoms("ALL");
     },
   },
@@ -3232,11 +3343,12 @@ const mobileCategoryItems = [
     key: "moto",
     title: t.catMotoTitle || "Մոտոցիկլեր",
     img: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=200&q=75",
-    active: onlyMoto,
+    active: onlyMoto || selectedListingType === "moto",
     onClick: () => {
-      const next = !onlyMoto;
+      const next = !(onlyMoto || selectedListingType === "moto");
       setOnlyMoto(next);
       setOnlyElectric(false);
+      setSelectedListingType(next ? "moto" : "ALL");
       setSelectedMake("ALL_MAKES");
       setSelectedModel("ALL_MODELS");
     },
@@ -3245,22 +3357,67 @@ const mobileCategoryItems = [
     key: "truck",
     title: t.catTruckTitle || "Բեռնատարներ",
     img: "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=200&q=75",
-    active: searchQuery === "Բեռնատար",
+    active: selectedListingType === "truck",
     onClick: () => {
+      const next = selectedListingType !== "truck";
       setOnlyMoto(false);
       setOnlyElectric(false);
-      setSearchQuery(searchQuery === "Բեռնատար" ? "" : "Բեռնատար");
+      setSearchQuery("");
+      setSelectedListingType(next ? "truck" : "ALL");
     },
   },
   {
     key: "bus",
     title: t.catBusTitle || "Ավտոբուսներ",
     img: "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=200&q=75",
-    active: searchQuery === "Ավտոբուս",
+    active: selectedListingType === "bus",
     onClick: () => {
+      const next = selectedListingType !== "bus";
       setOnlyMoto(false);
       setOnlyElectric(false);
-      setSearchQuery(searchQuery === "Ավտոբուս" ? "" : "Ավտոբուս");
+      setSearchQuery("");
+      setSelectedListingType(next ? "bus" : "ALL");
+    },
+  },
+  {
+    key: "auction_car",
+    title: "Աճուրդից",
+    img: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=200&q=75",
+    active: selectedListingType === "auction_car",
+    onClick: () => {
+      const next = selectedListingType !== "auction_car";
+      setOnlyMoto(false);
+      setOnlyElectric(false);
+      setSearchQuery("");
+      setSelectedListingType(next ? "auction_car" : "ALL");
+    },
+  },
+  {
+    key: "damaged_for_parts",
+    title: "Վթարված՝ մասերի",
+    img: "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=200&q=75",
+    active: selectedListingType === "damaged_for_parts",
+    onClick: () => {
+      const next = selectedListingType !== "damaged_for_parts";
+      setOnlyMoto(false);
+      setOnlyElectric(false);
+      setSearchQuery("");
+      setSelectedListingType(next ? "damaged_for_parts" : "ALL");
+    },
+  },
+  {
+    key: "parts",
+    title: "Պահեստամասեր",
+    img: "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=200&q=75",
+    active: selectedListingType === "parts",
+    onClick: () => {
+      const next = selectedListingType !== "parts";
+      setOnlyMoto(false);
+      setOnlyElectric(false);
+      setSelectedMake("ALL_MAKES");
+      setSelectedModel("ALL_MODELS");
+      setSearchQuery("");
+      setSelectedListingType(next ? "parts" : "ALL");
     },
   },
 ];
@@ -4103,36 +4260,40 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                   </div>
            <div className="hidden lg:flex items-center gap-1 min-w-0 overflow-x-auto no-scrollbar max-w-[40vw] xl:max-w-[46vw]">
   {/* ԱՄՆ-ից */}
-  <button
-    type="button"
-    onClick={() => {
-      const next = selectedCustoms === "NO" ? "ALL" : "NO";
-      setSelectedCustoms(next);
-    }}
-    className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 whitespace-nowrap ${
-      selectedCustoms === "NO"
-        ? "bg-blue-50 border-blue-400 ring-1 ring-blue-300"
-        : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
-    }`}
-  >
-    <img
-      src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=200&q=75"
-      alt="USA"
-      className="w-7 h-6 rounded-md object-cover shrink-0"
-    />
-    <span className="font-bold text-xs text-slate-800 leading-tight whitespace-nowrap">
-      {t.catUsaTitle}
-    </span>
-  </button>
-
+<button
+  type="button"
+  onClick={() => {
+    setOnlyElectric(false);
+    setOnlyMoto(false);
+    setSelectedListingType("ALL");
+    setSearchQuery("");
+    setSelectedCustoms(selectedCustoms === "NO" ? "ALL" : "NO");
+  }}
+  className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 ${
+    selectedCustoms === "NO" && selectedListingType === "ALL"
+      ? "bg-blue-50 border-blue-400 ring-1 ring-blue-300"
+      : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
+  }`}
+>
+<img
+    src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=200&q=75"
+    alt="USA"
+    className="w-7 h-6 rounded-md object-cover shrink-0"
+  />
+  <span className="font-bold text-xs text-slate-800 leading-tight whitespace-nowrap">
+    {t.catUsaTitle}
+  </span>
+</button>
   {/* Էլեկտրական */}
   <button
     type="button"
     onClick={() => {
-      const next = !onlyElectric;
-      setOnlyElectric(next);
-      if (next) setSelectedCustoms("ALL");
-    }}
+    const next = !onlyElectric;
+    setOnlyElectric(next);
+    setOnlyMoto(false);
+    setSelectedListingType("ALL");
+    if (next) setSelectedCustoms("ALL");
+  }}
     className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 whitespace-nowrap ${
       onlyElectric
         ? "bg-emerald-50 border-emerald-400 ring-1 ring-emerald-300"
@@ -4152,17 +4313,14 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
   {/* Մոտոցիկլեր */}
   <button
     type="button"
-    onClick={() => {
-      const next = !onlyMoto;
-      setOnlyMoto(next);
-      setSelectedMake("ALL_MAKES");
-      setSelectedModel("ALL_MODELS");
-    }}
-    className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 whitespace-nowrap ${
-      onlyMoto
-        ? "bg-amber-50 border-amber-400 ring-1 ring-amber-300"
-        : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
-    }`}
+   onClick={() => {
+  const next = !(onlyMoto || selectedListingType === "moto");
+  setOnlyMoto(next);
+  setOnlyElectric(false);
+  setSelectedListingType(next ? "moto" : "ALL");
+  setSelectedMake("ALL_MAKES");
+  setSelectedModel("ALL_MODELS");
+}}
   >
     <img
       src="https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=200&q=75"
@@ -4178,14 +4336,12 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
   <button
     type="button"
     onClick={() => {
-      setOnlyMoto(false);
-      setSearchQuery(searchQuery === "Բեռնատար" ? "" : "Բեռնատար");
-    }}
-    className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 whitespace-nowrap ${
-      searchQuery === "Բեռնատար"
-        ? "bg-sky-50 border-sky-400 ring-1 ring-sky-300"
-        : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
-    }`}
+  const next = selectedListingType !== "truck";
+  setOnlyMoto(false);
+  setOnlyElectric(false);
+  setSearchQuery("");
+  setSelectedListingType(next ? "truck" : "ALL");
+}}
   >
     <span className="font-bold text-xs text-slate-800 leading-tight whitespace-nowrap">
       Բեռնատարներ
@@ -4193,17 +4349,21 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
   </button>
 
   {/* Ավտոբուսներ */}
-  <button
-    type="button"
-    onClick={() => {
-      setOnlyMoto(false);
-      setSearchQuery(searchQuery === "Ավտոբուս" ? "" : "Ավտոբուս");
-    }}
-    className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 whitespace-nowrap ${
-      searchQuery === "Ավտոբուս"
-        ? "bg-indigo-50 border-indigo-400 ring-1 ring-indigo-300"
-        : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
-    }`}
+<button
+  type="button"
+  onClick={() => {
+    const next = selectedListingType !== "bus";
+    setOnlyMoto(false);
+    setOnlyElectric(false);
+    setSearchQuery("");
+    setSelectedListingType(next ? "bus" : "ALL");
+  }}
+  className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 ${
+    selectedListingType === "bus"
+      ? "bg-indigo-50 border-indigo-400 ring-1 ring-indigo-300"
+      : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
+  }`}
+
   >
     <img
       src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=200&q=75"
@@ -4214,6 +4374,88 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
       Ավտոբուսներ
     </span>
   </button>
+
+{/* Աճուրդից */}
+<button
+  type="button"
+  onClick={() => {
+    const next = selectedListingType !== "auction_car";
+    setOnlyMoto(false);
+    setOnlyElectric(false);
+    setSearchQuery("");
+    setSelectedListingType(next ? "auction_car" : "ALL");
+  }}
+  className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 ${
+    selectedListingType === "auction_car"
+      ? "bg-amber-50 border-amber-400 ring-1 ring-amber-300"
+      : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
+  }`}
+>
+  <img
+    src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=200&q=75"
+    alt="Auction"
+    className="w-7 h-6 rounded-md object-cover shrink-0"
+  />
+  <span className="font-bold text-xs text-slate-800 leading-tight whitespace-nowrap">
+    Աճուրդից
+  </span>
+</button>
+
+{/* Վթարված՝ մասերի */}
+<button
+  type="button"
+  onClick={() => {
+    const next = selectedListingType !== "damaged_for_parts";
+    setOnlyMoto(false);
+    setOnlyElectric(false);
+    setSearchQuery("");
+    setSelectedListingType(next ? "damaged_for_parts" : "ALL");
+  }}
+  className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 ${
+    selectedListingType === "damaged_for_parts"
+      ? "bg-rose-50 border-rose-400 ring-1 ring-rose-300"
+      : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
+  }`}
+>
+  <img
+    src="https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=200&q=75"
+    alt="Damaged"
+    className="w-7 h-6 rounded-md object-cover shrink-0"
+  />
+  <span className="font-bold text-xs text-slate-800 leading-tight whitespace-nowrap">
+    Վթարված՝ մասերի
+  </span>
+</button>
+
+{/* Պահեստամասեր */}
+<button
+  type="button"
+  onClick={() => {
+    const next = selectedListingType !== "parts";
+    setOnlyMoto(false);
+    setOnlyElectric(false);
+    setSelectedMake("ALL_MAKES");
+    setSelectedModel("ALL_MODELS");
+    setSearchQuery("");
+    setSelectedListingType(next ? "parts" : "ALL");
+  }}
+  className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-left transition cursor-pointer shrink-0 ${
+    selectedListingType === "parts"
+      ? "bg-indigo-50 border-indigo-400 ring-1 ring-indigo-300"
+      : "bg-slate-50 hover:bg-slate-100 border-slate-200/80"
+  }`}
+>
+  <img
+    src="https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=200&q=75"
+    alt="Parts"
+    className="w-7 h-6 rounded-md object-cover shrink-0"
+  />
+  <span className="font-bold text-xs text-slate-800 leading-tight whitespace-nowrap">
+    Պահեստամասեր
+  </span>
+</button>
+
+</div>
 </div>
           </div>
          
@@ -4409,7 +4651,6 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
   </div>
 )}
               </div>
-            </div>
             
         </section>
       )}
@@ -7025,7 +7266,7 @@ onTouchEnd={(e) => {
           </button>
         </div>
 
-            <form onSubmit={handleSaveCar} className="space-y-3.5 text-sm">
+           <form ref={carFormRef} onSubmit={handleSaveCar} className="space-y-3.5 text-sm">
               {/* Տրանսպորտի տեսակի ընտրություն՝ Ավտոմեքենա թե Մոտոցիկլ */}
              <div>
                 <label className="block font-medium text-slate-700 mb-1.5">
@@ -8039,6 +8280,22 @@ onTouchEnd={(e) => {
               className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
             />
           </div>
+          <ListingExtraFieldsSection
+        value={listingExtra}
+        onChange={setListingExtra}
+        vinValue={vin ?? ""}
+        onVinChange={setVin ?? (() => {})}
+      />
+
+      <div className="mt-3 flex justify-end">
+        <button
+          type="button"
+          onClick={() => setPreviewOpen(true)}
+          className="rounded-xl border border-amber-500/60 px-4 py-2 text-sm text-amber-300 hover:bg-amber-500/10"
+        >
+          Դիտում
+        </button>
+      </div>
 <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
   <button
   type="button"
@@ -8064,7 +8321,21 @@ onTouchEnd={(e) => {
           </div>
         </div>
       )}
-        
+        {previewOpen && (
+        <ListingPreviewModal
+          open={previewOpen}
+          onClose={() => setPreviewOpen(false)}
+          onConfirmPublish={() => {
+            setPreviewOpen(false);
+            carFormRef.current?.requestSubmit();
+          }}
+          title={`${make ?? ""} ${model ?? ""} ${year ?? ""}`.trim()}
+          priceText={`${price ?? ""} ${currency ?? ""}`.trim()}
+          vin={vin ?? ""}
+          photos={previewPhotos}
+          extra={listingExtra}
+        />
+      )}
 {isServicesModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4"
