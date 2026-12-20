@@ -7429,6 +7429,26 @@ onTouchEnd={(e) => {
         case "steering":
           setSteering(String(nextVal ?? "left"));
           break;
+        case "driveType":
+        setDrivetrain(String(nextVal ?? ""));
+        break;
+      case "clearance": {
+        if (typeof nextVal === "boolean") {
+          setCustomsCleared(nextVal);
+        } else {
+          const normalized = String(nextVal ?? "").trim().toLowerCase();
+          setCustomsCleared(
+            normalized === "այո" ||
+              normalized === "true" ||
+              normalized === "1" ||
+              normalized === "yes"
+          );
+        }
+        break;
+      }
+      case "wheels":
+        setWheels(String(nextVal ?? ""));
+        break;
         case "gasEquipment":
           setGasEquipment(String(nextVal ?? ""));
           break;
