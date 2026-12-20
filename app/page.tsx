@@ -7336,12 +7336,117 @@ onTouchEnd={(e) => {
            <form ref={carFormRef} onSubmit={handleSaveCar} className="space-y-3.5 text-sm">
               {/* Տրանսպորտի տեսակի ընտրություն՝ Ավտոմեքենա թե Մոտոցիկլ */}
             <div>
-               <ListingExtraFieldsSection
-        value={listingExtra}
-        onChange={setListingExtra}
-        vinValue={vin ?? ""}
-        onVinChange={setVin ?? (() => {})}
-      />
+             <ListingExtraFieldsSection
+  value={listingExtra}
+  onChange={setListingExtra}
+  vinValue={vin ?? ""}
+  onVinChange={setVin ?? (() => {})}
+  formValues={{
+    vehicleType,
+    make,
+    model,
+    year,
+    price,
+    currency,
+    mileage,
+    mileageUnit,
+    engineVolume,
+    color,
+    fuel,
+    transmission,
+    bodyType,
+    steering,
+    gasEquipment,
+    interiorColor,
+    headlights,
+    phone,
+    hasWhatsapp,
+    hasViber,
+    description,
+  }}
+  formHandlers={{
+  onVehicleTypeChange: (nextType) => {
+  const allowedTypes = [
+    "car",
+    "motorcycle",
+    "truck",
+    "bus",
+    "damaged",
+    "parts",
+  ] as const;
+
+  setVehicleType(
+    allowedTypes.includes(nextType as (typeof allowedTypes)[number])
+      ? (nextType as (typeof allowedTypes)[number])
+      : "car"
+  );
+},
+    onFieldChange: (field, nextVal) => {
+      switch (field) {
+        case "make":
+          setMake(String(nextVal ?? ""));
+          setModel("");
+          break;
+        case "model":
+          setModel(String(nextVal ?? ""));
+          break;
+        case "year":
+          setYear(Number(nextVal) || 0);
+        case "price":
+          setPrice(String(nextVal ?? ""));
+          break;
+        case "currency":
+          setCurrency(nextVal === "֏" ? "֏" : "$");
+        case "mileage":
+          setMileage(String(nextVal ?? ""));
+          break;
+        case "mileageUnit":
+         setMileageUnit(nextVal === "մղոն" ? "մղոն" : "կմ");
+        case "engineVolume":
+          setEngineVolume(String(nextVal ?? ""));
+          break;
+        case "color":
+          setColor(String(nextVal ?? ""));
+          break;
+        case "fuel":
+          setFuel(String(nextVal ?? ""));
+          break;
+        case "transmission":
+          setTransmission(String(nextVal ?? ""));
+          break;
+        case "bodyType":
+          setBodyType(String(nextVal ?? ""));
+          break;
+        case "steering":
+          setSteering(String(nextVal ?? "left"));
+          break;
+        case "gasEquipment":
+          setGasEquipment(String(nextVal ?? ""));
+          break;
+        case "interiorColor":
+          setInteriorColor(String(nextVal ?? ""));
+          break;
+        case "headlights":
+          setHeadlights(String(nextVal ?? ""));
+          break;
+        case "phone":
+          setPhone(String(nextVal ?? ""));
+          break;
+        case "hasWhatsapp":
+          setHasWhatsapp(Boolean(nextVal));
+          break;
+        case "hasViber":
+          setHasViber(Boolean(nextVal));
+          break;
+        case "description":
+          setDescription(String(nextVal ?? ""));
+          break;
+      }
+    },
+    onGenerateAiDescription: handleGenerateDescription,
+    aiGenerating,
+  }}
+/>
   <label className="block font-medium text-slate-700 mb-1.5">
     {t.vehicleTypeLabel} *
   </label>
