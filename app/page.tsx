@@ -7336,6 +7336,12 @@ onTouchEnd={(e) => {
            <form ref={carFormRef} onSubmit={handleSaveCar} className="space-y-3.5 text-sm">
               {/* Տրանսպորտի տեսակի ընտրություն՝ Ավտոմեքենա թե Մոտոցիկլ */}
             <div>
+               <ListingExtraFieldsSection
+        value={listingExtra}
+        onChange={setListingExtra}
+        vinValue={vin ?? ""}
+        onVinChange={setVin ?? (() => {})}
+      />
   <label className="block font-medium text-slate-700 mb-1.5">
     {t.vehicleTypeLabel} *
   </label>
@@ -8223,12 +8229,6 @@ onTouchEnd={(e) => {
               className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
             />
           </div>
-          <ListingExtraFieldsSection
-        value={listingExtra}
-        onChange={setListingExtra}
-        vinValue={vin ?? ""}
-        onVinChange={setVin ?? (() => {})}
-      />
 
       <div className="mt-3 flex justify-end">
         <button
