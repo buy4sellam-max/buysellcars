@@ -4326,7 +4326,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
           }`}
         >
           <img
-            src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=200&q=75"
+            src="https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=200&q=75"
             alt="USA"
             className="w-8 h-7 rounded-md object-cover shrink-0"
           />
@@ -7335,133 +7335,159 @@ onTouchEnd={(e) => {
 
            <form ref={carFormRef} onSubmit={handleSaveCar} className="space-y-3.5 text-sm">
               {/* Տրանսպորտի տեսակի ընտրություն՝ Ավտոմեքենա թե Մոտոցիկլ */}
-             <div>
-                <label className="block font-medium text-slate-700 mb-1.5">
-                  {t.vehicleTypeLabel} *
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2">
-  <button
-    type="button"
-    onClick={() => {
-      setVehicleType("car");
-      setMake("");
-      setModel("");
-      setBodyType("Սեդան");
-    }}
-    className={`py-2.5 px-2.5 rounded-xl font-bold text-xs border-2 transition cursor-pointer flex items-center justify-center gap-1 ${
-      vehicleType === "car"
-        ? "border-blue-600 bg-blue-50 text-blue-700"
-        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-    }`}
-  >
-    <span>🚗</span>
-    <span>{t.vehicleCar}</span>
-  </button>
-
-  <button
-    type="button"
-    onClick={() => {
-      setVehicleType("car");
-      setMake("");
-      setModel("");
-      setBodyType("Սեդան");
-    }}
-    className="py-2.5 px-2.5 rounded-xl font-bold text-xs border-2 border-sky-200 bg-sky-50/60 text-sky-800 hover:border-sky-400 transition cursor-pointer flex items-center justify-center gap-1"
-  >
-    <span>🇺🇸</span>
-    <span>ԱՄՆ-ից</span>
-  </button>
-
-  <button
-    type="button"
-    onClick={() => {
-      setVehicleType("motorcycle");
-      setMake("");
-      setModel("");
-      setBodyType("Սպորտբայկ");
-    }}
-    className={`py-2.5 px-2.5 rounded-xl font-bold text-xs border-2 transition cursor-pointer flex items-center justify-center gap-1 ${
-      vehicleType === "motorcycle"
-        ? "border-amber-500 bg-amber-50 text-amber-800"
-        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-    }`}
-  >
-    <span>🏍️</span>
-    <span>{t.vehicleMoto}</span>
-  </button>
-
-  <button
-    type="button"
-    onClick={() => {
-      setVehicleType("truck");
-      setMake("");
-      setModel("");
-      setBodyType("Բեռնատար");
-    }}
-    className={`py-2.5 px-2.5 rounded-xl font-bold text-xs border-2 transition cursor-pointer flex items-center justify-center gap-1 ${
-      vehicleType === "truck"
-        ? "border-emerald-600 bg-emerald-50 text-emerald-800"
-        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-    }`}
-  >
-    <span>🚛</span>
-    <span>Բեռնատար</span>
-  </button>
-
-  <button
-    type="button"
-    onClick={() => {
-      setVehicleType("bus");
-      setMake("");
-      setModel("");
-      setBodyType("Ավտոբուս");
-    }}
-    className={`py-2.5 px-2.5 rounded-xl font-bold text-xs border-2 transition cursor-pointer flex items-center justify-center gap-1 ${
-      vehicleType === "bus"
-        ? "border-purple-600 bg-purple-50 text-purple-800"
-        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-    }`}
-  >
-    <span>🚌</span>
-    <span>Ավտոբուս</span>
-  </button>
-
-  <button
-    type="button"
-    onClick={() => {
-      setVehicleType("damaged");
-      setMake("");
-      setModel("");
-      setBodyType("Վթարված");
-    }}
-    className={`py-2.5 px-2.5 rounded-xl font-bold text-xs border-2 transition cursor-pointer flex items-center justify-center gap-1 ${
-      vehicleType === "damaged"
-        ? "border-rose-600 bg-rose-50 text-rose-800"
-        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-    }`}
-  >
-    <span>⚠️</span>
-    <span>Վթարված՝</span>
-  </button>
-
-  <button
-    type="button"
-    onClick={() => {
-      setVehicleType("parts");
-      setMake("");
-      setModel("");
-      setBodyType("Պահեստամաս");
-    }}
-    className={`py-2.5 px-2.5 rounded-xl font-bold text-xs border-2 transition cursor-pointer flex items-center justify-center gap-1 ${
-      vehicleType === "parts"
-        ? "border-indigo-600 bg-indigo-50 text-indigo-800"
-        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-    }`}
-  >
-    <span>🔧</span>
-    <span>Պահեստամասեր</span>
-  </button>
-</div>
+            <div>
+  <label className="block font-medium text-slate-700 mb-1.5">
+    {t.vehicleTypeLabel} *
+  </label>
+  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2">
+    {(
+      [
+        {
+          key: "car",
+          icon: "🚗",
+          label: t.vehicleCar,
+          active:
+            vehicleType === "car" &&
+            listingExtra.listing_type !== "auction_car",
+          activeCls: "border-blue-600 bg-blue-50 text-blue-700",
+          idleCls: "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
+          onSelect: () => {
+            setVehicleType("car");
+            setMake("");
+            setModel("");
+            setBodyType("Սեդան");
+            setListingExtra((prev) => ({
+              ...prev,
+              listing_type: "car",
+              condition: "clean",
+            }));
+          },
+        },
+        {
+          key: "auction",
+          icon: "🇺🇸",
+          label: "Աճուրդից / ԱՄՆ",
+          active: listingExtra.listing_type === "auction_car",
+          activeCls: "border-sky-500 bg-sky-50 text-sky-900",
+          idleCls: "border-sky-200 bg-sky-50/60 text-sky-800 hover:border-sky-400",
+          onSelect: () => {
+            setVehicleType("car");
+            setMake("");
+            setModel("");
+            setBodyType("Սեդան");
+            setCustomsCleared(false);
+            setListingExtra((prev) => ({
+              ...prev,
+              listing_type: "auction_car",
+            }));
+          },
+        },
+        {
+          key: "motorcycle",
+          icon: "🏍️",
+          label: t.vehicleMoto,
+          active: vehicleType === "motorcycle",
+          activeCls: "border-amber-500 bg-amber-50 text-amber-800",
+          idleCls: "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
+          onSelect: () => {
+            setVehicleType("motorcycle");
+            setMake("");
+            setModel("");
+            setBodyType("Սպորտբայկ");
+            setListingExtra((prev) => ({
+              ...prev,
+              listing_type: "moto",
+            }));
+          },
+        },
+        {
+          key: "truck",
+          icon: "🚛",
+          label: "Բեռնատար",
+          active: vehicleType === "truck",
+          activeCls: "border-emerald-600 bg-emerald-50 text-emerald-800",
+          idleCls: "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
+          onSelect: () => {
+            setVehicleType("truck");
+            setMake("");
+            setModel("");
+            setBodyType("Բեռնատար");
+            setListingExtra((prev) => ({
+              ...prev,
+              listing_type: "truck",
+            }));
+          },
+        },
+        {
+          key: "bus",
+          icon: "🚌",
+          label: "Ավտոբուս",
+          active: vehicleType === "bus",
+          activeCls: "border-purple-600 bg-purple-50 text-purple-800",
+          idleCls: "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
+          onSelect: () => {
+            setVehicleType("bus");
+            setMake("");
+            setModel("");
+            setBodyType("Ավտոբուս");
+            setListingExtra((prev) => ({
+              ...prev,
+              listing_type: "bus",
+            }));
+          },
+        },
+        {
+          key: "damaged",
+          icon: "⚠️",
+          label: "Վթարված / Պահեստ.",
+          active: vehicleType === "damaged",
+          activeCls: "border-rose-600 bg-rose-50 text-rose-800",
+          idleCls: "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
+          onSelect: () => {
+            setVehicleType("damaged");
+            setMake("");
+            setModel("");
+            setBodyType("Վթարված");
+            setListingExtra((prev) => ({
+              ...prev,
+              listing_type: "damaged_for_parts",
+              condition: "damaged",
+            }));
+          },
+        },
+        {
+          key: "parts",
+          icon: "🔧",
+          label: "Պահեստամասեր",
+          active: vehicleType === "parts",
+          activeCls: "border-indigo-600 bg-indigo-50 text-indigo-800",
+          idleCls: "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
+          onSelect: () => {
+            setVehicleType("parts");
+            setMake("");
+            setModel("");
+            setBodyType("Պահեստամաս");
+            setListingExtra((prev) => ({
+              ...prev,
+              listing_type: "parts",
+            }));
+          },
+        },
+      ] as const
+    ).map((item) => (
+      <button
+        key={item.key}
+        type="button"
+        onClick={item.onSelect}
+        className={`py-2.5 px-2.5 rounded-xl font-bold text-xs border-2 transition cursor-pointer flex items-center justify-center gap-1 ${
+          item.active ? item.activeCls : item.idleCls
+        }`}
+      >
+        <span>{item.icon}</span>
+        <span>{item.label}</span>
+      </button>
+    ))}
+  </div>
 
               {/* Մակնիշ և Մոդել (և՛ ընտրվող ցանկով, և՛ ազատ մուտքագրմամբ) */}
              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -7984,119 +8010,7 @@ onTouchEnd={(e) => {
             </div>
 
             {/* Տեղադրություն, VIN, Հեռախոս */}
-            <div>
-              <label className="block font-medium text-slate-700 mb-1">
-                Գտնվելու վայրը
-                  </label>
-                  <select
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg px-2 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="">Ընտրել...</option>
-                <option value="Երևան">Երևան</option>
-
-                <optgroup label="Արագածոտնի մարզ">
-                  <option value="Աշտարակ">Աշտարակ</option>
-                  <option value="Ապարան">Ապարան</option>
-                  <option value="Թալին">Թալին</option>
-                </optgroup>
-
-                <optgroup label="Արարատի մարզ">
-                  <option value="Արտաշատ">Արտաշատ</option>
-                  <option value="Մասիս">Մասիս</option>
-                  <option value="Արարատ">Արարատ</option>
-                  <option value="Վեդի">Վեդի</option>
-                </optgroup>
-
-                <optgroup label="Արմավիրի մարզ">
-                  <option value="Արմավիր">Արմավիր</option>
-                  <option value="Վաղարշապատ (Էջմիածին)">Վաղարշապատ (Էջմիածին)</option>
-                  <option value="Մեծամոր">Մեծամոր</option>
-                </optgroup>
-
-                <optgroup label="Գեղարքունիքի մարզ">
-                  <option value="Գավառ">Գավառ</option>
-                  <option value="Սևան">Սևան</option>
-                  <option value="Մարտունի">Մարտունի</option>
-                  <option value="Վարդենիս">Վարդենիս</option>
-                  <option value="Ճամբարակ">Ճամբարակ</option>
-                </optgroup>
-
-                <optgroup label="Լոռու մարզ">
-                  <option value="Վանաձոր">Վանաձոր</option>
-                  <option value="Սպիտակ">Սպիտակ</option>
-                  <option value="Ստեփանավան">Ստեփանավան</option>
-                  <option value="Ալավերդի">Ալավերդի</option>
-                  <option value="Տաշիր">Տաշիր</option>
-                  <option value="Ախթալա">Ախթալա</option>
-                  <option value="Թումանյան">Թումանյան</option>
-                  <option value="Շամլուղ">Շամլուղ</option>
-                </optgroup>
-
-                <optgroup label="Կոտայքի մարզ">
-                  <option value="Աբովյան">Աբովյան</option>
-                  <option value="Հրազդան">Հրազդան</option>
-                  <option value="Չարենցավան">Չարենցավան</option>
-                  <option value="Եղվարդ">Եղվարդ</option>
-                  <option value="Բյուրեղավան">Բյուրեղավան</option>
-                  <option value="Նոր Հաճն">Նոր Հաճն</option>
-                  <option value="Ծաղկաձոր">Ծաղկաձոր</option>
-                </optgroup>
-
-                <optgroup label="Շիրակի մարզ">
-                  <option value="Գյումրի">Գյումրի</option>
-                  <option value="Արթիկ">Արթիկ</option>
-                  <option value="Մարալիկ">Մարալիկ</option>
-                </optgroup>
-
-                <optgroup label="Սյունիքի մարզ">
-                  <option value="Կապան">Կապան</option>
-                  <option value="Գորիս">Գորիս</option>
-                  <option value="Սիսիան">Սիսիան</option>
-                  <option value="Քաջարան">Քաջարան</option>
-                  <option value="Մեղրի">Մեղրի</option>
-                  <option value="Ագարակ">Ագարակ</option>
-                  <option value="Դաստակերտ">Դաստակերտ</option>
-                </optgroup>
-
-                <optgroup label="Վայոց ձորի մարզ">
-                  <option value="Եղեգնաձոր">Եղեգնաձոր</option>
-                  <option value="Վայք">Վայք</option>
-                  <option value="Ջերմուկ">Ջերմուկ</option>
-                </optgroup>
-
-                <optgroup label="Տավուշի մարզ">
-                  <option value="Իջևան">Իջևան</option>
-                  <option value="Դիլիջան">Դիլիջան</option>
-                  <option value="Բերդ">Բերդ</option>
-                  <option value="Նոյեմբերյան">Նոյեմբերյան</option>
-                  <option value="Այրում">Այրում</option>
-                </optgroup>
-
-                <optgroup label="Այլ">
-                  <option value="ԱՄՆ (ճանապարհին)">ԱՄՆ (ճանապարհին)</option>
-                </optgroup>
-              </select>
-                </div>
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">
-                    VIN
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={17}
-                    placeholder="17 նիշ"
-                    value={vin}
-                    onChange={(e) => setVin(e.target.value.toUpperCase())}
-                    className="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono uppercase focus:outline-none focus:border-blue-500"
-                  />
-                  {vinStatus && (
-                    <p className={`text-[11px] mt-1 font-medium ${vinLoading ? "text-blue-600" : "text-emerald-600"}`}>
-                      {vinStatus}
-                    </p>
-                  )}
-                </div>
+           
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
                     Հեռախոս *
@@ -8123,15 +8037,6 @@ onTouchEnd={(e) => {
                 <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-800 font-medium">
                   <input
                     type="checkbox"
-                    checked={exchange}
-                    onChange={(e) => setExchange(e.target.checked)}
-                    className="w-4 h-4 accent-blue-600 rounded"
-                  />
-                  <span>🔄 {t.exchangeLabel}</span>
-                </label>
-                <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-800 font-medium">
-                  <input
-                    type="checkbox"
                     checked={hasWhatsapp}
                     onChange={(e) => setHasWhatsapp(e.target.checked)}
                     className="w-4 h-4 accent-emerald-600 rounded"
@@ -8148,85 +8053,7 @@ onTouchEnd={(e) => {
                   <span>Viber</span>
                 </label>
               </div>
-{/* Լրացուցիչ հարմարություններ (Լյուկ, Կաշվեպատ սրահ և այլն) */}
-{vehicleType !== "motorcycle" && (
-  <div>
-    <label className="block font-medium text-slate-700 mb-1.5">
-      Լրացուցիչ հարմարություններ
-    </label>
-    <div className="flex flex-wrap gap-2">
-      {(vehicleType === "truck"
-                    ? [
-                        "Ննջատեղ (Spalnik)",
-                        "Ինքնավար ջեռուցիչ (Webasto)",
-                        "Օդորակիչ",
-                        "Կլիմատ-կոնտրոլ",
-                        "Կրուիզ-կոնտրոլ",
-                        "Տախոգրաֆ",
-                        "Ռետարդեր / Ինտարդեր",
-                        "Պնևմոկախոց",
-                        "Հիդրավլիկ բորտ",
-                        "ABS / EBS",
-                        "Հետևի տեսադաշտի տեսախցիկ",
-                        "Տաքացվող նստատեղեր",
-                      ]
-                    : vehicleType === "bus"
-                    ? [
-                        "Օդորակիչ",
-                        "Կլիմատ-կոնտրոլ",
-                        "Ինքնավար ջեռուցիչ (Webasto)",
-                        "Ավտոմատ դռներ",
-                        "Միկրոֆոն / Աուդիո համակարգ",
-                        "Հեռուստացույց / Մոնիտոր",
-                        "Wi-Fi",
-                        "Ուղեբեռային բաժին",
-                        "Տաքացվող նստատեղեր",
-                        "Կրուիզ-կոնտրոլ",
-                        "Հետևի տեսադաշտի տեսախցիկ",
-                        "ABS / ESP",
-                      ]
-                    : [
-                        "Լյուկ",
-                        "Պանորամային տանիք",
-                        "Կաշվեպատ սրահ",
-                        "Կլիմատ-կոնտրոլ",
-                        "Օդորակիչ",
-                        "Տաքացվող նստատեղեր",
-                        "Հետևի տեսադաշտի տեսախցիկ",
-                        "Պարկտրոնիկ",
-                        "Կրուիզ-կոնտրոլ",
-                        "Անբանալի մուտք (Keyless)",
-                        "Start/Stop համակարգ",
-                        "Անվտանգության բարձիկներ",
-                        "ABS / ESP",
-                        "Լուսադիոդային (LED) լուսարձակներ",
-                        "Ալյումինե սկավառակներ",
-                      ]
-                  ).map((feat) => {
-        const isSelected = features.includes(feat);
-        return (
-          <button
-            key={feat}
-            type="button"
-            onClick={() =>
-              setFeatures((prev) =>
-                isSelected ? prev.filter((f) => f !== feat) : [...prev, feat]
-              )
-            }
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
-              isSelected
-                ? "bg-blue-600 text-white border-blue-600 shadow-sm"
-                : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
-            }`}
-          >
-            {isSelected ? "✓ " : "+ "}
-            {feat}
-          </button>
-        );
-      })}
-    </div>
-  </div>
-)}
+
               {/* Նկարներ՝ նախադիտումով, գլխավոր դարձնելու և ջնջելու հնարավորությամբ */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">

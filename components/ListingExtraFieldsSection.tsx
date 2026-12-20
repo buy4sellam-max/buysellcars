@@ -3,7 +3,6 @@
 import React, { useMemo } from "react";
 import {
   ListingAvailability,
-  ListingCondition,
   ListingExtraFields,
   ListingType,
   PartCondition,
@@ -18,11 +17,11 @@ interface ListingExtraFieldsSectionProps {
 }
 
 const LISTING_TYPE_OPTIONS: { value: ListingType; label: string }[] = [
-  { value: "car", label: "Մեքենաներ ԱՄՆ-ից / Ընդհանուր" },
+  { value: "car", label: "Մեքենաներ" },
   { value: "moto", label: "Մոտոցիկլներ" },
   { value: "truck", label: "Բեռնատարներ" },
   { value: "bus", label: "Ավտոբուսներ" },
-  { value: "damaged_for_parts", label: "Վթարված՝" },
+  { value: "damaged_for_parts", label: "Վթարված Մեքենաներ" },
   { value: "parts", label: "Պահեստամասեր" },
 ];
 
@@ -80,14 +79,16 @@ export function ListingExtraFieldsSection({
   onVinChange,
 }: ListingExtraFieldsSectionProps) {
   const isParts = value.listing_type === "parts";
-  const isDamagedFlow =
-    value.listing_type === "damaged_for_parts" || value.condition === "damaged";
+  const isDamagedFlow = value.listing_type === "damaged_for_parts";
 
   const handleTypeChange = (nextType: ListingType) => {
     const updated = applyListingTypeRules(value, nextType);
+    const derivedCondition = nextType === "damaged_for_parts" ? "damaged" : "clean";
+
     if (nextType === "parts") {
       onChange({
         ...updated,
+        condition: "clean",
         interior_material: null,
         sunroof_type: null,
         comfort_features: [],
@@ -95,14 +96,11 @@ export function ListingExtraFieldsSection({
       });
       return;
     }
-    if (nextType === "damaged_for_parts") {
-      onChange({
-        ...updated,
-        condition: "damaged",
-      });
-      return;
-    }
-    onChange(updated);
+
+    onChange({
+      ...updated,
+      condition: derivedCondition,
+    });
   };
 
   const locationHint = useMemo(() => {
@@ -185,28 +183,8 @@ export function ListingExtraFieldsSection({
         </div>
       )}
 
-      {/* Վիճակ և հասանելիություն */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {!isParts && (
-          <div>
-            <label className="mb-1 block text-xs text-zinc-400">Վիճակ</label>
-            <select
-              value={value.condition}
-              disabled={value.listing_type === "damaged_for_parts"}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  condition: e.target.value as ListingCondition,
-                })
-              }
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none disabled:opacity-60"
-            >
-              <option value="clean">Անվնաս</option>
-              <option value="damaged">Վթարված</option>
-            </select>
-          </div>
-        )}
-
+      {/* Հասանելիություն և փոխանակում */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label className="mb-1 block text-xs text-zinc-400">
             Հասանելիություն
@@ -242,7 +220,7 @@ export function ListingExtraFieldsSection({
         </label>
       </div>
 
-      {/* Մարզ / քաղաք */}
+      {/* Մարզ / քաղաք (ընտրովի) */}
       <div className="space-y-1.5">
         <div className="text-xs text-zinc-400">{locationHint}</div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -252,7 +230,7 @@ export function ListingExtraFieldsSection({
             onChange={(e) =>
               onChange({ ...value, region: e.target.value || null })
             }
-            placeholder="Մարզ (օր․՝ Երևան, Կոտայք)"
+            placeholder="Մարզ (ընտրովի՝ Երևան, Կոտայք)"
             className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-amber-500"
           />
           <input
@@ -261,7 +239,7 @@ export function ListingExtraFieldsSection({
             onChange={(e) =>
               onChange({ ...value, city: e.target.value || null })
             }
-            placeholder="Քաղաք / համայնք"
+            placeholder="Քաղաք / համայնք (ընտրովի)"
             className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-amber-500"
           />
         </div>
@@ -402,7 +380,6 @@ export function ListingExtraFieldsSection({
             </span>
           </div>
 
-          {/* Արագ կատեգորիաներ */}
           <div className="flex flex-wrap gap-1.5">
             {PART_QUICK_CATEGORIES.map((cat) => {
               const active = value.part_category === cat;
