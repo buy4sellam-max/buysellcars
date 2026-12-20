@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ListingAvailability,
   ListingExtraFields,
@@ -29,10 +29,29 @@ export interface MainFormValues {
   interiorColor?: string;
   headlights?: string;
   suspension?: string;
+  driveType?: string;
+  wheels?: string;
   phone?: string;
   hasWhatsapp?: boolean;
   hasViber?: boolean;
   description?: string;
+
+  // Ընտրության ցուցակներ (բազայից / page.tsx-ից)
+  makeOptions?: string[];
+  modelOptions?: string[];
+  yearOptions?: number[];
+  engineVolumeOptions?: string[];
+  colorOptions?: string[];
+  fuelOptions?: string[];
+  gasEquipmentOptions?: string[];
+  driveTypeOptions?: string[];
+  transmissionOptions?: string[];
+  bodyTypeOptions?: string[];
+  steeringOptions?: string[];
+  clearanceOptions?: string[];
+  interiorColorOptions?: string[];
+  headlightsOptions?: string[];
+  wheelsOptions?: string[];
 }
 
 export interface MainFormHandlers {
@@ -99,6 +118,55 @@ const PART_QUICK_CATEGORIES: string[] = [
   "Ֆիլտրեր և հեղուկներ",
 ];
 
+const DEFAULT_YEARS = Array.from({ length: 2026 - 1980 + 1 }, (_, i) => 2026 - i);
+const DEFAULT_ENGINE_VOLUMES = [
+  "0.7L",
+  "1.0L",
+  "1.2L",
+  "1.4L",
+  "1.5L",
+  "1.6L",
+  "1.8L",
+  "2.0L",
+  "2.4L",
+  "2.5L",
+  "3.0L",
+  "3.5L",
+  "4.0L+",
+  "EV",
+];
+const DEFAULT_COLORS = [
+  "Սև",
+  "Սպիտակ",
+  "Արծաթագույն",
+  "Մոխրագույն",
+  "Կապույտ",
+  "Կարմիր",
+  "Կանաչ",
+  "Շագանակագույն",
+  "Ոսկեգույն",
+  "Դեղին",
+];
+const DEFAULT_FUELS = ["Բենզին", "Դիզել", "Հիբրիդ", "Էլեկտրական", "Գազ"];
+const DEFAULT_GAS_EQUIPMENT = ["Չկա", "Բնական գազ (CNG)", "Հեղուկ գազ (LPG)"];
+const DEFAULT_DRIVE_TYPES = ["Առջևի", "Հետևի", "Լիաքարշակ (4x4)"];
+const DEFAULT_TRANSMISSIONS = ["Ավտոմատ", "Մեխանիկական", "Վարիատոր", "Ռոբոտ"];
+const DEFAULT_BODY_TYPES = [
+  "Սեդան",
+  "SUV / Ամենագնաց",
+  "Հետչբեք",
+  "Կուպե",
+  "Ունիվերսալ",
+  "Մինիվեն",
+  "Պիկապ",
+  "Կաբրիոլետ",
+];
+const DEFAULT_STEERING = ["Ձախ", "Աջ"];
+const DEFAULT_CLEARANCE = ["Այո", "Ոչ"];
+const DEFAULT_INTERIOR_COLORS = ["Սև", "Բեժ", "Շագանակագույն", "Մոխրագույն", "Սպիտակ", "Կարմիր"];
+const DEFAULT_HEADLIGHTS = ["Ստանդարտ", "LED", "Xenon", "Laser", "Matrix"];
+const DEFAULT_WHEELS = ["Դրոշմված", "Ձուլածո (Alloy)", "Կռածո (Forged)", "Սպորտային"];
+
 function toggleInArray(arr: string[], item: string): string[] {
   return arr.includes(item) ? arr.filter((x) => x !== item) : [...arr, item];
 }
@@ -118,6 +186,90 @@ function normalizeCode(raw: string): string | null {
 const inputCls =
   "w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none focus:border-amber-500";
 const labelCls = "mb-1 block text-xs text-zinc-400";
+
+interface SearchableSelectProps {
+  label: string;
+  value: string;
+  options: string[];
+  placeholder: string;
+  onChange: (nextVal: string) => void;
+  allowCustom?: boolean;
+}
+
+function SearchableSelectField({
+  label,
+  value,
+  options,
+  placeholder,
+  onChange,
+  allowCustom = true,
+}: SearchableSelectProps) {
+  const [open, setOpen] = useState(false);
+
+  const filtered = useMemo(() => {
+    const q = value.trim().toLowerCase();
+    if (!q) return options.slice(0, 60);
+    return options
+      .filter((item) => item.toLowerCase().includes(q))
+      .slice(0, 60);
+  }, [options, value]);
+
+  return (
+    <div className="relative">
+      <label className={labelCls}>{label}</label>
+      <div className="relative flex items-center">
+        <input
+          type="text"
+          value={value}
+          readOnly={!allowCustom && options.length > 0}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 140)}
+          onChange={(e) => {
+            onChange(e.target.value);
+            setOpen(true);
+          }}
+          placeholder={placeholder}
+          className={`${inputCls} pr-8`}
+        />
+        <button
+          type="button"
+          tabIndex={-1}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            setOpen((prev) => !prev);
+          }}
+          className="absolute right-2 cursor-pointer text-xs text-zinc-400 hover:text-zinc-200"
+          aria-label="Toggle options"
+        >
+          ▾
+        </button>
+      </div>
+
+      {open && filtered.length > 0 && (
+        <div className="absolute z-40 mt-1 max-h-52 w-full overflow-y-auto rounded-lg border border-zinc-700 bg-zinc-900 py-1 shadow-xl">
+          {filtered.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onChange(item);
+                setOpen(false);
+              }}
+              className={`block w-full cursor-pointer px-3 py-1.5 text-left text-xs transition ${
+                value === item
+                  ? "bg-amber-500/20 font-semibold text-amber-300"
+                  : "text-zinc-200 hover:bg-zinc-800"
+              }`}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function ListingExtraFieldsSection({
   value,
@@ -177,6 +329,11 @@ export function ListingExtraFieldsSection({
     return "Նշեք պատվերի հանձնման վայրը (ըստ ցանկության)";
   }, [value.availability]);
 
+  const yearOptions = useMemo(
+    () => (fv.yearOptions && fv.yearOptions.length > 0 ? fv.yearOptions : DEFAULT_YEARS).map(String),
+    [fv.yearOptions]
+  );
+
   return (
     <div className="space-y-4 rounded-xl border border-zinc-800 bg-zinc-900/70 p-4 text-sm text-zinc-100">
       {/* Բաժին / Տեսակ */}
@@ -218,44 +375,39 @@ export function ListingExtraFieldsSection({
         </div>
       </div>
 
-      {/* Հիմնական բնութագրեր (Մակնիշ, Մոդել, Տարի, Գին, Վազք և այլն) */}
+      {/* Հիմնական բնութագրեր */}
       {showCoreFields && (
         <div className="space-y-3 rounded-lg border border-zinc-800 bg-zinc-950/60 p-3">
           <div className="text-xs font-semibold text-zinc-300">
             Հիմնական տվյալներ
           </div>
 
+          {/* 1. Մակնիշ, Մոդել, Տարի, Գին */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <label className={labelCls}>Մակնիշ *</label>
-              <input
-                type="text"
-                value={fv.make ?? ""}
-                onChange={(e) => setField("make", e.target.value)}
-                placeholder="Toyota, BYD..."
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label className={labelCls}>Մոդել *</label>
-              <input
-                type="text"
-                value={fv.model ?? ""}
-                onChange={(e) => setField("model", e.target.value)}
-                placeholder="Camry, Song Plus..."
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label className={labelCls}>Տարի *</label>
-              <input
-                type="number"
-                value={fv.year ?? ""}
-                onChange={(e) => setField("year", e.target.value)}
-                placeholder="2026"
-                className={inputCls}
-              />
-            </div>
+            <SearchableSelectField
+              label="Մակնիշ *"
+              value={fv.make ?? ""}
+              options={fv.makeOptions ?? []}
+              placeholder="Ընտրել կամ գրել..."
+              onChange={(nextVal) => setField("make", nextVal)}
+            />
+
+            <SearchableSelectField
+              label="Մոդել *"
+              value={fv.model ?? ""}
+              options={fv.modelOptions ?? []}
+              placeholder="Ընտրել կամ գրել..."
+              onChange={(nextVal) => setField("model", nextVal)}
+            />
+
+            <SearchableSelectField
+              label="Տարի *"
+              value={fv.year !== undefined && fv.year !== null ? String(fv.year) : ""}
+              options={yearOptions}
+              placeholder="Ընտրել տարի..."
+              onChange={(nextVal) => setField("year", nextVal)}
+            />
+
             <div>
               <label className={labelCls}>Գին *</label>
               <div className="flex gap-1.5">
@@ -267,169 +419,156 @@ export function ListingExtraFieldsSection({
                   className={inputCls}
                 />
                 <select
-                  value={fv.currency ?? "USD"}
+                  value={fv.currency ?? "$"}
                   onChange={(e) => setField("currency", e.target.value)}
                   className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 text-xs text-zinc-200 outline-none"
                 >
-                  <option value="USD">$</option>
-                  <option value="AMD">֏</option>
+                  <option value="$">$</option>
+                  <option value="֏">֏</option>
                 </select>
               </div>
             </div>
           </div>
 
           {!isParts && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <label className={labelCls}>Վազք</label>
-                <div className="flex gap-1.5">
-                  <input
-                    type="number"
-                    value={fv.mileage ?? ""}
-                    onChange={(e) => setField("mileage", e.target.value)}
-                    placeholder="85000"
-                    className={inputCls}
-                  />
-                  <select
-                    value={fv.mileageUnit ?? "km"}
-                    onChange={(e) => setField("mileageUnit", e.target.value)}
-                    className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 text-xs text-zinc-200 outline-none"
-                  >
-                    <option value="km">կմ</option>
-                    <option value="mi">մղոն</option>
-                  </select>
+            <>
+              {/* 2. Վազք, Շարժիչի ծավալ, Գույն, Վառելիք */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label className={labelCls}>Վազք</label>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="number"
+                      value={fv.mileage ?? ""}
+                      onChange={(e) => setField("mileage", e.target.value)}
+                      placeholder="85000"
+                      className={inputCls}
+                    />
+                    <select
+                      value={fv.mileageUnit ?? "կմ"}
+                      onChange={(e) => setField("mileageUnit", e.target.value)}
+                      className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 text-xs text-zinc-200 outline-none"
+                    >
+                      <option value="կմ">կմ</option>
+                      <option value="մղոն">մղոն</option>
+                    </select>
+                  </div>
                 </div>
-              </div>
-              <div>
-                <label className={labelCls}>Շարժիչի ծավալ</label>
-                <input
-                  type="text"
+
+                <SearchableSelectField
+                  label="Շարժիչի ծավալ"
                   value={fv.engineVolume ?? ""}
-                  onChange={(e) => setField("engineVolume", e.target.value)}
-                  placeholder="2.0L / EV"
-                  className={inputCls}
+                  options={fv.engineVolumeOptions ?? DEFAULT_ENGINE_VOLUMES}
+                  placeholder="Ընտրել..."
+                  onChange={(nextVal) => setField("engineVolume", nextVal)}
                 />
-              </div>
-              <div>
-                <label className={labelCls}>Գույն</label>
-                <input
-                  type="text"
+
+                <SearchableSelectField
+                  label="Գույն"
                   value={fv.color ?? ""}
-                  onChange={(e) => setField("color", e.target.value)}
-                  placeholder="Սև, Սպիտակ..."
-                  className={inputCls}
+                  options={fv.colorOptions ?? DEFAULT_COLORS}
+                  placeholder="Ընտրել..."
+                  onChange={(nextVal) => setField("color", nextVal)}
                 />
-              </div>
-              <div>
-                <label className={labelCls}>Վառելիք</label>
-                <select
+
+                <SearchableSelectField
+                  label="Վառելիք"
                   value={fv.fuel ?? ""}
-                  onChange={(e) => setField("fuel", e.target.value)}
-                  className={inputCls}
-                >
-                  <option value="">Ընտրել...</option>
-                  <option value="petrol">Բենզին</option>
-                  <option value="diesel">Դիզել</option>
-                  <option value="hybrid">Հիբրիդ</option>
-                  <option value="electric">Էլեկտրական</option>
-                  <option value="gas">Գազ</option>
-                </select>
-              </div>
-            </div>
-          )}
-
-          {!isParts && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <label className={labelCls}>Փոխանցման տուփ</label>
-                <select
-                  value={fv.transmission ?? ""}
-                  onChange={(e) => setField("transmission", e.target.value)}
-                  className={inputCls}
-                >
-                  <option value="">Ընտրել...</option>
-                  <option value="automatic">Ավտոմատ</option>
-                  <option value="manual">Մեխանիկական</option>
-                  <option value="variator">Վարիատոր</option>
-                  <option value="robot">Ռոբոտ</option>
-                </select>
-              </div>
-              <div>
-                <label className={labelCls}>Թափք</label>
-                <input
-                  type="text"
-                  value={fv.bodyType ?? ""}
-                  onChange={(e) => setField("bodyType", e.target.value)}
-                  placeholder="Սեդան, SUV..."
-                  className={inputCls}
+                  options={fv.fuelOptions ?? DEFAULT_FUELS}
+                  placeholder="Ընտրել..."
+                  onChange={(nextVal) => setField("fuel", nextVal)}
                 />
               </div>
-              <div>
-                <label className={labelCls}>Ղեկ</label>
-                <select
-                  value={fv.steering ?? "left"}
-                  onChange={(e) => setField("steering", e.target.value)}
-                  className={inputCls}
-                >
-                  <option value="left">Ձախ</option>
-                  <option value="right">Աջ</option>
-                </select>
-              </div>
-              <div>
-                <label className={labelCls}>Մաքսազերծված</label>
-                <select
-                  value={fv.clearance ?? "yes"}
-                  onChange={(e) => setField("clearance", e.target.value)}
-                  className={inputCls}
-                >
-                  <option value="yes">Այո</option>
-                  <option value="no">Ոչ</option>
-                </select>
-              </div>
-            </div>
-          )}
 
-          {!isParts && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div>
-                <label className={labelCls}>Գազի սարքավորում</label>
-                <input
-                  type="text"
+              {/* 3. Գազի սարքավորումներ, Քարշակ, Փոխանցման տուփ, Թափք */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <SearchableSelectField
+                  label="Գազի սարքավորումներ"
                   value={fv.gasEquipment ?? ""}
-                  onChange={(e) => setField("gasEquipment", e.target.value)}
-                  placeholder="Չկա / Հեղուկ / Բնական"
-                  className={inputCls}
+                  options={fv.gasEquipmentOptions ?? DEFAULT_GAS_EQUIPMENT}
+                  placeholder="Ընտրել..."
+                  onChange={(nextVal) => setField("gasEquipment", nextVal)}
+                />
+
+                <SearchableSelectField
+                  label="Քարշակ"
+                  value={fv.driveType ?? ""}
+                  options={fv.driveTypeOptions ?? DEFAULT_DRIVE_TYPES}
+                  placeholder="Ընտրել..."
+                  onChange={(nextVal) => setField("driveType", nextVal)}
+                />
+
+                <SearchableSelectField
+                  label="Փոխանցման տուփ"
+                  value={fv.transmission ?? ""}
+                  options={fv.transmissionOptions ?? DEFAULT_TRANSMISSIONS}
+                  placeholder="Ընտրել..."
+                  onChange={(nextVal) => setField("transmission", nextVal)}
+                />
+
+                <SearchableSelectField
+                  label="Թափք"
+                  value={fv.bodyType ?? ""}
+                  options={fv.bodyTypeOptions ?? DEFAULT_BODY_TYPES}
+                  placeholder="Ընտրել..."
+                  onChange={(nextVal) => setField("bodyType", nextVal)}
                 />
               </div>
-              <div>
-                <label className={labelCls}>Սրահի գույն</label>
-                <input
-                  type="text"
+
+              {/* 4. Ղեկ, Մաքսազերծված, Սրահի գույն, Լուսարձակներ */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <SearchableSelectField
+                  label="Ղեկ"
+                  value={fv.steering ?? "Ձախ"}
+                  options={fv.steeringOptions ?? DEFAULT_STEERING}
+                  placeholder="Ընտրել..."
+                  onChange={(nextVal) => setField("steering", nextVal)}
+                />
+
+                <SearchableSelectField
+                  label="Մաքսազերծված"
+                  value={fv.clearance ?? "Այո"}
+                  options={fv.clearanceOptions ?? DEFAULT_CLEARANCE}
+                  placeholder="Ընտրել..."
+                  onChange={(nextVal) => setField("clearance", nextVal)}
+                />
+
+                <SearchableSelectField
+                  label="Սրահի գույն"
                   value={fv.interiorColor ?? ""}
-                  onChange={(e) => setField("interiorColor", e.target.value)}
-                  placeholder="Սև, Բեժ..."
-                  className={inputCls}
+                  options={fv.interiorColorOptions ?? DEFAULT_INTERIOR_COLORS}
+                  placeholder="Ընտրել..."
+                  onChange={(nextVal) => setField("interiorColor", nextVal)}
                 />
-              </div>
-              <div>
-                <label className={labelCls}>Լուսարձակներ / Կախոց</label>
-                <input
-                  type="text"
-                  value={fv.headlights ?? fv.suspension ?? ""}
-                  onChange={(e) => {
-                    setField("headlights", e.target.value);
-                    setField("suspension", e.target.value);
+
+                <SearchableSelectField
+                  label="Լուսարձակներ"
+                  value={fv.headlights ?? ""}
+                  options={fv.headlightsOptions ?? DEFAULT_HEADLIGHTS}
+                  placeholder="Ընտրել..."
+                  onChange={(nextVal) => {
+                    setField("headlights", nextVal);
+                    setField("suspension", nextVal);
                   }}
-                  placeholder="LED / Xenon / Ստանդարտ"
-                  className={inputCls}
                 />
               </div>
-            </div>
+
+              {/* 5. Անվահեծեր */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <SearchableSelectField
+                  label="Անվահեծեր"
+                  value={fv.wheels ?? ""}
+                  options={fv.wheelsOptions ?? DEFAULT_WHEELS}
+                  placeholder="Ընտրել..."
+                  onChange={(nextVal) => setField("wheels", nextVal)}
+                />
+              </div>
+            </>
           )}
         </div>
       )}
 
-      {/* VIN + ցուցադրման անջատիչ (միայն ոչ-պահեստամասերի դեպքում) */}
+      {/* VIN + ցուցադրման անջատիչ */}
       {!isParts && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
@@ -493,7 +632,7 @@ export function ListingExtraFieldsSection({
         </label>
       </div>
 
-      {/* Մարզ / քաղաք (ընտրովի) */}
+      {/* Մարզ / քաղաք */}
       <div className="space-y-1.5">
         <div className="text-xs text-zinc-400">{locationHint}</div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -575,7 +714,7 @@ export function ListingExtraFieldsSection({
         </div>
       )}
 
-      {/* Սրահ, լյուկ և կոմֆորտ (միայն ոչ-պահեստամասերի դեպքում) */}
+      {/* Սրահ, լյուկ և կոմֆորտ */}
       {!isParts && (
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

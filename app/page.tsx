@@ -7363,6 +7363,12 @@ onTouchEnd={(e) => {
     hasWhatsapp,
     hasViber,
     description,
+    makeOptions: formMakesList,
+    modelOptions:
+      filteredModelSuggestions.length > 0
+        ? filteredModelSuggestions
+        : validModelsForCurrentMake,
+    yearOptions: yearsList,
   }}
   formHandlers={{
   onVehicleTypeChange: (nextType) => {
