@@ -7398,16 +7398,19 @@ onTouchEnd={(e) => {
           break;
         case "year":
           setYear(Number(nextVal) || 0);
+           break;
         case "price":
           setPrice(String(nextVal ?? ""));
           break;
         case "currency":
           setCurrency(nextVal === "֏" ? "֏" : "$");
+           break;
         case "mileage":
           setMileage(String(nextVal ?? ""));
           break;
         case "mileageUnit":
          setMileageUnit(nextVal === "մղոն" ? "մղոն" : "կմ");
+          break;
         case "engineVolume":
           setEngineVolume(String(nextVal ?? ""));
           break;

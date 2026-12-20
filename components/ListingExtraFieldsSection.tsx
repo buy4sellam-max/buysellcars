@@ -141,9 +141,11 @@ const DEFAULT_COLORS = [
   "Արծաթագույն",
   "Մոխրագույն",
   "Կապույտ",
+  "Երկնագույն",
   "Կարմիր",
   "Կանաչ",
   "Շագանակագույն",
+  "Բեժ",
   "Ոսկեգույն",
   "Դեղին",
 ];
@@ -163,9 +165,48 @@ const DEFAULT_BODY_TYPES = [
 ];
 const DEFAULT_STEERING = ["Ձախ", "Աջ"];
 const DEFAULT_CLEARANCE = ["Այո", "Ոչ"];
-const DEFAULT_INTERIOR_COLORS = ["Սև", "Բեժ", "Շագանակագույն", "Մոխրագույն", "Սպիտակ", "Կարմիր"];
+const DEFAULT_INTERIOR_COLORS = [
+  "Սև",
+  "Բեժ",
+  "Շագանակագույն",
+  "Մոխրագույն",
+  "Սպիտակ",
+  "Կարմիր",
+  "Կաթնագույն",
+  "Կապույտ",
+];
 const DEFAULT_HEADLIGHTS = ["Ստանդարտ", "LED", "Xenon", "Laser", "Matrix"];
-const DEFAULT_WHEELS = ["Դրոշմված", "Ձուլածո (Alloy)", "Կռածո (Forged)", "Սպորտային"];
+const DEFAULT_WHEELS = [
+  "R13",
+  "R14",
+  "R15",
+  "R16",
+  "R17",
+  "R18",
+  "R19",
+  "R20",
+  "R21",
+  "R22",
+  "R23",
+];
+
+const COLOR_DOT_MAP: Record<string, string> = {
+  "Սև": "#18181b",
+  "Սպիտակ": "#f8fafc",
+  "Արծաթագույն": "#cbd5e1",
+  "Մոխրագույն": "#64748b",
+  "Կապույտ": "#2563eb",
+  "Երկնագույն": "#38bdf8",
+  "Կարմիր": "#dc2626",
+  "Կանաչ": "#16a34a",
+  "Շագանակագույն": "#78350f",
+  "Բեժ": "#d6c3a5",
+  "Կաթնագույն": "#efe7d6",
+  "Ոսկեգույն": "#eab308",
+  "Դեղին": "#facc15",
+  "Նարնջագույն": "#f97316",
+  "Մանուշակագույն": "#9333ea",
+};
 
 function toggleInArray(arr: string[], item: string): string[] {
   return arr.includes(item) ? arr.filter((x) => x !== item) : [...arr, item];
@@ -194,6 +235,7 @@ interface SearchableSelectProps {
   placeholder: string;
   onChange: (nextVal: string) => void;
   allowCustom?: boolean;
+  showColorDots?: boolean;
 }
 
 function SearchableSelectField({
@@ -203,39 +245,60 @@ function SearchableSelectField({
   placeholder,
   onChange,
   allowCustom = true,
+  showColorDots = false,
 }: SearchableSelectProps) {
   const [open, setOpen] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
 
   const filtered = useMemo(() => {
+    if (!isTyping) return options.slice(0, 80);
     const q = value.trim().toLowerCase();
-    if (!q) return options.slice(0, 60);
+    if (!q) return options.slice(0, 80);
     return options
       .filter((item) => item.toLowerCase().includes(q))
-      .slice(0, 60);
-  }, [options, value]);
+      .slice(0, 80);
+  }, [options, value, isTyping]);
+
+  const selectedDot = showColorDots ? COLOR_DOT_MAP[value] : undefined;
 
   return (
     <div className="relative">
       <label className={labelCls}>{label}</label>
       <div className="relative flex items-center">
+        {selectedDot && (
+          <span
+            className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 rounded-full border border-zinc-500"
+            style={{ backgroundColor: selectedDot }}
+          />
+        )}
         <input
           type="text"
           value={value}
           readOnly={!allowCustom && options.length > 0}
-          onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 140)}
+          onFocus={() => {
+            setIsTyping(false);
+            setOpen(true);
+          }}
+          onBlur={() =>
+            setTimeout(() => {
+              setOpen(false);
+              setIsTyping(false);
+            }, 140)
+          }
           onChange={(e) => {
             onChange(e.target.value);
+            setIsTyping(true);
             setOpen(true);
           }}
           placeholder={placeholder}
-          className={`${inputCls} pr-8`}
+          className={`${inputCls} pr-8 ${selectedDot ? "pl-8" : ""}`}
         />
         <button
           type="button"
           tabIndex={-1}
           onMouseDown={(e) => {
             e.preventDefault();
+            setIsTyping(false);
             setOpen((prev) => !prev);
           }}
           className="absolute right-2 cursor-pointer text-xs text-zinc-400 hover:text-zinc-200"
@@ -247,24 +310,34 @@ function SearchableSelectField({
 
       {open && filtered.length > 0 && (
         <div className="absolute z-40 mt-1 max-h-52 w-full overflow-y-auto rounded-lg border border-zinc-700 bg-zinc-900 py-1 shadow-xl">
-          {filtered.map((item) => (
-            <button
-              key={item}
-              type="button"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                onChange(item);
-                setOpen(false);
-              }}
-              className={`block w-full cursor-pointer px-3 py-1.5 text-left text-xs transition ${
-                value === item
-                  ? "bg-amber-500/20 font-semibold text-amber-300"
-                  : "text-zinc-200 hover:bg-zinc-800"
-              }`}
-            >
-              {item}
-            </button>
-          ))}
+          {filtered.map((item) => {
+            const dot = showColorDots ? COLOR_DOT_MAP[item] : undefined;
+            return (
+              <button
+                key={item}
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onChange(item);
+                  setIsTyping(false);
+                  setOpen(false);
+                }}
+                className={`flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left text-xs transition ${
+                  value === item
+                    ? "bg-amber-500/20 font-semibold text-amber-300"
+                    : "text-zinc-200 hover:bg-zinc-800"
+                }`}
+              >
+                {dot && (
+                  <span
+                    className="h-3.5 w-3.5 shrink-0 rounded-full border border-zinc-500"
+                    style={{ backgroundColor: dot }}
+                  />
+                )}
+                <span>{item}</span>
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
@@ -330,7 +403,11 @@ export function ListingExtraFieldsSection({
   }, [value.availability]);
 
   const yearOptions = useMemo(
-    () => (fv.yearOptions && fv.yearOptions.length > 0 ? fv.yearOptions : DEFAULT_YEARS).map(String),
+    () =>
+      (fv.yearOptions && fv.yearOptions.length > 0
+        ? fv.yearOptions
+        : DEFAULT_YEARS
+      ).map(String),
     [fv.yearOptions]
   );
 
@@ -402,7 +479,9 @@ export function ListingExtraFieldsSection({
 
             <SearchableSelectField
               label="Տարի *"
-              value={fv.year !== undefined && fv.year !== null ? String(fv.year) : ""}
+              value={
+                fv.year !== undefined && fv.year !== null ? String(fv.year) : ""
+              }
               options={yearOptions}
               placeholder="Ընտրել տարի..."
               onChange={(nextVal) => setField("year", nextVal)}
@@ -468,6 +547,7 @@ export function ListingExtraFieldsSection({
                   value={fv.color ?? ""}
                   options={fv.colorOptions ?? DEFAULT_COLORS}
                   placeholder="Ընտրել..."
+                  showColorDots
                   onChange={(nextVal) => setField("color", nextVal)}
                 />
 
@@ -538,6 +618,7 @@ export function ListingExtraFieldsSection({
                   value={fv.interiorColor ?? ""}
                   options={fv.interiorColorOptions ?? DEFAULT_INTERIOR_COLORS}
                   placeholder="Ընտրել..."
+                  showColorDots
                   onChange={(nextVal) => setField("interiorColor", nextVal)}
                 />
 
