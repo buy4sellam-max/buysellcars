@@ -9,11 +9,54 @@ import {
   applyListingTypeRules,
 } from "@/types/listing";
 
+export interface MainFormValues {
+  vehicleType?: string;
+  make?: string;
+  model?: string;
+  year?: string | number;
+  price?: string | number;
+  currency?: string;
+  mileage?: string | number;
+  mileageUnit?: string;
+  engineVolume?: string;
+  color?: string;
+  fuel?: string;
+  transmission?: string;
+  bodyType?: string;
+  steering?: string;
+  gasEquipment?: string;
+  clearance?: string;
+  interiorColor?: string;
+  headlights?: string;
+  suspension?: string;
+  phone?: string;
+  hasWhatsapp?: boolean;
+  hasViber?: boolean;
+  description?: string;
+}
+
+export interface MainFormHandlers {
+  onVehicleTypeChange?: (nextType: string) => void;
+  onFieldChange?: <K extends keyof MainFormValues>(
+    field: K,
+    value: MainFormValues[K]
+  ) => void;
+  onPhotosChange?: (files: FileList | null) => void;
+  photoPreviews?: string[];
+  onRemovePhoto?: (index: number) => void;
+  onGenerateAiDescription?: () => void;
+  aiGenerating?: boolean;
+}
+
 interface ListingExtraFieldsSectionProps {
   value: ListingExtraFields;
   onChange: (next: ListingExtraFields) => void;
   vinValue?: string;
   onVinChange?: (vin: string) => void;
+  formValues?: MainFormValues;
+  formHandlers?: MainFormHandlers;
+  showCoreFields?: boolean;
+  showMediaAndContact?: boolean;
 }
 
 const LISTING_TYPE_OPTIONS: { value: ListingType; label: string }[] = [
@@ -72,18 +115,35 @@ function normalizeCode(raw: string): string | null {
   return cleaned || null;
 }
 
+const inputCls =
+  "w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none focus:border-amber-500";
+const labelCls = "mb-1 block text-xs text-zinc-400";
+
 export function ListingExtraFieldsSection({
   value,
   onChange,
   vinValue = "",
   onVinChange,
+  formValues,
+  formHandlers,
+  showCoreFields = true,
+  showMediaAndContact = true,
 }: ListingExtraFieldsSectionProps) {
   const isParts = value.listing_type === "parts";
   const isDamagedFlow = value.listing_type === "damaged_for_parts";
 
+  const fv = formValues ?? {};
+  const setField = <K extends keyof MainFormValues>(
+    field: K,
+    val: MainFormValues[K]
+  ) => {
+    formHandlers?.onFieldChange?.(field, val);
+  };
+
   const handleTypeChange = (nextType: ListingType) => {
     const updated = applyListingTypeRules(value, nextType);
-    const derivedCondition = nextType === "damaged_for_parts" ? "damaged" : "clean";
+    const derivedCondition =
+      nextType === "damaged_for_parts" ? "damaged" : "clean";
 
     if (nextType === "parts") {
       onChange({
@@ -94,6 +154,7 @@ export function ListingExtraFieldsSection({
         comfort_features: [],
         show_vin: false,
       });
+      formHandlers?.onVehicleTypeChange?.("parts");
       return;
     }
 
@@ -101,6 +162,9 @@ export function ListingExtraFieldsSection({
       ...updated,
       condition: derivedCondition,
     });
+    formHandlers?.onVehicleTypeChange?.(
+      nextType === "damaged_for_parts" ? "damaged" : nextType
+    );
   };
 
   const locationHint = useMemo(() => {
@@ -114,8 +178,8 @@ export function ListingExtraFieldsSection({
   }, [value.availability]);
 
   return (
-    <div className="space-y-4 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-sm text-zinc-100">
-      {/* Բաժին */}
+    <div className="space-y-4 rounded-xl border border-zinc-800 bg-zinc-900/70 p-4 text-sm text-zinc-100">
+      {/* Բաժին / Տեսակ */}
       <div>
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <label className="text-xs font-medium text-zinc-400">
@@ -124,10 +188,10 @@ export function ListingExtraFieldsSection({
           <span
             className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
               isParts
-                ? "bg-indigo-500/20 text-indigo-300 border border-indigo-500/40"
+                ? "border border-indigo-500/40 bg-indigo-500/20 text-indigo-300"
                 : isDamagedFlow
-                  ? "bg-rose-500/20 text-rose-300 border border-rose-500/40"
-                  : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                  ? "border border-rose-500/40 bg-rose-500/20 text-rose-300"
+                  : "border border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
             }`}
           >
             {isParts ? "Պահեստամաս" : isDamagedFlow ? "Վթարված" : "Տրանսպորտ"}
@@ -141,7 +205,7 @@ export function ListingExtraFieldsSection({
                 key={opt.value}
                 type="button"
                 onClick={() => handleTypeChange(opt.value)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
+                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   active
                     ? "bg-amber-500 text-black"
                     : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
@@ -154,17 +218,228 @@ export function ListingExtraFieldsSection({
         </div>
       </div>
 
+      {/* Հիմնական բնութագրեր (Մակնիշ, Մոդել, Տարի, Գին, Վազք և այլն) */}
+      {showCoreFields && (
+        <div className="space-y-3 rounded-lg border border-zinc-800 bg-zinc-950/60 p-3">
+          <div className="text-xs font-semibold text-zinc-300">
+            Հիմնական տվյալներ
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label className={labelCls}>Մակնիշ *</label>
+              <input
+                type="text"
+                value={fv.make ?? ""}
+                onChange={(e) => setField("make", e.target.value)}
+                placeholder="Toyota, BYD..."
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Մոդել *</label>
+              <input
+                type="text"
+                value={fv.model ?? ""}
+                onChange={(e) => setField("model", e.target.value)}
+                placeholder="Camry, Song Plus..."
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Տարի *</label>
+              <input
+                type="number"
+                value={fv.year ?? ""}
+                onChange={(e) => setField("year", e.target.value)}
+                placeholder="2026"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Գին *</label>
+              <div className="flex gap-1.5">
+                <input
+                  type="number"
+                  value={fv.price ?? ""}
+                  onChange={(e) => setField("price", e.target.value)}
+                  placeholder="15000"
+                  className={inputCls}
+                />
+                <select
+                  value={fv.currency ?? "USD"}
+                  onChange={(e) => setField("currency", e.target.value)}
+                  className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 text-xs text-zinc-200 outline-none"
+                >
+                  <option value="USD">$</option>
+                  <option value="AMD">֏</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {!isParts && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <label className={labelCls}>Վազք</label>
+                <div className="flex gap-1.5">
+                  <input
+                    type="number"
+                    value={fv.mileage ?? ""}
+                    onChange={(e) => setField("mileage", e.target.value)}
+                    placeholder="85000"
+                    className={inputCls}
+                  />
+                  <select
+                    value={fv.mileageUnit ?? "km"}
+                    onChange={(e) => setField("mileageUnit", e.target.value)}
+                    className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 text-xs text-zinc-200 outline-none"
+                  >
+                    <option value="km">կմ</option>
+                    <option value="mi">մղոն</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className={labelCls}>Շարժիչի ծավալ</label>
+                <input
+                  type="text"
+                  value={fv.engineVolume ?? ""}
+                  onChange={(e) => setField("engineVolume", e.target.value)}
+                  placeholder="2.0L / EV"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Գույն</label>
+                <input
+                  type="text"
+                  value={fv.color ?? ""}
+                  onChange={(e) => setField("color", e.target.value)}
+                  placeholder="Սև, Սպիտակ..."
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Վառելիք</label>
+                <select
+                  value={fv.fuel ?? ""}
+                  onChange={(e) => setField("fuel", e.target.value)}
+                  className={inputCls}
+                >
+                  <option value="">Ընտրել...</option>
+                  <option value="petrol">Բենզին</option>
+                  <option value="diesel">Դիզել</option>
+                  <option value="hybrid">Հիբրիդ</option>
+                  <option value="electric">Էլեկտրական</option>
+                  <option value="gas">Գազ</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          {!isParts && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <label className={labelCls}>Փոխանցման տուփ</label>
+                <select
+                  value={fv.transmission ?? ""}
+                  onChange={(e) => setField("transmission", e.target.value)}
+                  className={inputCls}
+                >
+                  <option value="">Ընտրել...</option>
+                  <option value="automatic">Ավտոմատ</option>
+                  <option value="manual">Մեխանիկական</option>
+                  <option value="variator">Վարիատոր</option>
+                  <option value="robot">Ռոբոտ</option>
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Թափք</label>
+                <input
+                  type="text"
+                  value={fv.bodyType ?? ""}
+                  onChange={(e) => setField("bodyType", e.target.value)}
+                  placeholder="Սեդան, SUV..."
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Ղեկ</label>
+                <select
+                  value={fv.steering ?? "left"}
+                  onChange={(e) => setField("steering", e.target.value)}
+                  className={inputCls}
+                >
+                  <option value="left">Ձախ</option>
+                  <option value="right">Աջ</option>
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Մաքսազերծված</label>
+                <select
+                  value={fv.clearance ?? "yes"}
+                  onChange={(e) => setField("clearance", e.target.value)}
+                  className={inputCls}
+                >
+                  <option value="yes">Այո</option>
+                  <option value="no">Ոչ</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          {!isParts && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className={labelCls}>Գազի սարքավորում</label>
+                <input
+                  type="text"
+                  value={fv.gasEquipment ?? ""}
+                  onChange={(e) => setField("gasEquipment", e.target.value)}
+                  placeholder="Չկա / Հեղուկ / Բնական"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Սրահի գույն</label>
+                <input
+                  type="text"
+                  value={fv.interiorColor ?? ""}
+                  onChange={(e) => setField("interiorColor", e.target.value)}
+                  placeholder="Սև, Բեժ..."
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Լուսարձակներ / Կախոց</label>
+                <input
+                  type="text"
+                  value={fv.headlights ?? fv.suspension ?? ""}
+                  onChange={(e) => {
+                    setField("headlights", e.target.value);
+                    setField("suspension", e.target.value);
+                  }}
+                  placeholder="LED / Xenon / Ստանդարտ"
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* VIN + ցուցադրման անջատիչ (միայն ոչ-պահեստամասերի դեպքում) */}
       {!isParts && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs text-zinc-400">VIN կոդ</label>
+            <label className={labelCls}>VIN կոդ</label>
             <input
               type="text"
               value={vinValue}
               onChange={(e) => onVinChange?.(e.target.value.toUpperCase())}
               placeholder="Օր․՝ 5YJ3E1EA7KF..."
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm uppercase outline-none focus:border-amber-500"
+              className={`${inputCls} uppercase`}
             />
           </div>
           <label className="flex cursor-pointer items-center justify-between rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 sm:mt-5">
@@ -186,9 +461,7 @@ export function ListingExtraFieldsSection({
       {/* Հասանելիություն և փոխանակում */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-xs text-zinc-400">
-            Հասանելիություն
-          </label>
+          <label className={labelCls}>Հասանելիություն</label>
           <select
             value={value.availability}
             onChange={(e) =>
@@ -197,7 +470,7 @@ export function ListingExtraFieldsSection({
                 availability: e.target.value as ListingAvailability,
               })
             }
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none"
+            className={inputCls}
           >
             <option value="armenia">Հայաստանում</option>
             <option value="on_way">Ճանապարհին է</option>
@@ -231,7 +504,7 @@ export function ListingExtraFieldsSection({
               onChange({ ...value, region: e.target.value || null })
             }
             placeholder="Մարզ (ընտրովի՝ Երևան, Կոտայք)"
-            className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-amber-500"
+            className={inputCls}
           />
           <input
             type="text"
@@ -240,7 +513,7 @@ export function ListingExtraFieldsSection({
               onChange({ ...value, city: e.target.value || null })
             }
             placeholder="Քաղաք / համայնք (ընտրովի)"
-            className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-amber-500"
+            className={inputCls}
           />
         </div>
       </div>
@@ -249,7 +522,7 @@ export function ListingExtraFieldsSection({
       {!isParts && isDamagedFlow && (
         <div className="space-y-3 rounded-lg border border-red-900/40 bg-red-950/20 p-3">
           <div className="flex flex-wrap gap-4 text-xs">
-            <label className="flex items-center gap-2 cursor-pointer">
+            <label className="flex cursor-pointer items-center gap-2">
               <input
                 type="checkbox"
                 checked={Boolean(value.engine_starts)}
@@ -260,7 +533,7 @@ export function ListingExtraFieldsSection({
               />
               Շարժիչը աշխատում է / խափանված չէ
             </label>
-            <label className="flex items-center gap-2 cursor-pointer">
+            <label className="flex cursor-pointer items-center gap-2">
               <input
                 type="checkbox"
                 checked={Boolean(value.is_drivable)}
@@ -288,7 +561,7 @@ export function ListingExtraFieldsSection({
                       ),
                     })
                   }
-                  className={`rounded-md px-2.5 py-1 text-xs transition cursor-pointer ${
+                  className={`cursor-pointer rounded-md px-2.5 py-1 text-xs transition ${
                     active
                       ? "bg-red-500 text-white"
                       : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
@@ -314,7 +587,7 @@ export function ListingExtraFieldsSection({
                   interior_material: e.target.value || null,
                 })
               }
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none"
+              className={inputCls}
             >
               <option value="">Սրահի նյութ (ընտրովի)</option>
               <option value="textile">Կտոր</option>
@@ -329,7 +602,7 @@ export function ListingExtraFieldsSection({
               onChange={(e) =>
                 onChange({ ...value, sunroof_type: e.target.value || null })
               }
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none"
+              className={inputCls}
             >
               <option value="">Լյուկ / Պանորամա (ընտրովի)</option>
               <option value="none">Չունի</option>
@@ -354,7 +627,7 @@ export function ListingExtraFieldsSection({
                       ),
                     })
                   }
-                  className={`rounded-md px-2.5 py-1 text-xs transition cursor-pointer ${
+                  className={`cursor-pointer rounded-md px-2.5 py-1 text-xs transition ${
                     active
                       ? "bg-emerald-500 text-black"
                       : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
@@ -393,10 +666,10 @@ export function ListingExtraFieldsSection({
                       part_category: active ? null : cat,
                     })
                   }
-                  className={`rounded-md px-2.5 py-1 text-xs transition cursor-pointer ${
+                  className={`cursor-pointer rounded-md px-2.5 py-1 text-xs transition ${
                     active
-                      ? "bg-amber-500 text-black font-semibold"
-                      : "bg-zinc-900 text-zinc-300 border border-zinc-700 hover:border-amber-500/50"
+                      ? "bg-amber-500 font-semibold text-black"
+                      : "border border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-amber-500/50"
                   }`}
                 >
                   {cat}
@@ -413,7 +686,7 @@ export function ListingExtraFieldsSection({
                 onChange({ ...value, part_category: e.target.value || null })
               }
               placeholder="Կատեգորիա (օր․՝ Կախոց, Լուսարձակ)"
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-amber-500"
+              className={inputCls}
             />
             <input
               type="text"
@@ -422,7 +695,7 @@ export function ListingExtraFieldsSection({
                 onChange({ ...value, oem_code: normalizeCode(e.target.value) })
               }
               placeholder="OEM կոդ (օր․՝ 81110-06C40)"
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm uppercase outline-none focus:border-amber-500"
+              className={`${inputCls} uppercase`}
             />
             <input
               type="text"
@@ -431,7 +704,7 @@ export function ListingExtraFieldsSection({
                 onChange({ ...value, sku: normalizeCode(e.target.value) })
               }
               placeholder="SKU / արտիկուլ (ընտրովի)"
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm uppercase outline-none focus:border-amber-500"
+              className={`${inputCls} uppercase`}
             />
             <select
               value={value.part_condition ?? "used"}
@@ -441,7 +714,7 @@ export function ListingExtraFieldsSection({
                   part_condition: e.target.value as PartCondition,
                 })
               }
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none"
+              className={inputCls}
             >
               <option value="new">Նոր (Օրիգինալ / Անալոգ)</option>
               <option value="used">Օգտագործված (Բերովի)</option>
@@ -460,7 +733,7 @@ export function ListingExtraFieldsSection({
                 })
               }
               placeholder="Համատեղելի մակնիշներ (օր․՝ Toyota, Lexus)"
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-amber-500"
+              className={inputCls}
             />
             <input
               type="text"
@@ -472,7 +745,7 @@ export function ListingExtraFieldsSection({
                 })
               }
               placeholder="Համատեղելի մոդելներ (օր․՝ Camry, Avalon)"
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-amber-500"
+              className={inputCls}
             />
           </div>
 
@@ -489,7 +762,7 @@ export function ListingExtraFieldsSection({
                 })
               }
               placeholder="Տարի՝ սկսած"
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none"
+              className={inputCls}
             />
             <input
               type="number"
@@ -503,7 +776,7 @@ export function ListingExtraFieldsSection({
                 })
               }
               placeholder="Տարի՝ մինչև"
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none"
+              className={inputCls}
             />
             <input
               type="number"
@@ -516,9 +789,9 @@ export function ListingExtraFieldsSection({
                 })
               }
               placeholder="Քանակ"
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none"
+              className={inputCls}
             />
-            <label className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs cursor-pointer">
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs">
               <span>Առաքում ՀՀ-ում</span>
               <input
                 type="checkbox"
@@ -529,6 +802,98 @@ export function ListingExtraFieldsSection({
                 className="accent-amber-500"
               />
             </label>
+          </div>
+        </div>
+      )}
+
+      {/* Կապ, Նկարներ և Նկարագրություն */}
+      {showMediaAndContact && (
+        <div className="space-y-3 rounded-lg border border-zinc-800 bg-zinc-950/60 p-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label className={labelCls}>Հեռախոս *</label>
+              <input
+                type="tel"
+                value={fv.phone ?? ""}
+                onChange={(e) => setField("phone", e.target.value)}
+                placeholder="+374..."
+                className={inputCls}
+              />
+            </div>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 sm:mt-5">
+              <span className="text-xs text-zinc-300">WhatsApp</span>
+              <input
+                type="checkbox"
+                checked={Boolean(fv.hasWhatsapp)}
+                onChange={(e) => setField("hasWhatsapp", e.target.checked)}
+                className="h-4 w-4 accent-emerald-500"
+              />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 sm:mt-5">
+              <span className="text-xs text-zinc-300">Viber</span>
+              <input
+                type="checkbox"
+                checked={Boolean(fv.hasViber)}
+                onChange={(e) => setField("hasViber", e.target.checked)}
+                className="h-4 w-4 accent-purple-500"
+              />
+            </label>
+          </div>
+
+          <div>
+            <label className={labelCls}>Նկարներ</label>
+            <input
+              type="file"
+              multiple
+              accept="image/*"
+              onChange={(e) => formHandlers?.onPhotosChange?.(e.target.files)}
+              className="block w-full text-xs text-zinc-400 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-zinc-800 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-zinc-200 hover:file:bg-zinc-700"
+            />
+            {formHandlers?.photoPreviews && formHandlers.photoPreviews.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {formHandlers.photoPreviews.map((src, idx) => (
+                  <div key={idx} className="relative">
+                    <img
+                      src={src}
+                      alt={`preview-${idx}`}
+                      className="h-16 w-24 rounded-lg border border-zinc-700 object-cover"
+                    />
+                    {formHandlers.onRemovePhoto && (
+                      <button
+                        type="button"
+                        onClick={() => formHandlers.onRemovePhoto?.(idx)}
+                        className="absolute -right-1.5 -top-1.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-red-600 text-[10px] text-white"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="text-xs text-zinc-400">Նկարագրություն *</label>
+              {formHandlers?.onGenerateAiDescription && (
+                <button
+                  type="button"
+                  disabled={formHandlers.aiGenerating}
+                  onClick={formHandlers.onGenerateAiDescription}
+                  className="cursor-pointer rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
+                >
+                  {formHandlers.aiGenerating ? "Գրվում է..." : "Գրել AI-ով"}
+                </button>
+              )}
+            </div>
+            <textarea
+              rows={3}
+              value={fv.description ?? ""}
+              onChange={(e) => setField("description", e.target.value)}
+              placeholder="Նկարագրեք մեքենայի վիճակը, առանձնահատկությունները..."
+              className={inputCls}
+            />
           </div>
         </div>
       )}
