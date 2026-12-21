@@ -95,7 +95,44 @@ interface AdBanner {
   sort_order?: number;
   clicks_count?: number;
 }
+function getCarBadge(car: Car): { label: string; className: string } | null {
+  const extra =
+    typeof (car as any).extra_fields === "string"
+      ? (() => {
+          try {
+            return JSON.parse((car as any).extra_fields);
+          } catch {
+            return null;
+          }
+        })()
+      : (car as any).extra_fields;
 
+  const listingType = car.listing_type || extra?.listing_type;
+  const condition = car.condition || extra?.condition;
+
+  if (listingType === "parts" || car.part_category || car.oem_code || car.sku) {
+    return {
+      label: "Պահեստամաս",
+      className: "border border-amber-500/40 bg-amber-500/15 text-amber-300",
+    };
+  }
+
+  if (listingType === "damaged_for_parts") {
+    return {
+      label: "Վթարված / Պահեստամաս",
+      className: "border border-orange-500/40 bg-orange-500/15 text-orange-300",
+    };
+  }
+
+  if (listingType === "damaged" || condition === "damaged") {
+    return {
+      label: "Վթարված",
+      className: "border border-red-500/40 bg-red-500/15 text-red-300",
+    };
+  }
+
+  return null;
+}
 interface ChatMessage {
   id: number;
   created_at: string;
@@ -2899,7 +2936,9 @@ const resetFilters = () => {
       (car.oem_code && car.oem_code.toLowerCase().includes(q)) ||
       (qOem &&
         normalizeOemCode(car.oem_code_norm || car.oem_code).includes(qOem)) ||
-      (car.sku && car.sku.toLowerCase().includes(q)) ||
+      (car.sku &&
+  (car.sku.toLowerCase().includes(q) ||
+    (qOem && normalizeOemCode(car.sku).includes(qOem)))) ||
       (car.part_category && car.part_category.toLowerCase().includes(q)) ||
       (Array.isArray(car.compatible_makes) &&
         car.compatible_makes.some((m) => m.toLowerCase().includes(q))) ||
@@ -4961,8 +5000,19 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                       return (
                         <tr key={car.id} className="hover:bg-slate-50/80 transition">
                           <td className="py-3 px-4 font-bold text-slate-900">
-                            {car.make} {car.model} ({car.year})
-                          </td>
+  <div className="flex items-center gap-2 flex-wrap">
+    <span>{car.make} {car.model} ({car.year})</span>
+    {(() => {
+      const badge = getCarBadge(car);
+      if (!badge) return null;
+      return (
+        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${badge.className}`}>
+          {badge.label}
+        </span>
+      );
+    })()}
+  </div>
+</td>
                           <td className="py-3 px-4 font-semibold text-slate-700">
                             ${Number(car.price || 0).toLocaleString()}
                           </td>
@@ -5424,6 +5474,20 @@ onTouchEnd={(e) => {
                 <span className="absolute top-1.5 left-1.5 bg-amber-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
                   TOP
                 </span>
+                <td className="py-3 px-4 font-bold text-slate-900">
+  <div className="flex items-center gap-2 flex-wrap">
+    <span>{car.make} {car.model} ({car.year})</span>
+    {(() => {
+      const badge = getCarBadge(car);
+      if (!badge) return null;
+      return (
+        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${badge.className}`}>
+          {badge.label}
+        </span>
+      );
+    })()}
+  </div>
+</td>
               </div>
               <div className="p-2">
                 <p className="text-slate-900 font-extrabold text-xs sm:text-sm">
@@ -5534,17 +5598,15 @@ onTouchEnd={(e) => {
                 {t.exchangeBadge || "Փոխանակում"}
               </span>
             )}
-            {(car.condition === "damaged" ||
-        car.listing_type === "damaged_for_parts") && (
-        <span className="bg-rose-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
-          Վթարված
-        </span>
-      )}
-      {car.listing_type === "parts" && (
-        <span className="bg-indigo-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
-          Պահեստամաս{car.oem_code ? ` · ${car.oem_code}` : ""}
-        </span>
-      )}
+       {(() => {
+  const badge = getCarBadge(car);
+  if (!badge) return null;
+  return (
+    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${badge.className}`}>
+      {badge.label}
+    </span>
+  );
+})()}
     </div>
           </div>
         </div>
@@ -6538,6 +6600,15 @@ onTouchEnd={(e) => {
                         🔄 {t.exchangeBadge}
                       </span>
                     )}
+                    {(() => {
+  const badge = getCarBadge(selectedCar);
+  if (!badge) return null;
+  return (
+    <span className={`text-xs font-bold px-2.5 py-0.5 rounded ${badge.className}`}>
+      {badge.label}
+    </span>
+  );
+})()}
                   </div>
                   <p className="text-sm text-slate-500">
                     {selectedCar.year} • {selectedCar.location}

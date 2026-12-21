@@ -952,7 +952,7 @@ export function ListingExtraFieldsSection({
               onChange={(e) =>
                 onChange({ ...value, part_category: e.target.value || null })
               }
-              placeholder="Կատեգորիա (օր․՝ Կախոց, Լուսարձակ)"
+              placeholder="Կատեգորիա"
               className={inputCls}
             />
             <input
@@ -970,7 +970,7 @@ export function ListingExtraFieldsSection({
               onChange={(e) =>
                 onChange({ ...value, sku: normalizeCode(e.target.value) })
               }
-              placeholder="SKU / արտիկուլ (ընտրովի)"
+             placeholder="SKU / Կոդ"
               className={`${inputCls} uppercase`}
             />
             <select
