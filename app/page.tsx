@@ -3912,7 +3912,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                 className="flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs sm:text-sm font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg shadow-sm transition cursor-pointer"
                 title="TOP, VIP և Դիլեր ծառայություններ"
               >
-                <span>✨</span>
+                <span>🛒</span>
                 <span className="hidden md:inline">Ծառայություններ</span>
               </button>
             {isAdmin && (
