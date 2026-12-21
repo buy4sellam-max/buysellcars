@@ -5526,14 +5526,13 @@ onTouchEnd={(e) => {
             const isVipSeller = sellerType === "vip";
             const isDealerSeller = sellerType === "dealer";
 
-            const cardThemeClass = isTop
-              ? "rounded-xl overflow-hidden transition flex flex-col border-2 border-amber-400 bg-gradient-to-br from-amber-50 via-yellow-50/70 to-amber-100/40 shadow-md shadow-amber-200/50"
-              : isDealerSeller
-              ? "rounded-xl overflow-hidden transition flex flex-col border-2 border-sky-400 bg-gradient-to-br from-sky-50 via-blue-50/70 to-sky-100/40 shadow-md shadow-sky-200/50"
-              : isVipSeller
-              ? "rounded-xl overflow-hidden transition flex flex-col border-2 border-purple-400 bg-gradient-to-br from-purple-50 via-violet-50/70 to-purple-100/40 shadow-md shadow-purple-200/50"
-              : "rounded-xl overflow-hidden transition flex flex-col border border-slate-200 bg-white shadow-sm hover:shadow-md";
-
+           const cardThemeClass = isTop
+  ? "min-w-0 w-full rounded-xl overflow-hidden transition flex flex-col border-2 border-amber-400 bg-gradient-to-b from-amber-50/70 to-white shadow-sm"
+  : isDealerSeller
+    ? "min-w-0 w-full rounded-xl overflow-hidden transition flex flex-col border-2 border-sky-400 bg-gradient-to-b from-sky-50/60 to-white shadow-sm"
+    : isVipSeller
+      ? "min-w-0 w-full rounded-xl overflow-hidden transition flex flex-col border-2 border-purple-400 bg-gradient-to-b from-purple-50/60 to-white shadow-sm"
+      : "min-w-0 w-full rounded-xl overflow-hidden transition flex flex-col border border-slate-200 bg-white shadow-sm";
             return (
               <React.Fragment key={car.id}>
                 <div className={cardThemeClass}>
@@ -5612,59 +5611,20 @@ onTouchEnd={(e) => {
         </div>
 
         {/* Կոմպակտ List.am ոճի ինֆո բլոկ */}
-        <div className="p-2 sm:p-2.5 flex flex-col justify-between flex-1">
-          <div onClick={() => handleOpenCarDetails(car)} className="cursor-pointer">
-            {/* Գին + VIN */}
-            <div className="flex items-center justify-between gap-1">
-              <p className="text-slate-900 font-extrabold text-sm sm:text-base leading-tight">
-                ${car.price.toLocaleString()}
-              </p>
-              {car.vin && (
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded">
-                  VIN ✓
-                </span>
-              )}
-              {car.listing_type === "parts" && (car.oem_code || car.sku) && (
-  <p className="text-[10px] font-medium text-indigo-700 truncate">
-    {car.oem_code ? `OEM: ${car.oem_code}` : `SKU: ${car.sku}`}
+       <div className="p-2 flex flex-col gap-0.5 min-w-0">
+  <p
+    onClick={() => handleOpenCarDetails(car)}
+    className="cursor-pointer text-sm font-extrabold text-slate-900 leading-tight truncate"
+  >
+    ${Number(car.price || 0).toLocaleString()}
   </p>
-)}
-            </div>
-
-            {/* Մակնիշ, մոդել, տարի */}
-            <h3 className="font-medium text-xs sm:text-[13px] text-slate-800 hover:text-blue-600 line-clamp-1 mt-0.5">
-              {car.make} {car.model}, {car.year} թ.
-            </h3>
-
-            {/* 1 տող մանր տվյալներ */}
-            <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
-              {[
-             car.mileage
-  ? `${Number(car.mileage).toLocaleString()} ${
-      ["mi", "mile", "մղոն"].includes(String(car.mileage_unit || "").toLowerCase())
-        ? "mile"
-        : "km"
-    }`
-  : null,
-                car.fuel || null,
-                car.engine_volume ? `${car.engine_volume}` : null,
-              ]
-                .filter(Boolean)
-                .join(", ")}
-            </p>
-          </div>
-
-          {/* Քաղաք + Վաճառողի պիտակ */}
-          <div className="flex items-center justify-between gap-1 mt-1.5 pt-1 border-t border-slate-100 text-[10px] sm:text-[11px] text-slate-400">
-            <span className="truncate">{car.location}</span>
-            <button
-              type="button"
-              onClick={(e) => handleOpenSellerPage(e, car)}
-              className="truncate max-w-[95px] text-blue-600 hover:underline font-medium text-right"
-            >
-              {sellerName} ({sellerCount})
-            </button>
-          </div>
+  <h3
+    onClick={() => handleOpenCarDetails(car)}
+    className="cursor-pointer text-xs font-medium text-slate-700 leading-snug truncate"
+  >
+    {car.make} {car.model}, {car.year} թ.
+  </h3>
+</div>
 
           {/* Տիրոջ կոճակներ (TOP, Խմբագրել, Ջնջել) */}
           {isOwner && (
@@ -5696,7 +5656,6 @@ onTouchEnd={(e) => {
               </button>
             </div>
           )}
-        </div>
 
                    {index === 4 && (
   <div className="col-span-full hidden xl:block">
