@@ -5503,18 +5503,18 @@ setIsFormModalOpen(true);
             </>
      )}
                 {/* Հիմնական բոլոր հայտարարությունների ցուցակ */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5">
-              {filteredCars
-                  .filter((c) => !(c.top_until && new Date(c.top_until).getTime() > Date.now()))
-                  .map((car, index) => {
-                const isOwner = user && car.user_id === user.id;
-                const isFav = Boolean(user) && favoriteIds.includes(car.id);
-                const carImgs = getCarImages(car);
-                const currentSlide = cardImageIndexes[car.id] || 0;
-                const sellerCount = getSellerCarsCount(car);
-                const sellerName = getSellerDisplayName(car);
-                const isMoto = car.vehicle_type === "motorcycle";
-                const sellerType = car.user_id
+               <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3">
+        {filteredCars
+          .filter((c) => !(c.top_until && new Date(c.top_until).getTime() > Date.now()))
+          .map((car, index) => {
+            const isOwner = user && car.user_id === user.id;
+            const isFav = Boolean(user) && favoriteIds.includes(car.id);
+            const carImgs = getCarImages(car);
+            const currentSlide = cardImageIndexes[car.id] || 0;
+            const sellerCount = getSellerCarsCount(car);
+            const sellerName = getSellerDisplayName(car);
+            const isMoto = car.vehicle_type === "motorcycle";
+            const sellerType = car.user_id
               ? userProfiles[car.user_id]?.account_type
               : undefined;
             const isTop = car.top_until
@@ -5523,125 +5523,123 @@ setIsFormModalOpen(true);
             const isVipSeller = sellerType === "vip";
             const isDealerSeller = sellerType === "dealer";
 
-           const cardThemeClass = isTop
-  ? "min-w-0 w-full rounded-xl overflow-hidden transition flex flex-col border-2 border-amber-400 bg-gradient-to-b from-amber-50/70 to-white shadow-sm"
-  : isDealerSeller
-    ? "min-w-0 w-full rounded-xl overflow-hidden transition flex flex-col border-2 border-sky-400 bg-gradient-to-b from-sky-50/60 to-white shadow-sm"
-    : isVipSeller
-      ? "min-w-0 w-full rounded-xl overflow-hidden transition flex flex-col border-2 border-purple-400 bg-gradient-to-b from-purple-50/60 to-white shadow-sm"
-      : "min-w-0 w-full rounded-xl overflow-hidden transition flex flex-col border border-slate-200 bg-white shadow-sm";
+            const cardThemeClass = isTop
+              ? "min-w-0 w-full rounded-xl overflow-hidden transition flex flex-col border-2 border-amber-400 bg-gradient-to-b from-amber-50/70 to-white"
+              : isDealerSeller
+                ? "min-w-0 w-full rounded-xl overflow-hidden transition flex flex-col border-2 border-sky-400 bg-white"
+                : isVipSeller
+                  ? "min-w-0 w-full rounded-xl overflow-hidden transition flex flex-col border-2 border-purple-400 bg-white"
+                  : "min-w-0 w-full rounded-xl overflow-hidden transition flex flex-col border border-slate-200 bg-white";
+
+            const badge = getCarBadge(car);
+
             return (
               <React.Fragment key={car.id}>
                 <div className={cardThemeClass}>
-                      <div
-          onClick={() => handleOpenCarDetails(car)}
-          className="relative aspect-[4/3] bg-slate-200 cursor-pointer group select-none overflow-hidden"
-        >
-          <img
-            src={carImgs[currentSlide] || carImgs[0]}
-            alt={`${car.make} ${car.model}`}
-            className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-          />
+                  <div
+                    onClick={() => handleOpenCarDetails(car)}
+                    className="relative aspect-[4/3] w-full bg-slate-200 cursor-pointer group select-none overflow-hidden"
+                  >
+                    <img
+                      src={carImgs[currentSlide] || carImgs[0]}
+                      alt={`${car.make} ${car.model}`}
+                      className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                    />
 
-          {isTop && (
-            <span className="absolute top-2 left-2 z-10 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">
-              🔥 TOP
-            </span>
-          )}
+                    {isTop && (
+                      <span className="absolute top-2 left-2 z-10 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                        TOP
+                      </span>
+                    )}
 
-          <button
-            type="button"
-            onClick={(e) => toggleFavorite(e, car.id)}
-            className={`absolute top-2 right-2 z-10 w-7 h-7 rounded-full flex items-center justify-center shadow transition ${
-              isFav
-                ? "bg-rose-500 text-white"
-                : "bg-white/85 hover:bg-white text-slate-700"
-            }`}
-          >
-            ♥
-          </button>
+                    <button
+                      type="button"
+                      onClick={(e) => toggleFavorite(e, car.id)}
+                      className={`absolute top-2 right-2 z-10 w-7 h-7 rounded-full flex items-center justify-center shadow ${
+                        isFav
+                          ? "bg-rose-500 text-white"
+                          : "bg-white/85 hover:bg-white text-slate-700"
+                      }`}
+                    >
+                      ♥
+                    </button>
 
-          {carImgs.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={(e) => handleCardSlide(e, car.id, carImgs.length, "prev")}
-                className="hidden sm:flex absolute left-1.5 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/75 text-white w-6 h-6 rounded-full items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition"
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                onClick={(e) => handleCardSlide(e, car.id, carImgs.length, "next")}
-                className="hidden sm:flex absolute right-1.5 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/75 text-white w-6 h-6 rounded-full items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition"
-              >
-                ›
-              </button>
-              <span className="absolute bottom-1.5 right-1.5 bg-black/65 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded">
-                {currentSlide + 1}/{carImgs.length}
-              </span>
-            </>
-          )}
+                    {carImgs.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={(e) => handleCardSlide(e, car.id, carImgs.length, "prev")}
+                          className="hidden sm:flex absolute left-1.5 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white w-6 h-6 rounded-full items-center justify-center text-xs"
+                        >
+                          ‹
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => handleCardSlide(e, car.id, carImgs.length, "next")}
+                          className="hidden sm:flex absolute right-1.5 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white w-6 h-6 rounded-full items-center justify-center text-xs"
+                        >
+                          ›
+                        </button>
+                        <span className="absolute bottom-1.5 right-1.5 bg-black/65 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded">
+                          {currentSlide + 1}/{carImgs.length}
+                        </span>
+                      </>
+                    )}
 
-          <div className="absolute bottom-1.5 left-1.5 flex flex-wrap gap-1 z-10">
-            {car.customs_cleared === false && (
-              <span className="bg-amber-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
-                {t.notCustomsCleared}
-              </span>
-            )}
-            {car.exchange && (
-              <span className="bg-emerald-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
-                {t.exchangeBadge || "Փոխանակում"}
-              </span>
-            )}
-       {(() => {
-  const badge = getCarBadge(car);
-  if (!badge) return null;
-  return (
-    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${badge.className}`}>
-      {badge.label}
-    </span>
-  );
-})()}
-    </div>
-          </div>
-        </div>
+                    <div className="absolute bottom-1.5 left-1.5 flex flex-wrap gap-1 z-10">
+                      {car.customs_cleared === false && (
+                        <span className="bg-amber-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
+                          {t.notCustomsCleared}
+                        </span>
+                      )}
+                      {car.exchange && (
+                        <span className="bg-emerald-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
+                          {t.exchangeBadge || "Փոխանակում"}
+                        </span>
+                      )}
+                      {badge && (
+                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${badge.className}`}>
+                          {badge.label}
+                        </span>
+                      )}
+                    </div>
+                  </div>
 
-        {/* Կոմպակտ List.am ոճի ինֆո բլոկ */}
-       <div className="p-2 flex flex-col gap-0.5 min-w-0">
-  <p
-    onClick={() => handleOpenCarDetails(car)}
-    className="cursor-pointer text-sm font-extrabold text-slate-900 leading-tight truncate"
-  >
-    ${Number(car.price || 0).toLocaleString()}
-  </p>
-  <h3
-                onClick={() => handleOpenCarDetails(car)}
-                className="cursor-pointer text-xs font-medium text-slate-700 leading-snug truncate"
-              >
-                {car.make} {car.model}, {car.year} թ.
-              </h3>
-            </div>
+                  <div className="p-2 flex flex-col gap-0.5 min-w-0 bg-white">
+                    <p
+                      onClick={() => handleOpenCarDetails(car)}
+                      className="cursor-pointer text-sm font-extrabold text-slate-900 leading-tight truncate"
+                    >
+                      ${Number(car.price || 0).toLocaleString()}
+                    </p>
+                    <h3
+                      onClick={() => handleOpenCarDetails(car)}
+                      className="cursor-pointer text-xs font-medium text-slate-700 leading-snug truncate"
+                    >
+                      {car.make} {car.model}, {car.year} թ.
+                    </h3>
+                  </div>
+                </div>
 
-            {index === 4 && (
-              <div className="col-span-full hidden xl:block">
-                {renderHorizontalAdSlot(feedAdsList, "feed")}
-              </div>
-            )}
-
-            {index === 5 && (
-              <div className="col-span-full xl:hidden">
-                {renderHorizontalAdSlot(feedAdsList, "feed")}
-                {mobileSideAdsList.length > 0 && (
-                  <div className="mt-4">
-                    {renderHorizontalAdSlot(mobileSideAdsList, "left_2")}
+                {index === 4 && (
+                  <div className="col-span-full hidden xl:block">
+                    {renderHorizontalAdSlot(feedAdsList, "feed")}
                   </div>
                 )}
-              </div>
-            )}
-          </React.Fragment>
-        );
-      })}
+
+                {index === 5 && (
+                  <div className="col-span-full xl:hidden">
+                    {renderHorizontalAdSlot(feedAdsList, "feed")}
+                    {mobileSideAdsList.length > 0 && (
+                      <div className="mt-4">
+                        {renderHorizontalAdSlot(mobileSideAdsList, "left_2")}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </React.Fragment>
+            );
+          })}
       </div>
     </main>
               {/* Աջ սյունակ՝ վերևում մեծ ԱՄՆ պատվերի/հաշվիչի վահանակ, տակը՝ աջ գովազդներ */}
