@@ -53,7 +53,19 @@ export interface MainFormValues {
   headlightsOptions?: string[];
   wheelsOptions?: string[];
 }
-
+const ARMENIA_LOCATIONS: Record<string, string[]> = {
+  Երևան: ["Երևան"],
+  Արագածոտն: ["Աշտարակ", "Ապարան", "Թալին"],
+  Արարատ: ["Արտաշատ", "Արարատ", "Մասիս", "Վեդի"],
+  Արմավիր: ["Արմավիր", "Վաղարշապատ (Էջմիածին)", "Մեծամոր"],
+  Գեղարքունիք: ["Գավառ", "Սևան", "Մարտունի", "Վարդենիս", "Ճամբարակ"],
+  Լոռի: ["Վանաձոր", "Սպիտակ", "Ստեփանավան", "Ալավերդի", "Տաշիր"],
+  Կոտայք: ["Հրազդան", "Աբովյան", "Չարենցավան", "Եղվարդ", "Ծաղկաձոր"],
+  Շիրակ: ["Գյումրի", "Արթիկ", "Մարալիկ"],
+  Սյունիք: ["Կապան", "Գորիս", "Սիսիան", "Մեղրի", "Քաջարան"],
+  "Վայոց Ձոր": ["Եղեգնաձոր", "Ջերմուկ", "Վայք"],
+  Տավուշ: ["Իջևան", "Դիլիջան", "Բերդ", "Նոյեմբերյան"],
+};
 export interface MainFormHandlers {
   onVehicleTypeChange?: (nextType: string) => void;
   onFieldChange?: <K extends keyof MainFormValues>(
@@ -688,17 +700,18 @@ export function ListingExtraFieldsSection({
           <label className={labelCls}>Հասանելիություն</label>
           <select
             value={value.availability}
-            onChange={(e) =>
-              onChange({
-                ...value,
-                availability: e.target.value as ListingAvailability,
-              })
-            }
+           onChange={(e) => {
+  const nextAvailability = e.target.value as ListingAvailability;
+  onChange({
+    ...value,
+    availability: nextAvailability,
+    ...(nextAvailability === "on_way" ? { region: "", city: "" } : {}),
+  });
+}}
             className={inputCls}
           >
-            <option value="armenia">Հայաստանում</option>
-            <option value="on_way">Ճանապարհին է</option>
-            <option value="order">Պատվերով</option>
+            <option value="armenia">Հայաստանում 🇦🇲</option>
+            <option value="on_way">ԱՄՆ 🇺🇸 Ճանապարհին է</option>
           </select>
         </div>
 
@@ -718,29 +731,59 @@ export function ListingExtraFieldsSection({
       </div>
 
       {/* Մարզ / քաղաք */}
-      <div className="space-y-1.5">
-        <div className="text-xs text-zinc-400">{locationHint}</div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <input
-            type="text"
-            value={value.region ?? ""}
-            onChange={(e) =>
-              onChange({ ...value, region: e.target.value || null })
-            }
-            placeholder="Մարզ (ընտրովի՝ Երևան, Կոտայք)"
-            className={inputCls}
-          />
-          <input
-            type="text"
-            value={value.city ?? ""}
-            onChange={(e) =>
-              onChange({ ...value, city: e.target.value || null })
-            }
-            placeholder="Քաղաք / համայնք (ընտրովի)"
-            className={inputCls}
-          />
-        </div>
-      </div>
+{value.availability === "armenia" && (
+  <div className="space-y-1.5">
+    <div className="text-xs text-zinc-400">{locationHint}</div>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <select
+        value={value.region ?? ""}
+        onChange={(e) =>
+          onChange({
+            ...value,
+            region: e.target.value || null,
+            city: null,
+          })
+        }
+        className={inputCls}
+      >
+        <option value="">Ընտրել մարզը...</option>
+        {value.region && !ARMENIA_LOCATIONS[value.region] && (
+          <option value={value.region}>{value.region}</option>
+        )}
+        {Object.keys(ARMENIA_LOCATIONS).map((region) => (
+          <option key={region} value={region}>
+            {region}
+          </option>
+        ))}
+      </select>
+
+      <select
+        value={value.city ?? ""}
+        disabled={!value.region}
+        onChange={(e) =>
+          onChange({
+            ...value,
+            city: e.target.value || null,
+          })
+        }
+        className={inputCls}
+      >
+        <option value="">
+          {value.region ? "Ընտրել քաղաքը / համայնքը..." : "Նախ ընտրեք մարզը"}
+        </option>
+        {value.city &&
+          !(ARMENIA_LOCATIONS[value.region ?? ""] ?? []).includes(value.city) && (
+            <option value={value.city}>{value.city}</option>
+          )}
+        {(ARMENIA_LOCATIONS[value.region ?? ""] ?? []).map((city) => (
+          <option key={city} value={city}>
+            {city}
+          </option>
+        ))}
+      </select>
+    </div>
+  </div>
+)}
 
       {/* Վթարված մեքենայի դաշտեր */}
       {!isParts && isDamagedFlow && (
