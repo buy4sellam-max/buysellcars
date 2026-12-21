@@ -65,6 +65,17 @@ export interface MainFormHandlers {
   onRemovePhoto?: (index: number) => void;
   onGenerateAiDescription?: () => void;
   aiGenerating?: boolean;
+  existingImages?: string[];
+  onClearAllImages?: () => void;
+  onRemoveExistingImage?: (index: number) => void;
+  onMakeExistingImageMain?: (index: number) => void;
+  onMakeNewImageMain?: (index: number) => void;
+  imageFilesCount?: number;
+  fileInputRef?: React.RefObject<HTMLInputElement | null>;
+  labels?: {
+    mainPhotoTag?: string;
+    makeMainPhotoBtn?: string;
+  };
 }
 
 interface ListingExtraFieldsSectionProps {
@@ -1053,38 +1064,139 @@ export function ListingExtraFieldsSection({
             </label>
           </div>
 
-          <div>
-            <label className={labelCls}>Նկարներ</label>
-            <input
-              type="file"
-              multiple
-              accept="image/*"
-              onChange={(e) => formHandlers?.onPhotosChange?.(e.target.files)}
-              className="block w-full text-xs text-zinc-400 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-zinc-800 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-zinc-200 hover:file:bg-zinc-700"
+         {/* Նկարներ՝ նախադիտումով, գլխավոր դարձնելու և ջնջելու հնարավորությամբ */}
+<div>
+  <div className="mb-1.5 flex items-center justify-between">
+    <label className="block font-medium text-slate-700">
+      Նկարներ (
+      {(formHandlers?.existingImages?.length ?? 0) +
+        (formHandlers?.imageFilesCount ?? formHandlers?.photoPreviews?.length ?? 0)}
+      )
+    </label>
+    {((formHandlers?.existingImages?.length ?? 0) > 0 ||
+      (formHandlers?.imageFilesCount ?? formHandlers?.photoPreviews?.length ?? 0) > 0) && (
+      <button
+        type="button"
+        onClick={() => {
+          formHandlers?.onClearAllImages?.();
+        }}
+        className="cursor-pointer text-xs text-red-600 hover:underline"
+      >
+        Մաքրել բոլորը
+      </button>
+    )}
+  </div>
+
+  {/* Նախադիտման ցանց՝ թե՛ արդեն եղած, թե՛ նոր ընտրված նկարների համար */}
+  {(formHandlers?.existingImages?.length ?? 0) > 0 && (
+    <div className="mb-2.5 grid grid-cols-3 gap-2 sm:grid-cols-4">
+      {formHandlers!.existingImages!.map((imgUrl, idx) => (
+        <div
+          key={`existing-${idx}`}
+          className="group relative aspect-square overflow-hidden rounded-lg border border-slate-300"
+        >
+          <img
+            src={imgUrl}
+            alt=""
+            className={`h-full w-full border-2 object-cover ${
+              idx === 0 ? "border-blue-600" : "border-transparent"
+            }`}
+          />
+          {idx === 0 ? (
+            <span className="absolute bottom-1 left-1 rounded bg-blue-600 px-1.5 py-0.5 text-[10px] text-white">
+              {formHandlers?.labels?.mainPhotoTag ?? "Գլխավոր"}
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => formHandlers?.onMakeExistingImageMain?.(idx)}
+              className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] text-white hover:bg-blue-600"
+            >
+              {formHandlers?.labels?.makeMainPhotoBtn ?? "Դարձնել գլխավոր"}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => formHandlers?.onRemoveExistingImage?.(idx)}
+            title="Ջնջել նկարը"
+            className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-red-600 text-xs text-white hover:bg-red-700"
+          >
+            ×
+          </button>
+        </div>
+      ))}
+    </div>
+  )}
+
+  {(formHandlers?.photoPreviews?.length ?? 0) > 0 && (
+    <div className="mb-2.5 grid grid-cols-3 gap-2 sm:grid-cols-4">
+      {formHandlers!.photoPreviews!.map((previewUrl, idx) => {
+        const isMain = (formHandlers?.existingImages?.length ?? 0) === 0 && idx === 0;
+        return (
+          <div
+            key={`new-${idx}`}
+            className="group relative aspect-square overflow-hidden rounded-lg border border-slate-300"
+          >
+            <img
+              src={previewUrl}
+              alt=""
+              className={`h-full w-full border-2 object-cover ${
+                isMain ? "border-blue-600" : "border-transparent"
+              }`}
             />
-            {formHandlers?.photoPreviews && formHandlers.photoPreviews.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {formHandlers.photoPreviews.map((src, idx) => (
-                  <div key={idx} className="relative">
-                    <img
-                      src={src}
-                      alt={`preview-${idx}`}
-                      className="h-16 w-24 rounded-lg border border-zinc-700 object-cover"
-                    />
-                    {formHandlers.onRemovePhoto && (
-                      <button
-                        type="button"
-                        onClick={() => formHandlers.onRemovePhoto?.(idx)}
-                        className="absolute -right-1.5 -top-1.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-red-600 text-[10px] text-white"
-                      >
-                        ×
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
+            {isMain ? (
+              <span className="absolute bottom-1 left-1 rounded bg-blue-600 px-1.5 py-0.5 text-[10px] text-white">
+                {formHandlers?.labels?.mainPhotoTag ?? "Գլխավոր"}
+              </span>
+            ) : (
+              (formHandlers?.existingImages?.length ?? 0) === 0 && (
+                <button
+                  type="button"
+                  onClick={() => formHandlers?.onMakeNewImageMain?.(idx)}
+                  className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] text-white hover:bg-blue-600"
+                >
+                  {formHandlers?.labels?.makeMainPhotoBtn ?? "Դարձնել գլխավոր"}
+                </button>
+              )
             )}
+            <button
+              type="button"
+              onClick={() => formHandlers?.onRemovePhoto?.(idx)}
+              title="Ջնջել նկարը"
+              className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-red-600 text-xs text-white hover:bg-red-700"
+            >
+              ×
+            </button>
           </div>
+        );
+      })}
+    </div>
+  )}
+
+  <input
+    ref={formHandlers?.fileInputRef}
+    type="file"
+    accept="image/*"
+    multiple
+    onChange={(e) => {
+      formHandlers?.onPhotosChange?.(e.target.files);
+      e.target.value = "";
+    }}
+    className="hidden"
+  />
+  <button
+    type="button"
+    onClick={() => formHandlers?.fileInputRef?.current?.click()}
+    className="flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-blue-300 px-4 py-3.5 text-center hover:border-blue-400 hover:bg-blue-50/40"
+  >
+    <span className="text-xs font-semibold text-blue-700 sm:text-sm">
+      + Ավելացնել նկարներ
+    </span>
+    <span className="mt-0.5 text-[11px] text-slate-500">
+      Կարող եք ընտրել մի քանի նկար միասին կամ ավելացնել մաս-մաս
+    </span>
+  </button>
+</div>
 
           <div>
             <div className="mb-1 flex items-center justify-between gap-2">
@@ -1096,7 +1208,7 @@ export function ListingExtraFieldsSection({
                   onClick={formHandlers.onGenerateAiDescription}
                   className="cursor-pointer rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
                 >
-                  {formHandlers.aiGenerating ? "Գրվում է..." : "Գրել AI-ով"}
+                  {formHandlers.aiGenerating ? "Գրվում է..." : "🤖 Գրել AI-ով"}
                 </button>
               )}
             </div>

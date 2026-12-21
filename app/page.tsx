@@ -7477,178 +7477,39 @@ onTouchEnd={(e) => {
     },
     onGenerateAiDescription: handleGenerateDescription,
     aiGenerating,
+    existingImages,
+      photoPreviews: imageFiles.map((file) => URL.createObjectURL(file)),
+      onPhotosChange: (files: FileList | null) => {
+        if (!files || files.length === 0) return;
+        const picked = Array.from(files);
+        setImageFiles((prev) => [...prev, ...picked]);
+      },
+      onRemovePhoto: (idx: number) => {
+        setImageFiles((prev) => prev.filter((_, i) => i !== idx));
+      },
+      onClearAllImages: () => {
+        setExistingImages([]);
+        setImageFiles([]);
+      },
+      onRemoveExistingImage: (idx: number) => {
+        setExistingImages((prev) => prev.filter((_, i) => i !== idx));
+      },
+      onMakeExistingImageMain: handleMakeExistingImageMain,
+      onMakeNewImageMain: (idx: number) => {
+        setImageFiles((prev) => {
+          const copy = [...prev];
+          const [picked] = copy.splice(idx, 1);
+          return [picked, ...copy];
+        });
+      },
+      imageFilesCount: imageFiles.length,
+      fileInputRef,
+      labels: {
+        mainPhotoTag: t.mainPhotoTag,
+        makeMainPhotoBtn: t.makeMainPhotoBtn,
+      },
   }}
 />
-
-              {/* Նկարներ՝ նախադիտումով, գլխավոր դարձնելու և ջնջելու հնարավորությամբ */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block font-medium text-slate-700">
-                    Նկարներ ({existingImages.length + imageFiles.length})
-                  </label>
-                  {(existingImages.length > 0 || imageFiles.length > 0) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setExistingImages([]);
-                        setImageFiles([]);
-                      }}
-                      className="text-xs text-red-600 hover:underline cursor-pointer"
-                    >
-                      Մաքրել բոլորը
-                    </button>
-                  )}
-                </div>
-
-                {/* Նախադիտման ցանց՝ թե՛ արդեն եղած, թե՛ նոր ընտրված նկարների համար */}
-                {(existingImages.length > 0 || imageFiles.length > 0) && (
-                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-2.5">
-                    {existingImages.map((imgUrl, idx) => (
-                      <div
-                        key={`existing-${idx}`}
-                        className="relative aspect-square group rounded-lg overflow-hidden border border-slate-200"
-                      >
-                        <img
-                          src={imgUrl}
-                          alt=""
-                          className={`w-full h-full object-cover border-2 ${
-                            idx === 0 ? "border-blue-600" : "border-transparent"
-                          }`}
-                        />
-                        {idx === 0 ? (
-                          <span className="absolute bottom-1 left-1 bg-blue-600 text-white text-[10px] px-1.5 py-0.5 rounded font-medium">
-                            {t.mainPhotoTag}
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => handleMakeExistingImageMain(idx)}
-                            className="absolute bottom-1 left-1 bg-black/75 hover:bg-blue-600 text-white text-[10px] px-1.5 py-0.5 rounded transition cursor-pointer"
-                          >
-                            {t.makeMainPhotoBtn}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExistingImages((prev) =>
-                              prev.filter((_, i) => i !== idx)
-                            )
-                          }
-                          className="absolute top-1 right-1 bg-red-600 hover:bg-red-700 text-white w-5 h-5 rounded-full text-xs flex items-center justify-center shadow cursor-pointer"
-                          title="Ջնջել նկարը"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    ))}
-
-                    {imageFiles.map((file, idx) => {
-                      const isMain = existingImages.length === 0 && idx === 0;
-                      const previewUrl = URL.createObjectURL(file);
-                      return (
-                        <div
-                          key={`new-${file.name}-${idx}`}
-                          className="relative aspect-square group rounded-lg overflow-hidden border border-slate-200 bg-slate-100"
-                        >
-                          <img
-                            src={previewUrl}
-                            alt={file.name}
-                            className={`w-full h-full object-cover border-2 ${
-                              isMain ? "border-blue-600" : "border-transparent"
-                            }`}
-                          />
-                          {isMain ? (
-                            <span className="absolute bottom-1 left-1 bg-blue-600 text-white text-[10px] px-1.5 py-0.5 rounded font-medium">
-                              {t.mainPhotoTag}
-                            </span>
-                          ) : (
-                            existingImages.length === 0 && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setImageFiles((prev) => {
-                                    const copy = [...prev];
-                                    const [picked] = copy.splice(idx, 1);
-                                    return [picked, ...copy];
-                                  })
-                                }
-                                className="absolute bottom-1 left-1 bg-black/75 hover:bg-blue-600 text-white text-[10px] px-1.5 py-0.5 rounded transition cursor-pointer"
-                              >
-                                {t.makeMainPhotoBtn}
-                              </button>
-                            )
-                          )}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setImageFiles((prev) =>
-                                prev.filter((_, i) => i !== idx)
-                              )
-                            }
-                            className="absolute top-1 right-1 bg-red-600 hover:bg-red-700 text-white w-5 h-5 rounded-full text-xs flex items-center justify-center shadow cursor-pointer"
-                            title="Ջնջել նկարը"
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
- <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={(e) => {
-                const picked = Array.from(e.target.files || []);
-                if (picked.length > 0) {
-                  setImageFiles((prev) => [...prev, ...picked]);
-                }
-                e.target.value = "";
-              }}
-              className="hidden"
-            />
-
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="flex flex-col items-center justify-center w-full py-3.5 px-4 border-2 border-dashed border-blue-400 hover:border-blue-600 bg-blue-50/60 hover:bg-blue-100/70 active:scale-[0.99] rounded-xl cursor-pointer transition"
-            >
-              <span className="text-xs sm:text-sm font-semibold text-blue-700">
-                + Ավելացնել նկարներ
-              </span>
-              <span className="text-[11px] text-slate-500 mt-0.5">
-                Կարող եք ընտրել մի քանի նկար միասին կամ ավելացնել մաս-մաս
-              </span>
-            </button>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1">
-                <label className="block font-medium text-slate-700">
-                  Նկարագրություն *
-                </label>
-                <button
-                  type="button"
-                  onClick={handleGenerateDescription}
-                  disabled={aiGenerating}
-                  className="text-xs font-semibold px-3 py-1 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:opacity-90 disabled:opacity-50 transition flex items-center gap-1"
-                >
-                  {aiGenerating ? "⏳ Գրվում է..." : "🤖 Գրել AI-ով"}
-                </button>
-              </div>
-            <textarea
-              rows={3}
-              required
-              placeholder="Նկարագրեք մեքենայի վիճակը, առանձնահատկությունները..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500"
-            />
-          </div>
 
       <div className="mt-3 flex justify-end">
         <button
