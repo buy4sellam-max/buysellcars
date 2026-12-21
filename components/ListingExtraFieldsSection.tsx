@@ -710,8 +710,8 @@ export function ListingExtraFieldsSection({
 }}
             className={inputCls}
           >
-            <option value="armenia">Հայաստանում 🇦🇲</option>
-            <option value="on_way">ԱՄՆ 🇺🇸 Ճանապարհին է</option>
+            <option value="armenia">Հայաստանում</option>
+            <option value="on_way">ԱՄՆ Ճանապարհին է</option>
           </select>
         </div>
 
