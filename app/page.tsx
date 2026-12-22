@@ -1595,7 +1595,7 @@ return !data;
   const fetchCars = async () => {
     setLoading(true);
     const [carsRes, profilesRes] = await Promise.all([
-      supabase.from("cars").select("*").order("id", { ascending: false }),
+    supabase.from("cars").select("*").order("id", { ascending: false }).range(0, 49),
       supabase.from("profiles").select("id, account_type, max_ads, free_tops_left"),
     ]);
 
