@@ -37,6 +37,8 @@ export async function GET(req: Request) {
         : [];
 
       const carTitle = `${car.make || ''} ${car.model || ''} ${car.year || ''}`.trim();
+      const receiverName =
+        car.owner_name || car.contact_name || car.seller_name || 'Օգտատեր';
 
       const modRes = await fetch(`${origin}/api/gemini`, {
         method: 'POST',
@@ -56,29 +58,41 @@ export async function GET(req: Request) {
 
       if (modRes.ok && modData.approved === true) {
         // 1. Դարձնում ենք active
-        await supabaseAdmin
+        const { error: updateError } = await supabaseAdmin
           .from('cars')
           .update({ status: 'active' })
           .eq('id', car.id);
 
         // 2. Ուղարկում ենք ծանուցում չատում (messages)
-        await supabaseAdmin.from('messages').insert([
+        const { error: msgError } = await supabaseAdmin.from('messages').insert([
           {
-            receiver_id: car.user_id,
+            car_id: car.id,
             sender_id: car.user_id,
+            sender_name: 'BuySellCars',
+            receiver_id: car.user_id,
+            receiver_name: receiverName,
             content: `✅ Ձեր «${carTitle}» հայտարարությունը բարեհաջող անցել է մոդերացիան և արդեն հրապարակված է։`,
             is_read: false,
           },
         ]);
 
-        results.push({ id: car.id, status: 'active' });
+        results.push({
+          id: car.id,
+          status: 'active',
+          updateError: updateError?.message || null,
+          messageError: msgError?.message || null,
+        });
       } else {
         const rejectReason =
           modData.reason || 'Անթույլատրելի բովանդակություն կամ անհամապատասխան նկար։';
 
         // 1. Մերժվեց -> ջնջում ենք cars-ից և գցում drafts
-        await supabaseAdmin.from('cars').delete().eq('id', car.id);
-        await supabaseAdmin.from('drafts').insert([
+        const { error: deleteError } = await supabaseAdmin
+          .from('cars')
+          .delete()
+          .eq('id', car.id);
+
+        const { error: draftError } = await supabaseAdmin.from('drafts').insert([
           {
             user_id: car.user_id,
             title: carTitle,
@@ -88,16 +102,26 @@ export async function GET(req: Request) {
         ]);
 
         // 2. Ուղարկում ենք մերժման պատճառով ծանուցում չատում (messages)
-        await supabaseAdmin.from('messages').insert([
+        const { error: msgError } = await supabaseAdmin.from('messages').insert([
           {
-            receiver_id: car.user_id,
+            car_id: car.id,
             sender_id: car.user_id,
+            sender_name: 'BuySellCars',
+            receiver_id: car.user_id,
+            receiver_name: receiverName,
             content: `⚠️ Ձեր «${carTitle}» հայտարարությունը չի անցել մոդերացիան և տեղափոխվել է «Սևագրեր» բաժին։\n\nՊատճառը․ ${rejectReason}\n\nԽնդրում ենք ուղղել թերությունը և կրկին ուղարկել հրապարակման։`,
             is_read: false,
           },
         ]);
 
-        results.push({ id: car.id, status: 'draft', reason: rejectReason });
+        results.push({
+          id: car.id,
+          status: 'draft',
+          reason: rejectReason,
+          deleteError: deleteError?.message || null,
+          draftError: draftError?.message || null,
+          messageError: msgError?.message || null,
+        });
       }
     }
 
