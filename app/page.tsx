@@ -3612,11 +3612,11 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
   if (centerPair.length === 0) return null;
 
   return (
-    <div className="hidden lg:flex items-center justify-center gap-1.5 mx-auto shrink-0">
+    <div className="hidden lg:flex items-center justify-center gap-2 mx-auto shrink-0">
       {centerPair.slice(0, 2).map((imgUrl, idx) => (
         <div
           key={`${imgUrl}-${idx}`}
-          className="w-24 h-20 rounded-lg overflow-hidden bg-black/40"
+          className="w-36 h-28 rounded-lg overflow-hidden bg-black/40"
         >
           <img
             src={imgUrl}
