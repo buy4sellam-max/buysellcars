@@ -3245,7 +3245,7 @@ const resolvedCondition =
     comfort_features: listingExtra.comfort_features,
     part_category: listingExtra.part_category,
     oem_code: listingExtra.oem_code,
-    oem_code_norm: normalizeOemCode(listingExtra.oem_code) || null,
+    //oem_code_norm: normalizeOemCode(listingExtra.oem_code) || null,
     sku: listingExtra.sku,
     part_condition: listingExtra.part_condition,
     compatible_makes: listingExtra.compatible_makes,
