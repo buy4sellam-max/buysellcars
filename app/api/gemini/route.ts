@@ -1,4 +1,59 @@
 ﻿import { NextResponse } from 'next/server';
+import {
+  buildListingAiPrompt,
+  normalizeListingType,
+  type ListingExtraFields,
+} from '@/types/listing';
+
+function extractListingType(
+  body: Record<string, unknown>,
+  data?: Record<string, unknown>
+) {
+  const raw =
+    body.listingType ??
+    body.listing_type ??
+    data?.listingType ??
+    data?.listing_type ??
+    (data?.extra as Record<string, unknown> | undefined)?.listing_type;
+  return normalizeListingType(typeof raw === 'string' ? raw : null);
+}
+
+function extractExtra(
+  body: Record<string, unknown>,
+  data?: Record<string, unknown>
+): Partial<ListingExtraFields> | null {
+  const candidate =
+    (data?.extra as Partial<ListingExtraFields> | undefined) ??
+    (body.extra as Partial<ListingExtraFields> | undefined) ??
+    null;
+
+  if (candidate && typeof candidate === 'object') {
+    return candidate;
+  }
+
+  if (!data || typeof data !== 'object') return null;
+
+  return {
+    part_category: typeof data.part_category === 'string' ? data.part_category : null,
+    oem_code: typeof data.oem_code === 'string' ? data.oem_code : null,
+    sku: typeof data.sku === 'string' ? data.sku : null,
+    part_condition:
+      data.part_condition === 'new' ||
+      data.part_condition === 'used' ||
+      data.part_condition === 'refurbished'
+        ? data.part_condition
+        : null,
+    compatible_makes: Array.isArray(data.compatible_makes)
+      ? data.compatible_makes.filter((x): x is string => typeof x === 'string')
+      : [],
+    compatible_models: Array.isArray(data.compatible_models)
+      ? data.compatible_models.filter((x): x is string => typeof x === 'string')
+      : [],
+    year_from: typeof data.year_from === 'number' ? data.year_from : null,
+    year_to: typeof data.year_to === 'number' ? data.year_to : null,
+    delivery_available: Boolean(data.delivery_available),
+  };
+}
 
 export async function POST(req: Request) {
   try {
@@ -10,80 +65,128 @@ export async function POST(req: Request) {
       );
     }
 
-    const body = await req.json();
-    const { action, data, query, cars } = body;
+    const body = (await req.json()) as Record<string, unknown>;
+    const action = typeof body.action === 'string' ? body.action : '';
+    const data =
+      body.data && typeof body.data === 'object'
+        ? (body.data as Record<string, unknown>)
+        : {};
+    const query = typeof body.query === 'string' ? body.query : '';
+    const cars = Array.isArray(body.cars) ? body.cars : [];
+
+    const listingType = extractListingType(body, data);
+    const extra = extractExtra(body, data);
 
     let prompt = '';
+    let preferReviewOnMismatch = false;
     const parts: Array<Record<string, unknown>> = [];
 
     if (action === 'generate_description') {
-      prompt = `Դու պրոֆեսիոնալ ավտոփորձագետ և քոփիրայթեր ես BuySellCars.am հայտարարությունների կայքի համար։
-Կազմիր գրավիչ, ազնիվ և վաճառող նկարագրություն ավտոմեքենայի հայտարարության համար նշված լեզվով (լռելյայն հայերեն, եթե այլ լեզու նշված չէ՝ ${data.language || 'հայերեն'})։
-Մի հորինիր գոյություն չունեցող օպցիաներ, հիմնվիր միայն տրված տվյալների վրա։ Տեքստը դարձրու կառուցվածքային և հակիրճ (3-5 նախադասություն)։
+      const existingNotes = [
+        typeof data.notes === 'string' ? data.notes : '',
+        typeof data.existingText === 'string' ? data.existingText : '',
+      ]
+        .filter(Boolean)
+        .join(' | ');
 
-Ավտոմեքենայի տվյալները՝
-- Մակնիշ և մոդել՝ ${data.brand || ''} ${data.model || ''}
-- Արտադրման տարեթիվ՝ ${data.year || ''}
-- Վազք՝ ${data.mileage || ''}
-- Շարժիչ / Վառելիք՝ ${data.engine || ''} ${data.fuel || ''}
-- Փոխանցման տուփ՝ ${data.transmission || ''}
-- Քարշակ՝ ${data.drive || ''}
-- Վիճակ / Լրացուցիչ՝ ${data.notes || ''}
+      const aiCtx = buildListingAiPrompt({
+        fn: 'description',
+        listingType,
+        extra,
+        existingText: existingNotes || null,
+      });
+      preferReviewOnMismatch = aiCtx.preferReviewOnMismatch;
+
+      prompt = `Դու պրոֆեսիոնալ փորձագետ և քոփիրայթեր ես BuySellCars.am հայտարարությունների կայքի համար։
+Կազմիր գրավիչ, ազնիվ և վաճառող նկարագրություն նշված լեզվով (լռելյայն հայերեն, եթե այլ լեզու նշված չէ՝ ${
+        typeof data.language === 'string' ? data.language : 'հայերեն'
+      })։
+Մի՛ հորինիր գոյություն չունեցող օպցիաներ, հիմնվիր միայն տրված տվյալների վրա։ Տեքստը դարձրու կառուցվածքային և հակիրճ (3-5 նախադասություն)։
+
+Կատեգորիայի խիստ կանոններ՝
+${aiCtx.prompt}
+
+Լրացուցիչ տվյալներ՝
+- Մակնիշ և մոդել՝ ${String(data.brand || '')} ${String(data.model || '')}
+- Արտադրման տարեթիվ՝ ${String(data.year || '')}
+- Վազք՝ ${String(data.mileage || '')}
+- Շարժիչ / Վառելիք՝ ${String(data.engine || '')} ${String(data.fuel || '')}
+- Փոխանցման տուփ՝ ${String(data.transmission || '')}
+- Քարշակ՝ ${String(data.drive || '')}
+- Պահեստամասի կատեգորիա / OEM / SKU՝ ${String(data.part_category || extra?.part_category || '')} / ${String(data.oem_code || extra?.oem_code || '')} / ${String(data.sku || extra?.sku || '')}
+- Վիճակ / Լրացուցիչ՝ ${existingNotes}
 
 Վերադարձրու միայն պատրաստի նկարագրության տեքստը՝ առանց ավելորդ նախաբանի։`;
       parts.push({ text: prompt });
     } else if (action === 'parse_search') {
-      prompt = `You are a smart, friendly Armenian automotive consultant for BuySellCars.am.
-User typed (may be partial word, translit Armenian, Armenian, Russian, or English): "${query || ''}"
-Cars catalog JSON: ${JSON.stringify(cars || [])}
+      const aiCtx = buildListingAiPrompt({
+        fn: 'search',
+        listingType,
+        extra,
+        searchQuery: query,
+      });
+
+      prompt = `You are a smart, friendly Armenian automotive & parts consultant for BuySellCars.am.
+User typed (may be partial word, translit Armenian, Armenian, Russian, or English): "${query}"
+Listings catalog JSON: ${JSON.stringify(cars)}
+
+Category rules from listing config:
+${aiCtx.prompt}
 
 1. Transliterate & normalize ("cleanQuery"):
-- Convert Latin-script Armenian (translit) or partial words into clean, proper Armenian (or proper brand/model name if it's a car brand like BMW, Toyota, Hyundai).
-- Examples: "chanaparh" / "chanaparhin e" -> "Ճանապարհին", "jip" -> "Ջիպ", "axjka" -> "Աղջկա մեքենա", "rastamozh" -> "Մաքսազերծված", "elant" -> "Hyundai Elantra", "bm" -> "BMW".
+- Convert Latin-script Armenian (translit) or partial words into clean, proper Armenian (or brand/model/OEM code).
+- Examples: "chanaparh" -> "Ճանապարհին", "jip" -> "Ջիպ", "rastamozh" -> "Մաքսազերծված", "elant" -> "Hyundai Elantra", "bm" -> "BMW".
 
-2. Understand partial words & slang to match cars:
-- "chanaparh", "usa", "amerik", "ճանապարհ" -> cars in transit / not customs cleared (customs_cleared === false, or mention of USA/transit/ճանապարհին).
-- "rastamozh", "maqs", "մաքս" -> customs_cleared === true (unless "chmaqs", "aranc", "չմաքս" -> false).
-- "jip", "ջիպ", "suv" -> SUVs & crossovers only (not sedans).
-- "axjka", "աղջկա", "poqr", "փոքր" -> compact city cars, automatic.
-- "ekonom", "էկոնոմ", "gaz", "գազ", "hybrid", "հիբրիդ", "el" -> fuel-efficient, gas, hybrid, or electric.
-- Partial brands/models/prices ("bm", "toy", "minchev 10") -> closest matching cars.
+2. Match listings across ALL categories (car, damaged_for_parts, auction_car, parts, moto, truck, bus):
+- Do NOT force non-car items into car-only rules.
+- Support OEM/SKU/part searches when user looks for spare parts.
 
-3. Write a short, helpful 1-2 sentence suggestion in Armenian ("suggestion") for the buyer.
+3. Write a short, helpful 1-2 sentence suggestion in Armenian ("suggestion").
 
 Return ONLY valid raw JSON (no markdown):
-{"matchedIds": [...], "cleanQuery": "...", "suggestion": "..."}`;
+{"matchedIds": [...], "listingType": "${listingType}", "cleanQuery": "...", "suggestion": "..."}`;
       parts.push({ text: prompt });
     } else if (action === 'moderate') {
-      prompt = `Դու BuySellCars.am ավտոհայտարարությունների հարթակի խիստ և մանրակրկիտ AI մոդերատոր ես։
-Ստուգիր հայտարարության և՛ տեքստը, և՛ բոլոր կցված նկարները։
+      const aiCtx = buildListingAiPrompt({
+        fn: 'moderation',
+        listingType,
+        extra,
+        existingText: typeof data.description === 'string' ? data.description : '',
+      });
+      preferReviewOnMismatch = aiCtx.preferReviewOnMismatch;
 
-Մերժիր հայտարարությունը ("approved": false), եթե՝
-1. Գոնե մեկ նկարում պատկերված ՉԷ իրական ավտոմեքենա, մոտոցիկլետ, բեռնատար, ավտոբուս կամ դրա սրահը/շարժիչը (օրինակ՝ մոմ, հագուստ, սքրինշոթ, գովազդ, կողմնակի առարկա)։
-2. Նկարում երևացող մեքենայի մակնիշն ու մոդելը (լոգո, լույսեր, թափք) չեն համապատասխանում հայտարարության վերնագրին/տվյալներին (օրինակ՝ Opel-ի նկարով Mercedes վաճառել)։
-3. Նկարում մեքենայի գույնը, թափքի տեսակը կամ սերունդը/տարեթիվը ակնհայտորեն չեն համապատասխանում գրվածին։
-4. Նկարում կան կողմնակի կայքերի մեծ ջրանիշեր (watermarks) կամ հեռախոսահամարներ։
-5. Տեքստում կա սպամ, խարդախություն, անպարկեշտ բառապաշար, վիրավորանք կամ արգելված ապրանք։
+      prompt = `Դու BuySellCars.am հայտարարությունների հարթակի AI մոդերատոր ես։
+Ստուգիր հայտարարության և՛ տեքստը, և՛ բոլոր կցված նկարները՝ հաշվի առնելով ընտրված բաժինը։
+
+Բաժնի կանոններ՝
+${aiCtx.prompt}
+
+Ընդհանուր կանոններ՝
+1. Մերժիր ("approved": false) միայն եթե կա սպամ, խարդախություն, անպարկեշտ բառապաշար, վիրավորանք, արգելված ապրանք, կամ նկարները ամբողջությամբ կեղծ/կողմնակի են։
+2. Եթե հայտարարությունը պահեստամասի ("parts"), վնասված մեքենայի ("damaged_for_parts"), աճուրդային մեքենայի ("auction_car"), մոտոյի ("moto"), բեռնատարի ("truck") կամ ավտոբուսի ("bus") է, ՄԻ՛ մերժիր միայն այն պատճառով, որ նկարում ամբողջական մարդատար մեքենա չէ։
+3. Եթե կա կասկած կատեգորիայի/նկարի անհամապատասխանության վերաբերյալ, նշիր "needsReview": true։
 
 Ստուգվող տվյալները՝
-Վերնագիր՝ ${data.title || ''}
-Նկարագրություն՝ ${data.description || ''}
+Բաժին՝ ${listingType}
+Վերնագիր՝ ${String(data.title || '')}
+Նկարագրություն՝ ${String(data.description || '')}
 
 Պատասխանիր ՄԻԱՅՆ խիստ JSON ֆորմատով՝ առանց markdown-ի՝
-{"approved": true կամ false, "reason": "եթե false է, կարճ ու հստակ պատճառը հայերենով"}`;
+{"approved": true կամ false, "needsReview": true կամ false, "reason": "եթե approved-ը false է, կարճ ու հստակ պատճառը հայերենով"}`;
 
       parts.push({ text: prompt });
 
       const urlsToCheck: string[] = Array.isArray(data.imageUrls)
-        ? data.imageUrls.filter((u: unknown) => typeof u === 'string' && u.length > 0)
-        : data.imageUrl && typeof data.imageUrl === 'string'
+        ? data.imageUrls.filter((u: unknown): u is string => typeof u === 'string' && u.length > 0)
+        : typeof data.imageUrl === 'string' && data.imageUrl.length > 0
         ? [data.imageUrl]
         : [];
 
       if (urlsToCheck.length === 0) {
         return NextResponse.json({
           approved: false,
-          reason: 'Հայտարարությունը պետք է ունենա առնվազն մեկ իրական ավտոմեքենայի նկար։',
+          needsReview: true,
+          reason: 'Հայտարարությունը պետք է ունենա առնվազն մեկ նկար։',
         });
       }
 
@@ -93,6 +196,7 @@ Return ONLY valid raw JSON (no markdown):
           if (!imgRes.ok) {
             return NextResponse.json({
               approved: false,
+              needsReview: true,
               reason: 'Չհաջողվեց բեռնել նկարները ստուգման համար։ Խնդրում ենք վերբեռնել նորից։',
             });
           }
@@ -108,6 +212,7 @@ Return ONLY valid raw JSON (no markdown):
         } catch {
           return NextResponse.json({
             approved: false,
+            needsReview: true,
             reason: 'Նկարների ստուգման ժամանակ սխալ առաջացավ։ Փորձեք կրկին։',
           });
         }
@@ -133,6 +238,7 @@ Return ONLY valid raw JSON (no markdown):
       if (action === 'moderate') {
         return NextResponse.json({
           approved: false,
+          needsReview: true,
           reason: 'AI մոդերացիան ժամանակավորապես անհասանելի է։ Հայտարարությունը մնացել է սևագրերում։',
         });
       }
@@ -148,9 +254,12 @@ Return ONLY valid raw JSON (no markdown):
       try {
         const cleaned = text.replace(/```json|```/g, '').trim();
         const parsed = JSON.parse(cleaned);
-        return NextResponse.json(parsed);
+        return NextResponse.json({
+          ...parsed,
+          listingType: normalizeListingType(parsed?.listingType ?? listingType),
+        });
       } catch {
-        return NextResponse.json({ cleanQuery: '' });
+        return NextResponse.json({ cleanQuery: '', listingType });
       }
     }
 
@@ -158,27 +267,35 @@ Return ONLY valid raw JSON (no markdown):
       try {
         const cleaned = text.replace(/```json|```/g, '').trim();
         const parsed = JSON.parse(cleaned);
-        const isApproved = parsed?.approved === true;
+        const rawApproved = parsed?.approved === true;
+        const needsReview =
+          Boolean(parsed?.needsReview) || (!rawApproved && preferReviewOnMismatch);
+
         return NextResponse.json({
-          approved: isApproved,
-          reason: isApproved
+          approved: rawApproved,
+          needsReview,
+          listingType,
+          reason: rawApproved
             ? ''
             : parsed?.reason || 'Հայտարարությունը չի անցել մոդերացիան։ Ստուգեք նկարներն ու տվյալները։',
         });
       } catch {
         return NextResponse.json({
           approved: false,
+          needsReview: true,
+          listingType,
           reason: 'Չհաջողվեց ստուգել հայտարարությունը, փորձեք կրկին։',
         });
       }
     }
 
-    return NextResponse.json({ text: text.trim() });
+    return NextResponse.json({ text: text.trim(), listingType });
   } catch (error) {
     console.error('Gemini route error:', error);
     return NextResponse.json(
       {
         approved: false,
+        needsReview: true,
         error: 'Internal server error',
         reason: 'Սերվերի սխալ։ Հայտարարությունը չի հրապարակվել։',
       },
