@@ -914,26 +914,6 @@ const fileInputRef = useRef<HTMLInputElement | null>(null);
     if (pkgData) setTopPackages(pkgData);
   };
 
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data?.user) {
-        setWalletUser({ id: data.user.id, email: data.user.email });
-        fetchWalletAndPackages(data.user.id);
-      }
-    });
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        setWalletUser({ id: session.user.id, email: session.user.email });
-        fetchWalletAndPackages(session.user.id);
-      } else {
-        setWalletUser(null);
-        setWalletBalance(0);
-        setFreeTopsLeft(0);
-      }
-    });
-    return () => authListener.subscription.unsubscribe();
-  }, []);
-
   // Telcell-ով լիցքավորման հայտի ուղարկում
   const handleSubmitTopup = async () => {
     if (!walletUser || topupAmount < 500) return;
@@ -1714,9 +1694,14 @@ return !data;
       setHasWhatsapp(Boolean(currentUser?.user_metadata?.has_whatsapp));
       setHasViber(Boolean(currentUser?.user_metadata?.has_viber));
       if (currentUser) {
+        setWalletUser({ id: currentUser.id, email: currentUser.email });
+        fetchWalletAndPackages(currentUser.id);
         fetchMessages(currentUser.id);
         loadUserFavorites(currentUser.id);
       } else {
+        setWalletUser(null);
+        setWalletBalance(0);
+        setFreeTopsLeft(0);
         setFavoriteIds([]);
       }
     });
@@ -1732,9 +1717,14 @@ return !data;
       setHasWhatsapp(Boolean(currentUser?.user_metadata?.has_whatsapp));
       setHasViber(Boolean(currentUser?.user_metadata?.has_viber));
       if (currentUser) {
+        setWalletUser({ id: currentUser.id, email: currentUser.email });
+        fetchWalletAndPackages(currentUser.id);
         fetchMessages(currentUser.id);
         loadUserFavorites(currentUser.id);
       } else {
+        setWalletUser(null);
+        setWalletBalance(0);
+        setFreeTopsLeft(0);
         setMessages([]);
         setFavoriteIds([]);
       }
