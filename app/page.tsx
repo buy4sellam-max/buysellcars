@@ -3571,6 +3571,9 @@ useEffect(() => {
       const activeImg = adImgs[adTick % Math.max(1, adImgs.length)] || ad.image_url;
 const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null;
 const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : null;
+const placementKey = String(placement);
+const isBottomFeedAd = placementKey === 'feed_bottom' || placementKey === 'bottom';
+const showCenterPair = !isBottomFeedAd;
       return (
         <div className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-slate-900 text-white shadow-sm">
           <div className="flex items-center justify-between gap-3 px-2.5 py-2 sm:px-3.5 sm:py-2 md:gap-6 md:px-6 md:py-4">
@@ -3607,7 +3610,7 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
               )}
             </div>
 {/* Մեջտեղի նկարների զույգ (միայն համակարգչի համար) */}
-{(() => {
+{showCenterPair && (() => {
   if (!adImgs || adImgs.length === 0) return null;
 
   const len = adImgs.length;
@@ -3624,7 +3627,6 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
       if (result.length === 2) break;
     }
 
-    // Եթե նկարները քիչ են և չհերիքեց, լրացնում ենք հաջորդ հասանելիով
     for (let i = 0; result.length < 2 && i < len; i++) {
       const candidate = adImgs[(adTick + i) % len];
       if (candidate && !result.includes(candidate)) {
