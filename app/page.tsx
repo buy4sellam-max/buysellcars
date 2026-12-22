@@ -5099,7 +5099,7 @@ const showCenterPair = !isFeedSlot;
           </div>
         )}
 
-        {/* Կաբինետի ներդիր 3. Ծառայություններ / TOP քանակ */}
+        {/* Կաբինետի ներդիր 3. Իմ Կաբինետ / TOP քանակ */}
         {viewMode === "my" && dashboardTab === "services" && (
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 mb-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
