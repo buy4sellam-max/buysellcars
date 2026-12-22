@@ -1532,24 +1532,67 @@ useEffect(() => {
     }
   }, []);
 
-  const uploadSingleImage = async (file: File, prefix = "img") => {
-    const fileExt = file.name.split(".").pop();
-    const fileName = `${prefix}-${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+  const compressImageForUpload = async (
+  file: File,
+  maxWidth = 1200,
+  quality = 0.8
+): Promise<File> => {
+  if (!file.type.startsWith("image/") || file.type === "image/gif") {
+    return file;
+  }
 
-    const { error: uploadError } = await supabase.storage
-      .from("car-images")
-      .upload(fileName, file);
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxWidth / bitmap.width);
+  const width = Math.round(bitmap.width * scale);
+  const height = Math.round(bitmap.height * scale);
 
-    if (uploadError) {
-      throw new Error("Նկարի վերբեռնման սխալ: " + uploadError.message);
-    }
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
 
-    const { data: publicUrlData } = supabase.storage
-      .from("car-images")
-      .getPublicUrl(fileName);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    bitmap.close();
+    return file;
+  }
 
-    return publicUrlData.publicUrl;
-  };
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+
+  const blob: Blob | null = await new Promise((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", quality)
+  );
+
+  if (!blob || blob.size >= file.size) {
+    return file;
+  }
+
+  const baseName = file.name.replace(/\.[^.]+$/, "");
+  return new File([blob], `${baseName}.jpg`, { type: "image/jpeg" });
+};
+
+const uploadSingleImage = async (file: File, prefix = "img") => {
+  const preparedFile = await compressImageForUpload(file, 1200, 0.8);
+  const fileExt =
+    preparedFile.name.split(".").pop()?.toLowerCase() || "jpg";
+  const fileName = `${prefix}-${Date.now()}-${Math.random()
+    .toString(36)
+    .substring(2)}.${fileExt}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from("car-images")
+    .upload(fileName, preparedFile, { contentType: preparedFile.type });
+
+  if (uploadError) {
+    throw new Error("Նկարի վերբեռնման սխալ. " + uploadError.message);
+  }
+
+  const { data: publicUrlData } = supabase.storage
+    .from("car-images")
+    .getPublicUrl(fileName);
+
+  return publicUrlData.publicUrl;
+};
 
   const checkPhoneAvailable = async (
     rawPhone: string,
