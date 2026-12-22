@@ -3610,54 +3610,81 @@ const showCenterPair = !isFeedSlot;
               )}
             </div>
 {/* Մեջտեղի նկարների զույգ (միայն համակարգչի համար) */}
-{showCenterPair && (() => {
-  if (!adImgs || adImgs.length === 0) return null;
+{showCenterPair ? (
+  (() => {
+    if (!adImgs || adImgs.length === 0) return null;
 
-  const len = adImgs.length;
-  const pickUnique = (offsets: number[]) => {
-    const used = new Set([activeImg, rightImg].filter(Boolean));
-    const result: string[] = [];
+    const len = adImgs.length;
+    const pickUnique = (offsets: number[]) => {
+      const used = new Set([activeImg, rightImg].filter(Boolean));
+      const result: string[] = [];
 
-    for (const off of offsets) {
-      const candidate = adImgs[(adTick + off) % len];
-      if (candidate && !used.has(candidate)) {
-        used.add(candidate);
-        result.push(candidate);
+      for (const off of offsets) {
+        const candidate = adImgs[(adTick + off) % len];
+        if (candidate && !used.has(candidate)) {
+          used.add(candidate);
+          result.push(candidate);
+        }
+        if (result.length === 2) break;
       }
-      if (result.length === 2) break;
-    }
 
-    for (let i = 0; result.length < 2 && i < len; i++) {
-      const candidate = adImgs[(adTick + i) % len];
-      if (candidate && !result.includes(candidate)) {
-        result.push(candidate);
+      for (let i = 0; result.length < 2 && i < len; i++) {
+        const candidate = adImgs[(adTick + i) % len];
+        if (candidate && !result.includes(candidate)) {
+          result.push(candidate);
+        }
       }
-    }
 
-    return result;
-  };
+      return result;
+    };
 
-  const centerPair = pickUnique([2, 3, 4, 5]);
-  if (centerPair.length === 0) return null;
+    const centerPair = pickUnique([2, 3, 4, 5]);
+    if (centerPair.length === 0) return null;
 
-  return (
-    <div className="hidden lg:flex items-center justify-center gap-2 mx-auto shrink-0">
-      {centerPair.map((imgUrl, idx) => (
-        <div
-          key={`${imgUrl}-${idx}`}
-          className="w-36 h-28 rounded-lg overflow-hidden bg-black/40 flex items-center justify-center"
-        >
+    return (
+      <div className="hidden lg:flex items-center justify-center gap-2 mx-auto shrink-0">
+        {centerPair.map((imgUrl, idx) => (
+          <div
+            key={`${imgUrl}-${idx}`}
+            className="w-36 h-28 rounded-lg overflow-hidden bg-black/40 flex items-center justify-center"
+          >
+            <img
+              src={imgUrl}
+              alt={ad.title}
+              loading="lazy"
+              className="w-full h-full object-contain"
+            />
+          </div>
+        ))}
+      </div>
+    );
+  })()
+) : (
+  (() => {
+    const singleCenterImg =
+  centerImg ||
+  adImgs.find((img) => img && img !== activeImg && img !== rightImg) ||
+  adImgs[0] ||
+  activeImg ||
+  rightImg ||
+  null;
+
+    if (!singleCenterImg) return null;
+
+    return (
+      <div className="hidden lg:flex items-center justify-center mx-auto shrink-0">
+        <div className="w-36 h-28 rounded-lg overflow-hidden bg-black/40 flex items-center justify-center">
           <img
-            src={imgUrl}
+            src={singleCenterImg}
             alt={ad.title}
             loading="lazy"
             className="w-full h-full object-contain"
           />
         </div>
-      ))}
-    </div>
-  );
-})()}
+      </div>
+    );
+  })()
+)}
             {/* Աջ կողմի կոմպակտ կոճակներ */}
             <div className="flex items-center gap-1.5 shrink-0">
               {displayPhone && (
