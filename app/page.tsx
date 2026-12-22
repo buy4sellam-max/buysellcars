@@ -3321,71 +3321,10 @@ const resolvedCondition =
     setSubmitting(false);
     await fetchCars();
 
-    alert(
-      "Ձեր հայտարարությունն ուղարկվել է մոդերացիայի։ Արդյունքի մասին կծանուցվեք մոտ 2 րոպեից։"
-    );
-
-    // 4. Ֆոնում AI-ն ստուգում է + սպասում է նվազագույնը 2 րոպե (120000 ms)
-    (async () => {
-      const startTime = Date.now();
-      const MIN_WAIT_MS = 2 * 60 * 1000;
-
-      try {
-        const modRes = await fetch("/api/gemini", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "moderate",
-            data: {
-              title: snapshot.title,
-              description: snapshot.description,
-              imageUrls: snapshot.imageUrls,
-            },
-          }),
-        });
-
-        const modData = await modRes.json();
-
-        const elapsed = Date.now() - startTime;
-        if (elapsed < MIN_WAIT_MS) {
-          await new Promise((res) => setTimeout(res, MIN_WAIT_MS - elapsed));
-        }
-
-        if (!modRes.ok || modData.approved !== true) {
-          throw new Error(
-            `Հայտարարությունը մերժվել է AI մոդերացիայի կողմից․ ${
-              modData.reason || "Անթույլատրելի բովանդակություն կամ անհամապատասխան նկար"
-            }`
-          );
-        }
-
-        // Անցավ մոդերացիան -> դարձնում ենք active
-        await supabase
-          .from("cars")
-          .update({ status: "active" })
-          .eq("id", snapshot.id);
-
-        await fetchCars();
-        alert(
-          `Ձեր «${snapshot.title}» հայտարարությունը բարեհաջող անցել է մոդերացիան և արդեն հրապարակված է։`
-        );
-      } catch (err: unknown) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Մոդերացիայի ժամանակ սխալ տեղի ունեցավ";
-
-        // Մերժվեց -> ջնջում ենք cars-ից և գցում drafts
-        await supabase.from("cars").delete().eq("id", snapshot.id);
-        await supabase.from("drafts").insert([snapshot.draftData]);
-        await fetchCars();
-
-        alert(
-          message +
-            "\n\nՀայտարարությունը պահպանվել է «Սևագրեր» բաժնում՝ խմբագրելու համար։"
-        );
-      }
-    })();
+  alert(
+        "Ձեր հայտարարությունն ուղարկվել է մոդերացիայի: Արդյունքի մասին կծանուցվեք չատում՝ մոտ 2 րոպեից:"
+      );
+      await fetchCars();
   } catch (err: unknown) {
     const message =
       err instanceof Error ? err.message : "Անհայտ սխալ տեղի ունեցավ";
