@@ -3572,8 +3572,8 @@ useEffect(() => {
 const rightImg = adImgs.length > 1 ? adImgs[(adTick + 1) % adImgs.length] : null;
 const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : null;
 const placementKey = String(placement);
-const isBottomFeedAd = placementKey === 'feed_bottom' || placementKey === 'bottom';
-const showCenterPair = !isBottomFeedAd;
+const isFeedSlot = placementKey === "feed";
+const showCenterPair = !isFeedSlot;
       return (
         <div className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-slate-900 text-white shadow-sm">
           <div className="flex items-center justify-between gap-3 px-2.5 py-2 sm:px-3.5 sm:py-2 md:gap-6 md:px-6 md:py-4">
