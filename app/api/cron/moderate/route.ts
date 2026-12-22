@@ -27,6 +27,18 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 2000
   }
 }
 
+async function hasModerationMessage(carId: string | number, prefix: string) {
+  if (!supabaseAdmin) return false;
+  const { data } = await supabaseAdmin
+    .from('messages')
+    .select('id')
+    .eq('car_id', carId)
+    .eq('sender_name', 'BuySellCars')
+    .ilike('content', `${prefix}%`)
+    .limit(1);
+  return Boolean(data && data.length > 0);
+}
+
 export async function GET(req: Request) {
   if (!supabaseAdmin) {
     return NextResponse.json(
@@ -134,23 +146,26 @@ export async function GET(req: Request) {
 
         let msgError: { message: string } | null = null;
         if (!updateError && car.user_id) {
-          const { error: insertMsgError } = await supabaseAdmin.from('messages').insert([
-            {
-              car_id: car.id,
-              sender_id: car.user_id,
-              sender_name: 'BuySellCars',
-              receiver_id: car.user_id,
-              receiver_name: receiverName,
-              content: `✅ Ձեր «${carTitle}» հայտարարությունը բարեհաջող անցել է մոդերացիան և արդեն հրապարակված է։`,
-              is_read: false,
-            },
-          ]);
-          msgError = insertMsgError ? { message: insertMsgError.message } : null;
+          const alreadySent = await hasModerationMessage(car.id, '✅');
+          if (!alreadySent) {
+            const { error: insertMsgError } = await supabaseAdmin.from('messages').insert([
+              {
+                car_id: car.id,
+                sender_id: car.user_id,
+                sender_name: 'BuySellCars',
+                receiver_id: car.user_id,
+                receiver_name: receiverName,
+                content: `✅ Ձեր «${carTitle}» հայտարարությունը բարեհաջող անցել է մոդերացիան և արդեն հրապարակված է։`,
+                is_read: false,
+              },
+            ]);
+            msgError = insertMsgError ? { message: insertMsgError.message } : null;
+          }
         }
 
         results.push({
           id: car.id,
-          status: updateError ? 'moderating' : 'active',
+          status: updateError ? 'moderation' : 'active',
           updateError: updateError?.message || null,
           messageError: msgError?.message || null,
         });
@@ -167,41 +182,49 @@ export async function GET(req: Request) {
           },
         ]);
 
-        let msgError: { message: string } | null = null;
-        if (car.user_id) {
-          const { error: insertMsgError } = await supabaseAdmin.from('messages').insert([
-            {
-              car_id: car.id,
-              sender_id: car.user_id,
-              sender_name: 'BuySellCars',
-              receiver_id: car.user_id,
-              receiver_name: receiverName,
-              content: `⚠️ Ձեր «${carTitle}» հայտարարությունը չի անցել մոդերացիան և տեղափոխվել է «Սևագրեր» բաժին։\n\nՊատճառը․ ${rejectReason}\n\nԽնդրում ենք ուղղել թերությունը և կրկին ուղարկել հրապարակման։`,
-              is_read: false,
-            },
-          ]);
-          msgError = insertMsgError ? { message: insertMsgError.message } : null;
-        }
-
-        let deleteError: { message: string } | null = null;
-        if (!draftError) {
-          const { error: delErr } = await supabaseAdmin
-            .from('cars')
-            .delete()
-            .eq('id', car.id);
-          deleteError = delErr ? { message: delErr.message } : null;
-        } else {
+        if (draftError) {
+          // Չենք ջնջում cars-ից եւ չենք սպամում messages-ը, պահում ենք մեկուսացված կարգավիճակով
           await supabaseAdmin
             .from('cars')
-            .update({ status: 'moderation' })
+            .update({ status: 'draft_failed' })
             .eq('id', car.id);
+
+          results.push({
+            id: car.id,
+            status: 'draft_failed',
+            draftError: draftError.message,
+          });
+          continue;
+        }
+
+        const { error: deleteError } = await supabaseAdmin
+          .from('cars')
+          .delete()
+          .eq('id', car.id);
+
+        let msgError: { message: string } | null = null;
+        if (car.user_id) {
+          const alreadySent = await hasModerationMessage(car.id, '⚠️');
+          if (!alreadySent) {
+            const { error: insertMsgError } = await supabaseAdmin.from('messages').insert([
+              {
+                car_id: car.id,
+                sender_id: car.user_id,
+                sender_name: 'BuySellCars',
+                receiver_id: car.user_id,
+                receiver_name: receiverName,
+                content: `⚠️ Ձեր «${carTitle}» հայտարարությունը չի անցել մոդերացիան և տեղափոխվել է «Սևագրեր» բաժին։\n\nՊատճառը․ ${rejectReason}\n\nԽնդրում ենք ուղղել թերությունը և կրկին ուղարկել հրապարակման։`,
+                is_read: false,
+              },
+            ]);
+            msgError = insertMsgError ? { message: insertMsgError.message } : null;
+          }
         }
 
         results.push({
           id: car.id,
-          status: draftError ? 'moderation' : 'draft',
+          status: deleteError ? 'moderating' : 'draft',
           reason: rejectReason,
-          draftError: draftError?.message || null,
           deleteError: deleteError?.message || null,
           messageError: msgError?.message || null,
         });
