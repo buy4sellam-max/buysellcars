@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
-export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -59,7 +58,6 @@ export async function GET(req: Request) {
     const results: Array<Record<string, unknown>> = [];
 
     for (const car of pendingCars) {
-      // Կողպում ենք տողը, որ զուգահեռ cron կանչերը կրկնակի չմշակեն
       const { data: lockedCar, error: lockError } = await supabaseAdmin
         .from('cars')
         .update({ status: 'moderating' })
@@ -78,7 +76,8 @@ export async function GET(req: Request) {
         ? [car.image]
         : [];
 
-      const carTitle = `${car.make || ''} ${car.model || ''} ${car.year || ''}`.trim() || 'Հայտարարություն';
+      const carTitle =
+        `${car.make || ''} ${car.model || ''} ${car.year || ''}`.trim() || 'Հայտարարություն';
       const receiverName =
         car.owner_name || car.contact_name || car.seller_name || 'Օգտատեր';
 
@@ -112,7 +111,6 @@ export async function GET(req: Request) {
         console.error('Moderation fetch failed for car', car.id, fetchErr);
       }
 
-      // Եթե Gemini-ն ընկել է, timeout է տվել կամ անհասկանալի պատասխան է տվել՝ ՉԵՆՔ ջնջում, վերադարձնում ենք moderation
       if (modFetchFailed || !modRes || !modRes.ok || typeof modData?.approved !== 'boolean') {
         await supabaseAdmin
           .from('cars')
@@ -160,7 +158,6 @@ export async function GET(req: Request) {
         const rejectReason =
           modData.reason || 'Անթույլատրելի բովանդակություն կամ անհամապատասխան նկար։';
 
-        // 1. Նախ գցում ենք drafts-ում
         const { error: draftError } = await supabaseAdmin.from('drafts').insert([
           {
             user_id: car.user_id,
@@ -170,7 +167,6 @@ export async function GET(req: Request) {
           },
         ]);
 
-        // 2. Նախ գցում ենք ծանուցումը messages-ում
         let msgError: { message: string } | null = null;
         if (car.user_id) {
           const { error: insertMsgError } = await supabaseAdmin.from('messages').insert([
@@ -187,7 +183,6 @@ export async function GET(req: Request) {
           msgError = insertMsgError ? { message: insertMsgError.message } : null;
         }
 
-        // 3. Ջնջում ենք cars-ից ՄԻԱՅՆ եթե drafts-ը հաջողվել է (որ տվյալը երբեք չկորչի)
         let deleteError: { message: string } | null = null;
         if (!draftError) {
           const { error: delErr } = await supabaseAdmin
