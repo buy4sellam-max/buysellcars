@@ -3606,18 +3606,29 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
                 </p>
               )}
             </div>
-{/* Մեջտեղի նկար (միայն համակարգչի համար) */}
-          {centerImg && (
-            <div className="hidden lg:block w-44 h-28 rounded-lg overflow-hidden bg-black/40 shrink-0">
-              {externalUrl ? (
-                <a href={externalUrl} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
-                  <img src={centerImg} alt={ad.title} className="w-full h-full object-contain" />
-                </a>
-              ) : (
-                <img src={centerImg} alt={ad.title} className="w-full h-full object-contain" />
-              )}
-            </div>
-          )}
+{/* Մեջտեղի նկարների զույգ (միայն համակարգչի համար) */}
+{(() => {
+  const centerPair = [centerImg, rightImg].filter(Boolean) as string[];
+  if (centerPair.length === 0) return null;
+
+  return (
+    <div className="hidden lg:flex items-center justify-center gap-1.5 mx-auto shrink-0">
+      {centerPair.slice(0, 2).map((imgUrl, idx) => (
+        <div
+          key={`${imgUrl}-${idx}`}
+          className="w-24 h-20 rounded-lg overflow-hidden bg-black/40"
+        >
+          <img
+            src={imgUrl}
+            alt={ad.title}
+            loading="lazy"
+            className="w-full h-full object-cover"
+          />
+        </div>
+      ))}
+    </div>
+  );
+})()}
             {/* Աջ կողմի կոմպակտ կոճակներ */}
             <div className="flex items-center gap-1.5 shrink-0">
               {displayPhone && (
@@ -3641,32 +3652,28 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
             </div>
             {/* Աջ կողմի երկրորդ կոմպակտ նկարը */}
 {rightImg && (
-  <div className="hidden md:grid md:grid-cols-2 md:gap-1.5 md:w-64 md:h-28 rounded-lg overflow-hidden bg-black/40 shrink-0">
-    {[rightImg, centerImg || activeImg].map((imgUrl, idx) =>
-      externalUrl ? (
-        <a
-          key={`${imgUrl}-${idx}`}
-          href={externalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block w-full h-full"
-        >
-          <img
-            src={imgUrl}
-            alt={ad.title}
-            loading="lazy"
-            className="w-full h-full object-cover"
-          />
-        </a>
-      ) : (
+  <div className="hidden md:block md:w-44 md:h-28 rounded-lg overflow-hidden bg-black/40 shrink-0">
+    {externalUrl ? (
+      <a
+        href={externalUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="block w-full h-full"
+      >
         <img
-          key={`${imgUrl}-${idx}`}
-          src={imgUrl}
+          src={rightImg}
           alt={ad.title}
           loading="lazy"
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover md:object-contain"
         />
-      )
+      </a>
+    ) : (
+      <img
+        src={rightImg}
+        alt={ad.title}
+        loading="lazy"
+        className="w-full h-full object-cover md:object-contain"
+      />
     )}
   </div>
 )}
