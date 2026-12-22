@@ -3608,12 +3608,39 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
             </div>
 {/* Մեջտեղի նկարների զույգ (միայն համակարգչի համար) */}
 {(() => {
-  const centerPair = [centerImg, rightImg].filter(Boolean) as string[];
+  if (!adImgs || adImgs.length === 0) return null;
+
+  const len = adImgs.length;
+  const pickUnique = (offsets: number[]) => {
+    const used = new Set([activeImg, rightImg].filter(Boolean));
+    const result: string[] = [];
+
+    for (const off of offsets) {
+      const candidate = adImgs[(adTick + off) % len];
+      if (candidate && !used.has(candidate)) {
+        used.add(candidate);
+        result.push(candidate);
+      }
+      if (result.length === 2) break;
+    }
+
+    // Եթե նկարները քիչ են և չհերիքեց, լրացնում ենք հաջորդ հասանելիով
+    for (let i = 0; result.length < 2 && i < len; i++) {
+      const candidate = adImgs[(adTick + i) % len];
+      if (candidate && !result.includes(candidate)) {
+        result.push(candidate);
+      }
+    }
+
+    return result;
+  };
+
+  const centerPair = pickUnique([2, 3, 4, 5]);
   if (centerPair.length === 0) return null;
 
   return (
     <div className="hidden lg:flex items-center justify-center gap-2 mx-auto shrink-0">
-      {centerPair.slice(0, 2).map((imgUrl, idx) => (
+      {centerPair.map((imgUrl, idx) => (
         <div
           key={`${imgUrl}-${idx}`}
           className="w-36 h-28 rounded-lg overflow-hidden bg-black/40 flex items-center justify-center"
