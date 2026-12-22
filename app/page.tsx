@@ -3616,13 +3616,13 @@ const centerImg = adImgs.length > 2 ? adImgs[(adTick + 2) % adImgs.length] : nul
       {centerPair.slice(0, 2).map((imgUrl, idx) => (
         <div
           key={`${imgUrl}-${idx}`}
-          className="w-36 h-28 rounded-lg overflow-hidden bg-black/40"
+          className="w-28 h-24 rounded-lg overflow-hidden bg-black/40 flex items-center justify-center"
         >
           <img
             src={imgUrl}
             alt={ad.title}
             loading="lazy"
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain"
           />
         </div>
       ))}
