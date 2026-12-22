@@ -5156,17 +5156,27 @@ const showCenterPair = !isFeedSlot;
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCar(car)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer shrink-0 ${
-                        isTop
-                          ? "bg-amber-500 hover:bg-amber-600 text-white"
-                          : "bg-slate-900 hover:bg-slate-800 text-white"
-                      }`}
-                    >
-                      {isTop ? "Երկարացնել TOP" : "Դարձնել TOP"}
-                    </button>
+                   <div className="flex items-center gap-2 shrink-0">
+  <button
+    type="button"
+    onClick={() => setSelectedCar(car)}
+    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer shrink-0 ${
+      isTop
+        ? "bg-amber-500 hover:bg-amber-600 text-white"
+        : "bg-slate-900 hover:bg-slate-800 text-white"
+    }`}
+  >
+    TOP
+  </button>
+
+  <button
+  type="button"
+  onClick={() => handleDeleteCar(car.id)}
+  className="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer shrink-0 bg-red-600 hover:bg-red-700 text-white"
+>
+  Ջնջել
+</button>
+</div>
                   </div>
                 );
               })}
