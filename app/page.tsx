@@ -4953,7 +4953,7 @@ const showCenterPair = !isFeedSlot;
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
-                Ծառայություններ / TOP (
+                Իմ Կաբինետ / TOP (
                 {
                   filteredCars.filter(
                     (c) => c.top_until && new Date(c.top_until).getTime() > Date.now()
